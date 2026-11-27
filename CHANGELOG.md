@@ -57,6 +57,7 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   compiles each leaf header as the stage 0 reader wrote it) and mini_added tests: a mini build from the
   fixture data with one more word has the same header for every leaf but the word's own, and every link
   on the terms where they now are
+- arrays test: libmatchmaker gives each generated array and each shift the ints of its own file
 
 ### Changed
 - Builds use the pinned toolchain for matchable, the data readers and both stages unless `-S` is given,

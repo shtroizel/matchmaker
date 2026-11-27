@@ -2,7 +2,8 @@ cmake_minimum_required(VERSION 3.16.3)
 
 # matchmaker checks, labeled by the point in the build they check:
 #     generator  scripts/generate_code.py and src/tree.cpp (the leaf table), with no data read, and
-#                src/relations.cpp on arrays laid out as the stage 1 reader writes them
+#                src/arrays.cpp and src/relations.cpp on arrays laid out as the stage 1 reader writes
+#                them
 #     options    option parsing in the build scripts (-h comes last, so nothing is built)
 #     time_compiles  scripts/time_compile.py, the launcher build_and_install.py --time_compiles runs
 #                each compile through
@@ -83,6 +84,42 @@ function(add_routing_test name leaf_list)
 endfunction()
 
 add_routing_test(small ${FIXTURES}/leaf_list_small.txt)
+
+
+# arrays: the library gives each array the stage 1 reader writes the ints of its own file. Each file is
+# written here holding one int that no other file has: the arrays written whole, the ones written in units
+# (one unit each) and the shifts
+set(ARRAYS_FIXTURE ${CMAKE_CURRENT_BINARY_DIR}/arrays_fixture)
+set(arrays_expected "")
+set(arrays_units "")
+set(value 0)
+foreach(name lengths length_firsts length_counts book_chapter_starts book_groups headings
+        book_title_starts book_author_starts)
+    math(EXPR value "${value} + 1")
+    file(WRITE ${ARRAYS_FIXTURE}/arrays/${name}.inc "${value},\n")
+    string(APPEND arrays_expected "WHOLE(${name}, ${value})\n")
+endforeach()
+foreach(name from_longest as_longest used_in_book locations chapters synonyms antonyms embedded
+        definitions)
+    math(EXPR value "${value} + 1")
+    file(WRITE ${ARRAYS_FIXTURE}/arrays/${name}.inc "MM_UNIT(${name}_0)\n")
+    file(WRITE ${ARRAYS_FIXTURE}/arrays/${name}_0.cpp
+         "namespace arrays { extern int const ${name}_0[]; }\n"
+         "int const arrays::${name}_0[] = {\n${value},\n};\n")
+    list(APPEND arrays_units ${ARRAYS_FIXTURE}/arrays/${name}_0.cpp)
+    string(APPEND arrays_expected "UNITS(${name}, ${value})\n")
+endforeach()
+foreach(name unit_shift location_shift synonyms_shift antonyms_shift embedded_shift definitions_shift)
+    math(EXPR value "${value} + 1")
+    file(WRITE ${ARRAYS_FIXTURE}/arrays/${name}.inc "${value},\n")
+    string(APPEND arrays_expected "SHIFT(${name}, ${value})\n")
+endforeach()
+file(WRITE ${ARRAYS_FIXTURE}/arrays_expected.inc "${arrays_expected}")
+add_executable(arrays_check arrays_check.cpp ${MATCHMAKER_ROOT}/src/arrays.cpp ${arrays_units})
+target_include_directories(arrays_check PRIVATE ${ARRAYS_FIXTURE})
+target_compile_options(arrays_check PRIVATE -Wall -Werror -Wextra)
+add_test(NAME arrays COMMAND arrays_check)
+set_tests_properties(arrays PROPERTIES LABELS generator)
 
 
 # relations: the library reads each term's synonyms, antonyms, embedded terms and definition from arrays
