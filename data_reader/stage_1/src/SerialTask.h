@@ -36,7 +36,7 @@ PROPERTYx5_MATCHABLE(
     reading_spc_crumbs,
     creating_spc_books,
     recording_spc_word_spc_locations,
-    patching_spc_matchables
+    writing_spc_relations
 )
 
 

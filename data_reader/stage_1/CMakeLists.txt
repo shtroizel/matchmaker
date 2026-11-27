@@ -81,12 +81,12 @@ set(
     src/read_crumbs.cpp
     src/create_books.cpp
     src/record_word_locations.cpp
-    src/patch_matchables.cpp
+    src/write_relations.cpp
     src/SerialTask.cpp
 )
 
 add_executable(${CMAKE_PROJECT_NAME} ${srcs})
-target_link_libraries(${CMAKE_PROJECT_NAME} matchablemaker_static matchmaker stdc++fs Threads::Threads)
+target_link_libraries(${CMAKE_PROJECT_NAME} matchmaker stdc++fs Threads::Threads)
 add_dependencies(${CMAKE_PROJECT_NAME} ex_3202)
 add_dependencies(${CMAKE_PROJECT_NAME} ex_51155-0)
 add_dependencies(${CMAKE_PROJECT_NAME} ex_Crumbs)

@@ -129,6 +129,7 @@ list(PREPEND matchmaker_srcs
     ${MATCHMAKER_ROOT}/src/matchmaker.cpp
     ${MATCHMAKER_ROOT}/src/tree.cpp
     ${MATCHMAKER_ROOT}/src/arrays.cpp
+    ${MATCHMAKER_ROOT}/src/relations.cpp
 )
 
 # the stage 1 reader's arrays are in generated_src/arrays: the ones it writes whole and the lists of the
