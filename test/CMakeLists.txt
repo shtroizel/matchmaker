@@ -261,7 +261,44 @@ add_test(
 )
 set_tests_properties(reader0_saved PROPERTIES
     LABELS reader0
+    FIXTURES_SETUP reader0_saved
     PASS_REGULAR_EXPRESSION "saved [0-9]+ leaves, [0-9]+ words, [0-9]+ values: ok"
+)
+
+# reader0_saved_grown: the same with the default leaf budget, which puts every fixture word in one leaf, so
+# its header declares more words than one line holds and grows the type with the rest, as the headers of
+# a full build do
+add_test(
+    NAME reader0_saved_grown
+    COMMAND reader0_fixture ${READER0_DATA} ${FIXTURES}/parents_small.txt all
+            ${CMAKE_CURRENT_BINARY_DIR}/reader0_saved_grown ${READ_DICTIONARIES} "reading Crumbs"
+            "reading Keys" "saving matchables"
+)
+set_tests_properties(reader0_saved_grown PROPERTIES
+    LABELS reader0
+    ENVIRONMENT LEAF_BUDGET=170
+    FIXTURES_SETUP reader0_saved_grown
+    PASS_REGULAR_EXPRESSION "saved 1 leaves, [0-9]+ words, [0-9]+ values: ok"
+)
+
+# reader0_round_trip, reader0_round_trip_grown: each leaf header those two wrote, loaded with
+# MatchableMaker and saved again, is the same file byte for byte
+add_executable(leaf_round_trip_check leaf_round_trip_check.cpp)
+target_compile_options(leaf_round_trip_check PRIVATE -Wall -Werror -Wextra)
+target_link_libraries(leaf_round_trip_check matchablemaker_for_tests)
+add_test(
+    NAME reader0_round_trip
+    COMMAND leaf_round_trip_check ${CMAKE_CURRENT_BINARY_DIR}/reader0_saved/out
+            ${CMAKE_CURRENT_BINARY_DIR}/reader0_round_trip
+)
+add_test(
+    NAME reader0_round_trip_grown
+    COMMAND leaf_round_trip_check ${CMAKE_CURRENT_BINARY_DIR}/reader0_saved_grown/out
+            ${CMAKE_CURRENT_BINARY_DIR}/reader0_round_trip_grown
+)
+set_tests_properties(reader0_round_trip PROPERTIES LABELS reader0 FIXTURES_REQUIRED reader0_saved)
+set_tests_properties(reader0_round_trip_grown PROPERTIES
+    LABELS reader0 FIXTURES_REQUIRED reader0_saved_grown
 )
 
 

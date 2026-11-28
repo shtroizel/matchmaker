@@ -58,6 +58,10 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   fixture data with one more word has the same header for every leaf but the word's own, and every link
   on the terms where they now are
 - arrays test: libmatchmaker gives each generated array and each shift the ints of its own file
+- reader0_round_trip tests: each leaf header the stage 0 reader saves, loaded with MatchableMaker and
+  saved again, is the same file byte for byte, for the fixture's small leaves and for one leaf of every
+  fixture word, whose header grows its type as a full build's do. leaf_round_trip_check runs the same
+  on any build's leaf headers
 
 ### Changed
 - Builds use the pinned toolchain for matchable, the data readers and both stages unless `-S` is given,
