@@ -65,19 +65,6 @@ cd matchmaker
 ```
 
 ## build and install
-building matchmaker requires patience<br>
-building matchmaker is a good way to test your hardware<br>
-the build process is split into two stages - the library must be built twice<br>
-after the first stage all the terms are there but nothing else works<br>
-in the second stage, the first stage is used to patch its code before recompiling<br>
-the build_and_install.py script handles all of this including several layers of code generation<br>
-
-### quick build option
-"quick" builds are faster but the resulting library will contain limited vocabulary<br>
-"quick" builds may be installed to the same prefix as complete builds<br>
-"quick" builds use "_q" suffixes and install to lib/matchmaker_q and include/matchmaker_q<br>
-
-### options
 ```
 scripts/build_and_install.py -h
 ```

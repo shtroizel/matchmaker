@@ -5,8 +5,8 @@
 # 1 writes the same files, so nothing the library embeds is compiled again either. With moved_text the
 # data has the text of two posts at other locations: their groups of chapters and the blocks holding
 # their terms' locations are compiled again, and not the first post's group, the blocks of other terms,
-# the arrays the text leaves alone or the tables. With recut the budget differs, so the units and the
-# tables are compiled again.
+# the arrays the text leaves alone (each term's links among them) or the tables. With recut the budget
+# differs, so the units and the tables are compiled again.
 
 import os
 import re
@@ -39,7 +39,9 @@ if mode == 'moved_text':
     for kind in ('chapters', 'locations'):
         if not compiled(kind):
             failures.append('no unit of ' + kind + ' was compiled again')
-    for s in compiled('as_longest') + compiled('from_longest') + compiled('used_in_book') + tables:
+    untouched = ('as_longest', 'from_longest', 'used_in_book', 'synonyms', 'antonyms', 'embedded',
+                 'definitions')
+    for s in [s for kind in untouched for s in compiled(kind)] + tables:
         failures.append('compiled again: ' + s)
     for s in units:
         if s.endswith('/chapters_0.cpp'):
@@ -49,8 +51,9 @@ if mode == 'moved_text':
     if len(blocks) > 1 and len(compiled('locations')) == len(blocks):
         failures.append('every block of locations was compiled again')
 if mode == 'recut':
-    if not units:
-        failures.append('no unit was compiled again')
+    for kind in ('locations', 'synonyms', 'antonyms', 'embedded', 'definitions'):
+        if not compiled(kind):
+            failures.append('no block of ' + kind + ' was compiled again')
     if not tables:
         failures.append('the tables were not compiled again')
 

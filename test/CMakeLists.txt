@@ -1,7 +1,9 @@
 cmake_minimum_required(VERSION 3.16.3)
 
 # matchmaker checks, labeled by the point in the build they check:
-#     generator  scripts/generate_code.py and src/tree.cpp (the leaf table), with no data read
+#     generator  scripts/generate_code.py and src/tree.cpp (the leaf table), with no data read, and
+#                src/arrays.cpp and src/relations.cpp on arrays laid out as the stage 1 reader writes
+#                them
 #     options    option parsing in the build scripts (-h comes last, so nothing is built)
 #     time_compiles  scripts/time_compile.py, the launcher build_and_install.py --time_compiles runs
 #                each compile through
@@ -13,9 +15,9 @@ cmake_minimum_required(VERSION 3.16.3)
 #     toolchain  option parsing and the source check in build_toolchain.py (nothing is built)
 #     mini_build build_and_install.py on the fixture data, then the library it installs, again with -e,
 #                then units of words loaded on top, again with -q, again with -S (the system
-#                compiler), and stage 1 again with -r -f, on the same data, on moved book text and
-#                with another array budget
-#                (about 10 minutes; build_and_install.py runs every label but this one before its
+#                compiler), again with one more dictionary word, and stage 1 again with -r -f, on the
+#                same data, on moved book text and with another array budget
+#                (about 12 minutes; build_and_install.py runs every label but this one before its
 #                stage 0 data reader). The pinned toolchain builds the others, and these tests build
 #                with this compiler. The toolchain is the one in -DMM_TOOLCHAIN=<LLVM install> (or
 #                MM_TOOLCHAIN in the environment), else build_toolchain.py's, which the first run
@@ -82,6 +84,55 @@ function(add_routing_test name leaf_list)
 endfunction()
 
 add_routing_test(small ${FIXTURES}/leaf_list_small.txt)
+
+
+# arrays: the library gives each array the stage 1 reader writes the ints of its own file. Each file is
+# written here holding one int that no other file has: the arrays written whole, the ones written in units
+# (one unit each) and the shifts
+set(ARRAYS_FIXTURE ${CMAKE_CURRENT_BINARY_DIR}/arrays_fixture)
+set(arrays_expected "")
+set(arrays_units "")
+set(value 0)
+foreach(name lengths length_firsts length_counts book_chapter_starts book_groups headings
+        book_title_starts book_author_starts)
+    math(EXPR value "${value} + 1")
+    file(WRITE ${ARRAYS_FIXTURE}/arrays/${name}.inc "${value},\n")
+    string(APPEND arrays_expected "WHOLE(${name}, ${value})\n")
+endforeach()
+foreach(name from_longest as_longest used_in_book locations chapters synonyms antonyms embedded
+        definitions)
+    math(EXPR value "${value} + 1")
+    file(WRITE ${ARRAYS_FIXTURE}/arrays/${name}.inc "MM_UNIT(${name}_0)\n")
+    file(WRITE ${ARRAYS_FIXTURE}/arrays/${name}_0.cpp
+         "namespace arrays { extern int const ${name}_0[]; }\n"
+         "int const arrays::${name}_0[] = {\n${value},\n};\n")
+    list(APPEND arrays_units ${ARRAYS_FIXTURE}/arrays/${name}_0.cpp)
+    string(APPEND arrays_expected "UNITS(${name}, ${value})\n")
+endforeach()
+foreach(name unit_shift location_shift synonyms_shift antonyms_shift embedded_shift definitions_shift)
+    math(EXPR value "${value} + 1")
+    file(WRITE ${ARRAYS_FIXTURE}/arrays/${name}.inc "${value},\n")
+    string(APPEND arrays_expected "SHIFT(${name}, ${value})\n")
+endforeach()
+file(WRITE ${ARRAYS_FIXTURE}/arrays_expected.inc "${arrays_expected}")
+add_executable(arrays_check arrays_check.cpp ${MATCHMAKER_ROOT}/src/arrays.cpp ${arrays_units})
+target_include_directories(arrays_check PRIVATE ${ARRAYS_FIXTURE})
+target_compile_options(arrays_check PRIVATE -Wall -Werror -Wextra)
+add_test(NAME arrays COMMAND arrays_check)
+set_tests_properties(arrays PROPERTIES LABELS generator)
+
+
+# relations: the library reads each term's synonyms, antonyms, embedded terms and definition from arrays
+# of alphabetic indexes cut into blocks of terms; relations_empty: a library without the arrays, as stage 0
+# builds it, has no list for any term
+add_executable(relations_check relations_check.cpp ${MATCHMAKER_ROOT}/src/relations.cpp)
+target_compile_options(relations_check PRIVATE -Wall -Werror -Wextra)
+add_test(NAME relations COMMAND relations_check)
+add_executable(relations_empty_check relations_check.cpp ${MATCHMAKER_ROOT}/src/relations.cpp)
+target_compile_definitions(relations_empty_check PRIVATE RELATIONS_EMPTY)
+target_compile_options(relations_empty_check PRIVATE -Wall -Werror -Wextra)
+add_test(NAME relations_empty COMMAND relations_empty_check)
+set_tests_properties(relations relations_empty PROPERTIES LABELS generator)
 
 
 # generate_code.py refuses bad leaf lists with a message naming the problem
@@ -210,7 +261,44 @@ add_test(
 )
 set_tests_properties(reader0_saved PROPERTIES
     LABELS reader0
+    FIXTURES_SETUP reader0_saved
     PASS_REGULAR_EXPRESSION "saved [0-9]+ leaves, [0-9]+ words, [0-9]+ values: ok"
+)
+
+# reader0_saved_grown: the same with the default leaf budget, which puts every fixture word in one leaf, so
+# its header declares more words than one line holds and grows the type with the rest, as the headers of
+# a full build do
+add_test(
+    NAME reader0_saved_grown
+    COMMAND reader0_fixture ${READER0_DATA} ${FIXTURES}/parents_small.txt all
+            ${CMAKE_CURRENT_BINARY_DIR}/reader0_saved_grown ${READ_DICTIONARIES} "reading Crumbs"
+            "reading Keys" "saving matchables"
+)
+set_tests_properties(reader0_saved_grown PROPERTIES
+    LABELS reader0
+    ENVIRONMENT LEAF_BUDGET=170
+    FIXTURES_SETUP reader0_saved_grown
+    PASS_REGULAR_EXPRESSION "saved 1 leaves, [0-9]+ words, [0-9]+ values: ok"
+)
+
+# reader0_round_trip, reader0_round_trip_grown: each leaf header those two wrote, loaded with
+# MatchableMaker and saved again, is the same file byte for byte
+add_executable(leaf_round_trip_check leaf_round_trip_check.cpp)
+target_compile_options(leaf_round_trip_check PRIVATE -Wall -Werror -Wextra)
+target_link_libraries(leaf_round_trip_check matchablemaker_for_tests)
+add_test(
+    NAME reader0_round_trip
+    COMMAND leaf_round_trip_check ${CMAKE_CURRENT_BINARY_DIR}/reader0_saved/out
+            ${CMAKE_CURRENT_BINARY_DIR}/reader0_round_trip
+)
+add_test(
+    NAME reader0_round_trip_grown
+    COMMAND leaf_round_trip_check ${CMAKE_CURRENT_BINARY_DIR}/reader0_saved_grown/out
+            ${CMAKE_CURRENT_BINARY_DIR}/reader0_round_trip_grown
+)
+set_tests_properties(reader0_round_trip PROPERTIES LABELS reader0 FIXTURES_REQUIRED reader0_saved)
+set_tests_properties(reader0_round_trip_grown PROPERTIES
+    LABELS reader0 FIXTURES_REQUIRED reader0_saved_grown
 )
 
 
@@ -563,8 +651,20 @@ add_test(
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_array_units_check.py
             ${MINI_BUILD}/build ${MINI_ARRAY_BUDGET}
             as_longest=63 from_longest=63 used_in_book=2 locations=126 chapters=5
+            synonyms=126 antonyms=126 embedded=126 definitions=126
 )
 set_tests_properties(mini_array_units PROPERTIES
+    LABELS mini_build FIXTURES_REQUIRED mini_library RESOURCE_LOCK mini_install
+)
+
+# mini_leaf_headers: stage 1 of mini_build compiles each leaf header as the stage 0 reader wrote it, and
+# no leaf holds a link from a word to other words
+add_test(
+    NAME mini_leaf_headers
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_leaf_headers_check.py
+            ${MINI_BUILD}/build
+)
+set_tests_properties(mini_leaf_headers PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_library RESOURCE_LOCK mini_install
 )
 
@@ -616,7 +716,8 @@ set_tests_properties(mini_library mini_library_by_spelling mini_rerun mini_rerun
 
 # mini_moved: stage 1 again (-r -f) on the same build, with the text of two posts trading places. No leaf
 # holds a location, so mini_moved_compiles finds only the units of the arrays that hold the two posts and
-# their terms' locations compiled again, and mini_moved_library finds the text where it now is.
+# their terms' locations compiled again (no term's links among them), and mini_moved_library finds the
+# text where it now is.
 # mini_moved_back runs stage 1 on the fixture data again (timing compiles too, which keeps the build's
 # compile commands) and mini_moved_back_library checks that the first library is back; the tests that read
 # the install run before all of these
@@ -681,11 +782,52 @@ set_tests_properties(mini_moved_back_library PROPERTIES LABELS mini_build FIXTUR
 set_tests_properties(mini_moved mini_moved_library mini_moved_back mini_moved_back_library
     PROPERTIES RESOURCE_LOCK mini_install)
 
+# mini_added: the same build from the fixture data with one more dictionary word, aardvark, which moves
+# every term after it one alphabetic index up. No leaf holds an index, so mini_added_leaves finds the
+# header mini_build has for every leaf but the one that holds the word, and mini_added_library finds every
+# link on the terms where they now are
+set(MINI_ADDED ${CMAKE_CURRENT_BINARY_DIR}/mini_added)
+set(MINI_ADDED_DATA ${CMAKE_CURRENT_BINARY_DIR}/mini_added_data)
+add_test(
+    NAME mini_added_data
+    COMMAND ${CMAKE_COMMAND} -DDATA=${READER0_DATA} -DOUT=${MINI_ADDED_DATA} -DWORD=aardvark
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/added_word_data.cmake
+)
+set_tests_properties(mini_added_data PROPERTIES LABELS mini_build FIXTURES_SETUP mini_added_start)
+add_test(
+    NAME mini_added
+    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s
+            ${MINI_TOOLCHAIN} -j ${MINI_BUILD_JOBS} --data_dir=${MINI_ADDED_DATA}
+            --leaf_budget=${MINI_LEAF_BUDGET} --array_budget=${MINI_ARRAY_BUDGET}
+            -b ${MINI_ADDED}/build -i ${MINI_ADDED}/install
+)
+set_tests_properties(mini_added PROPERTIES
+    LABELS mini_build
+    FIXTURES_REQUIRED "mini_toolchain;mini_added_start"
+    FIXTURES_SETUP mini_added
+    TIMEOUT 3600
+)
+add_test(
+    NAME mini_added_leaves
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_added_check.py
+            ${MINI_BUILD}/build ${MINI_ADDED}/build aardvark
+)
+set_tests_properties(mini_added_leaves PROPERTIES
+    LABELS mini_build FIXTURES_REQUIRED "mini_library;mini_added" RESOURCE_LOCK mini_install
+)
+add_test(
+    NAME mini_added_library
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+            ${READER0_EXPECTED}/mini_library_added_word.txt
+            $<TARGET_FILE:mini_library_check> ${MINI_ADDED}/install/lib/matchmaker/libmatchmaker.so
+)
+set_tests_properties(mini_added_library PROPERTIES LABELS mini_build FIXTURES_REQUIRED mini_added)
+
 # mini_recut: stage 1 again (-r -f) on the same build and data with a larger array budget, which puts the
-# chapters two to a group, every term's locations in one block and each other array in one unit.
-# mini_recut_units checks the cut, mini_recut_compiles that the units and the tables were compiled again
-# and no leaf, and mini_recut_library that the library answers as before. It runs after every test of the
-# first cut and leaves the build cut this way
+# chapters two to a group, every term's locations and links in one block each and each other array in one
+# unit. mini_recut_units checks the cut, mini_recut_compiles that the units and the tables were compiled
+# again and no leaf, and mini_recut_library that the library answers as before. It runs after every test
+# of the first cut and leaves the build cut this way
 set(MINI_RECUT_BUDGET 350)
 set(MINI_RECUT_COMPILES ${CMAKE_CURRENT_BINARY_DIR}/mini_recut_compiles.txt)
 add_test(NAME mini_recut_compiles_clear COMMAND ${CMAKE_COMMAND} -E rm -f ${MINI_RECUT_COMPILES})
@@ -705,15 +847,17 @@ set_tests_properties(mini_recut PROPERTIES
     TIMEOUT 3600
 )
 set_property(TEST mini_recut APPEND PROPERTY DEPENDS
-    mini_library mini_library_by_spelling mini_library_one_check mini_array_units mini_toolchain
-    mini_rerun mini_rerun_compiles mini_rerun_library
+    mini_library mini_library_by_spelling mini_library_one_check mini_array_units mini_leaf_headers
+    mini_toolchain mini_rerun mini_rerun_compiles mini_rerun_library
     mini_moved mini_moved_compiles mini_moved_library mini_moved_back mini_moved_back_library
+    mini_added_leaves
 )
 add_test(
     NAME mini_recut_units
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_array_units_check.py
             ${MINI_BUILD}/build ${MINI_RECUT_BUDGET}
             as_longest=1 from_longest=1 used_in_book=1 locations=1 chapters=3
+            synonyms=1 antonyms=1 embedded=1 definitions=1
 )
 add_test(
     NAME mini_recut_compiles

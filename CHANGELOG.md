@@ -53,6 +53,15 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
 - array_cuts tests for the cut rule, mini_array_units for the cut of a mini build, and mini_recut tests:
   stage 1 run again with another budget compiles the generated arrays again and no leaf, and the library
   answers as before
+- relations tests for reading each term's links from the generated arrays, mini_leaf_headers (stage 1
+  compiles each leaf header as the stage 0 reader wrote it) and mini_added tests: a mini build from the
+  fixture data with one more word has the same header for every leaf but the word's own, and every link
+  on the terms where they now are
+- arrays test: libmatchmaker gives each generated array and each shift the ints of its own file
+- reader0_round_trip tests: each leaf header the stage 0 reader saves, loaded with MatchableMaker and
+  saved again, is the same file byte for byte, for the fixture's small leaves and for one leaf of every
+  fixture word, whose header grows its type as a full build's do. leaf_round_trip_check runs the same
+  on any build's leaf headers
 
 ### Changed
 - Builds use the pinned toolchain for matchable, the data readers and both stages unless `-S` is given,
@@ -101,6 +110,13 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   moved book text compiles no leaf, and books are no longer C++ generated from templates. The large
   arrays are compiled in several files (`--array_budget`), and a lookup finds its file with a shift.
   mm_as_longest(), mm_locations() and mm_is_used_in_book() are O(1). The mm_* answers are unchanged
+- Each term's synonyms, antonyms, embedded terms and definition are generated arrays of int as well.
+  The stage 1 reader writes each kind in blocks of a power of two of terms, cut within `--array_budget`
+  like locations, and libmatchmaker compiles them in. A leaf holds its own words and what is known of
+  each alone, so stage 1 compiles every leaf header as the stage 0 reader wrote it, and a word added to
+  the dictionary, which moves the index of every term after it, changes the header of the leaf it joins
+  and the arrays. mm_synonyms(), mm_antonyms(), mm_embedded() and mm_definition() are O(1) where they
+  searched for the term's leaf. The mm_* answers are unchanged
 
 ### Removed
 - The README's supported systems list, until builds with the pinned toolchain are tested on them
