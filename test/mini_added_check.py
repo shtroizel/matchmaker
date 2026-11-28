@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # mini_added_check.py <build dir> <build dir with the word> <word>
-# Compares the leaf headers of two mini builds whose data differs by one added dictionary word. The word
-# moves every term after it one alphabetic index up, and a leaf holds its own words and nothing of other
-# words, so the leaf that holds the word is the only header that differs.
+# Compares the leaf headers stage 0 wrote for two mini builds whose data differs by one added dictionary
+# word. The word moves every term after it one alphabetic index up, and a leaf holds its own words and
+# nothing of other words, so the leaf that holds the word is the only header that differs.
 
 import os
 import re
@@ -12,7 +12,8 @@ base, added, word = sys.argv[1].rstrip('/'), sys.argv[2].rstrip('/'), sys.argv[3
 
 
 def headers(build):
-    root = os.path.join(build, 'workspace', 'generated_include', 'matchmaker', 'generated_matchables')
+    root = os.path.join(build + '_stage_0', 'workspace', 'generated_include', 'matchmaker',
+                        'generated_matchables')
     found = {}
     for leaf in sorted(os.listdir(root)):
         with open(os.path.join(root, leaf, leaf + '.h'), encoding='latin-1') as f:

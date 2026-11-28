@@ -18,6 +18,8 @@ option(ATOMIC_LIBS "builds a library for every prefix" OFF)
 option(q "suffix lib & inc destination with _q" OFF)
 option(STAGE0 "build stage 0" OFF)
 option(EXPORT_ALL "export every symbol and install a type header per leaf, for loading units of words" OFF)
+set(LEAF_OBJECTS "" CACHE FILEPATH
+    "leaf_objects.cmake of the build that compiled the leaves, whose objects this one links")
 
 set(LEAFLIB_COUNT 4)
 
@@ -80,7 +82,14 @@ macro(finish_link target)
     endif()
 endmacro()
 
-set(generated_matchables ${CMAKE_CURRENT_SOURCE_DIR}/generated_include/matchmaker/generated_matchables)
+# the leaves' sources and headers are in this workspace, or in the one LEAF_OBJECTS names
+include(${MATCHMAKER_ROOT}/workspace_common/leaf_objects.cmake)
+set(leaves_workspace ${CMAKE_CURRENT_SOURCE_DIR})
+if(LEAF_OBJECTS)
+    include(${LEAF_OBJECTS})
+endif()
+
+set(generated_matchables ${leaves_workspace}/generated_include/matchmaker/generated_matchables)
 file(GLOB_RECURSE leaf_headers ${generated_matchables}/*.h)
 foreach(leaf_header ${leaf_headers})
     get_filename_component(prefix ${leaf_header} NAME_WE)
@@ -121,6 +130,27 @@ macro(add_lib_finalization lib_name)
     )
 endmacro()
 
+# the leaf library of the leaves given: compiled from them here, or linked from the objects of the build
+# that compiled them
+set(leaf_objects_lines "")
+macro(add_leaf_library lib_name)
+    if(LEAF_OBJECTS)
+        mm_leaf_objects(cur_objects ${lib_name} ${ARGN})
+        set_source_files_properties(${cur_objects} PROPERTIES EXTERNAL_OBJECT TRUE)
+        add_library(matchmaker_${lib_name} SHARED ${cur_objects})
+        set_target_properties(matchmaker_${lib_name} PROPERTIES LINKER_LANGUAGE CXX)
+    else()
+        set(cur_sources "")
+        foreach(prefix ${ARGN})
+            list(APPEND cur_sources "generated_src/${prefix}.cpp")
+        endforeach()
+        add_library(matchmaker_${lib_name} SHARED ${cur_sources})
+        mm_leaf_objects_lines(cur_lines ${lib_name} ${ARGN})
+        string(APPEND leaf_objects_lines "${cur_lines}")
+    endif()
+    add_lib_finalization(${lib_name} ${ARGN})
+endmacro()
+
 
 # defines matchmaker_srcs (the tree tables) and prefix_list (leaves)
 include(${CMAKE_CURRENT_SOURCE_DIR}/tree.cmake)
@@ -145,8 +175,7 @@ endif()
 
 if(ATOMIC_LIBS)
     foreach(prefix ${prefix_list})
-        add_library(matchmaker_${prefix} SHARED "generated_src/${prefix}.cpp")
-        add_lib_finalization(${prefix} ${prefix})
+        add_leaf_library(${prefix} ${prefix})
     endforeach()
 else()
     # deal out prefixes
@@ -162,14 +191,14 @@ else()
     # create the libs
     set(index "0")
     while(${index} LESS ${LEAFLIB_COUNT})
-        set(cur_sources "")
-        foreach(prefix ${leaflib_${index}})
-            list(APPEND cur_sources "generated_src/${prefix}.cpp")
-        endforeach()
-        add_library(matchmaker_${index} SHARED ${cur_sources})
-        add_lib_finalization(${index} ${leaflib_${index}})
+        add_leaf_library(${index} ${leaflib_${index}})
         math(EXPR index "${index} + 1")
     endwhile()
+endif()
+
+if(NOT LEAF_OBJECTS)
+    file(GENERATE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/leaf_objects.cmake
+         CONTENT "set(leaves_workspace \"${CMAKE_CURRENT_SOURCE_DIR}\")\n${leaf_objects_lines}")
 endif()
 
 
@@ -225,7 +254,6 @@ install(
 # leaf_types/leaf_list names each leaf and its first word, in term order, so a unit can find the leaf a
 # word belongs in
 if(EXPORT_ALL)
-    set(generated_matchables ${CMAKE_CURRENT_SOURCE_DIR}/generated_include/matchmaker/generated_matchables)
     set(leaf_types ${CMAKE_CURRENT_BINARY_DIR}/leaf_types)
     file(REMOVE_RECURSE ${leaf_types})
     file(GLOB_RECURSE leaf_headers RELATIVE ${generated_matchables} ${generated_matchables}/*.h)

@@ -58,6 +58,9 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   fixture data with one more word has the same header for every leaf but the word's own, and every link
   on the terms where they now are
 - arrays test: libmatchmaker gives each generated array and each shift the ints of its own file
+- leaf_objects tests for the check of the leaf objects one build takes from another, mini_leaf_libraries
+  (stage 1 installs the leaf libraries stage 0 built and compiles no leaf), and mini_build_compiles finds
+  each leaf compiled once
 - reader0_round_trip tests: each leaf header the stage 0 reader saves, loaded with MatchableMaker and
   saved again, is the same file byte for byte, for the fixture's small leaves and for one leaf of every
   fixture word, whose header grows its type as a full build's do. leaf_round_trip_check runs the same
@@ -117,6 +120,12 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   the dictionary, which moves the index of every term after it, changes the header of the leaf it joins
   and the arrays. mm_synonyms(), mm_antonyms(), mm_embedded() and mm_definition() are O(1) where they
   searched for the term's leaf. The mm_* answers are unchanged
+- Every leaf is compiled once. Stage 0 compiles the leaves and writes `leaf_objects.cmake` into its build
+  directory: the workspace the leaves are in, and each leaf library's leaves and objects. Stage 1 is
+  given that file (`LEAF_OBJECTS` in CMake) and links its leaf libraries from those objects, so the leaf
+  libraries it installs are the ones stage 0 built, and with `-e` it links the same objects with every
+  symbol exported. Its workspace holds no source or header of a leaf, so running stage 1 again (`-r -f`)
+  has no leaf to compile. The configure stops when the file lists other leaves than the leaf table names
 
 ### Removed
 - The README's supported systems list, until builds with the pinned toolchain are tested on them

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # mini_build_compiles_check.py <log> <build dir>
 # Checks the log that build_and_install.py --time_compiles wrote during mini_build: every line well formed,
-# and compiles timed from matchable, both data readers and both stage workspaces.
+# compiles timed from matchable, both data readers and both stage workspaces, and each leaf compiled once,
+# by stage 0.
 
 import re
 import sys
@@ -30,6 +31,15 @@ expected = {
 for part, fragment in expected.items():
     if not any(fragment in s for s in sources):
         failures.append('no compile timed from ' + part + ' (' + fragment + ')')
+
+with open(build + '_stage_0/workspace/leaf_list', encoding='latin-1') as f:
+    leaves = [line.split(' ')[0] for line in f.read().splitlines() if line]
+if not leaves:
+    failures.append('no leaves in the leaf list')
+for leaf in leaves:
+    compiles = [s for s in sources if s.endswith('/generated_src/' + leaf + '.cpp')]
+    if compiles != [build + '_stage_0/workspace/generated_src/' + leaf + '.cpp']:
+        failures.append('leaf %s was compiled %d times: %s' % (leaf, len(compiles), ' '.join(compiles)))
 
 for failure in failures:
     print(failure)
