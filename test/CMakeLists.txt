@@ -7,7 +7,8 @@ cmake_minimum_required(VERSION 3.16.3)
 #     options    option parsing in the build scripts (-h comes last, so nothing is built)
 #     time_compiles  scripts/time_compile.py, the launcher build_and_install.py --time_compiles runs
 #                each compile through
-#     link       workspace_common's linker choice, link pool estimate and library size check
+#     link       workspace_common's linker choice, link pool estimate and library size check, and its
+#                check of the leaf objects one build takes from another
 #     order      order.py's sort rules on fixtures/order, and its today rule against matchable's
 #     reader0    the stage 0 data reader, on small fixture data
 #     reader1    the stage 1 data reader's rules for cutting the generated arrays into compiled files
@@ -477,6 +478,30 @@ add_test(
             -P ${MATCHMAKER_ROOT}/workspace_common/check_lib_size.cmake
 )
 set_tests_properties(link_pool link_size_warns link_size_quiet PROPERTIES LABELS link)
+
+# leaf_objects: a build that links its leaf libraries from the objects of the build that compiled the
+# leaves takes them from that build's list, and stops the configure when the list is of other leaves, of
+# the same leaves in another order, of fewer objects than leaves, or lacks the library
+function(add_leaf_objects_test case)
+    add_test(
+        NAME leaf_objects_${case}
+        COMMAND ${CMAKE_COMMAND} -DMATCHMAKER_ROOT=${MATCHMAKER_ROOT} -DCASE=${case}
+                -P ${CMAKE_CURRENT_SOURCE_DIR}/leaf_objects_check.cmake
+    )
+    set_tests_properties(leaf_objects_${case} PROPERTIES LABELS link)
+endfunction()
+add_leaf_objects_test(same_leaves)
+set_tests_properties(leaf_objects_same_leaves PROPERTIES PASS_REGULAR_EXPRESSION "leaf objects: ok")
+foreach(case other_leaves other_order no_library)
+    add_leaf_objects_test(${case})
+    set_tests_properties(leaf_objects_${case} PROPERTIES
+        PASS_REGULAR_EXPRESSION "leaf_objects.cmake doesn't list matchmaker_[0-9] with the leaves"
+    )
+endforeach()
+add_leaf_objects_test(fewer_objects)
+set_tests_properties(leaf_objects_fewer_objects PROPERTIES
+    PASS_REGULAR_EXPRESSION "leaf_objects.cmake lists 0 objects for the 1 leaves"
+)
 set_tests_properties(link_size_warns PROPERTIES
     PASS_REGULAR_EXPRESSION "sparse_leaf_list loads [0-9]+ bytes"
 )
@@ -589,10 +614,12 @@ add_test(
             -b ${MINI_BUILD}/build -i ${MINI_BUILD}/install
             --time_compiles=${MINI_BUILD_COMPILES}
 )
+# both stages size the link pool from the leaf headers, which only stage 0's workspace holds
 set_tests_properties(mini_build PROPERTIES
     LABELS mini_build
     FIXTURES_REQUIRED "mini_build_start;mini_toolchain"
     FIXTURES_SETUP mini_library
+    FAIL_REGULAR_EXPRESSION "the largest needs about 0 MiB"
     TIMEOUT 3600
 )
 add_test(
@@ -657,14 +684,20 @@ set_tests_properties(mini_array_units PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_library RESOURCE_LOCK mini_install
 )
 
-# mini_leaf_headers: stage 1 of mini_build compiles each leaf header as the stage 0 reader wrote it, and
-# no leaf holds a link from a word to other words
+# mini_leaf_headers: no leaf of mini_build holds a link from a word to other words, and its stage 1
+# workspace has no header or source of a leaf. mini_leaf_libraries: stage 1 linked each leaf library from
+# the objects stage 0 compiled, so it installed the libraries stage 0 built and compiled no leaf
 add_test(
     NAME mini_leaf_headers
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_leaf_headers_check.py
             ${MINI_BUILD}/build
 )
-set_tests_properties(mini_leaf_headers PROPERTIES
+add_test(
+    NAME mini_leaf_libraries
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_leaf_libraries_check.py
+            ${MINI_BUILD}/build ${MINI_BUILD}/install
+)
+set_tests_properties(mini_leaf_headers mini_leaf_libraries PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_library RESOURCE_LOCK mini_install
 )
 
@@ -848,7 +881,7 @@ set_tests_properties(mini_recut PROPERTIES
 )
 set_property(TEST mini_recut APPEND PROPERTY DEPENDS
     mini_library mini_library_by_spelling mini_library_one_check mini_array_units mini_leaf_headers
-    mini_toolchain mini_rerun mini_rerun_compiles mini_rerun_library
+    mini_leaf_libraries mini_toolchain mini_rerun mini_rerun_compiles mini_rerun_library
     mini_moved mini_moved_compiles mini_moved_library mini_moved_back mini_moved_back_library
     mini_added_leaves
 )

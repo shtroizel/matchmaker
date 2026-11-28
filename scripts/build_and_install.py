@@ -447,18 +447,10 @@ def build_and_install(retain, retain_leaves, force_stage_1, jobs,
             shutil.copy(matchmaker_root + 'workspace_common/config.cmake.in',
                         stage_1_workspace_dir + 'config.cmake.in')
 
-            shutil.copytree(stage_0_workspace_dir + 'generated_src', stage_1_workspace_dir + 'generated_src')
+            # the leaves stay in the stage 0 workspace: stage 1 links the objects stage 0 made of them
+            os.makedirs(stage_1_workspace_dir + 'generated_src')
             shutil.copytree(stage_0_workspace_dir + 'book_vocabulary', stage_1_workspace_dir + 'book_vocabulary')
             os.makedirs(stage_1_workspace_dir + 'generated_include/matchmaker')
-            shutil.copytree(stage_0_workspace_dir + 'generated_include/matchmaker/generated_symbols',
-                            stage_1_workspace_dir + 'generated_include/matchmaker/generated_symbols')
-
-        if not retain_leaves or not os.path.exists(
-                stage_1_workspace_dir + 'generated_include/matchmaker/generated_matchables'):
-            shutil.rmtree(stage_1_workspace_dir + 'generated_include/matchmaker/generated_matchables',
-                          ignore_errors=True)
-            shutil.copytree(stage_0_workspace_dir + 'generated_include/matchmaker/generated_matchables',
-                            stage_1_workspace_dir + 'generated_include/matchmaker/generated_matchables')
 
         if not retain_leaves or force_stage_1:
             print('building data reader for stage 1 ...\n\n')
@@ -516,6 +508,8 @@ def build_and_install(retain, retain_leaves, force_stage_1, jobs,
     print('\n\nMATCHMAKER!\n\n')
 
     shutil.copy(stage_0_workspace_dir + 'tree.cmake', stage_1_workspace_dir + 'tree.cmake')
+    shutil.copy(stage_0_workspace_dir + 'generated_src/tree_data.cpp',
+                stage_1_workspace_dir + 'generated_src/tree_data.cpp')
     shutil.copy(stage_0_workspace_dir + 'leaf_list', stage_1_workspace_dir + 'leaf_list')
     keep_unchanged_times(stage_1_workspace_dir, stage_1_before)
 
@@ -540,6 +534,7 @@ def build_and_install(retain, retain_leaves, force_stage_1, jobs,
 
     cmake_cmd.append('-DEXPORT_ALL=' + ('ON' if export else 'OFF'))
     cmake_cmd.append('-DMM_LINKER=' + linker)
+    cmake_cmd.append('-DLEAF_OBJECTS=' + stage_0_build_dir + 'leaf_objects.cmake')
 
     cmake_cmd.append('-Dmatchable_DIR=' + abs_install_dir + '/lib/matchable/cmake')
     cmake_cmd.append(stage_1_workspace_dir)
