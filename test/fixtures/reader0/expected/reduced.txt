@@ -9,6 +9,7 @@
 [)] _parr_ | pos= os=0
 [,] _cma_ | pos= os=0
 [-] _mns_ | pos= os=0
+[-s] _mns_ | pos= os=19
 [.] _dot_ | pos= os=0
 [/] _slsh_ | pos= os=0
 [00] esc_0 | pos= os=0

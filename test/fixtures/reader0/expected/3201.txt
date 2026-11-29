@@ -1,6 +1,7 @@
 [$100-a-plate dinner] _dol_ | pos= os=119 compound
 [&c] _und_ | pos= os=3 acronym
 ['em] _sqt_ | pos= os=18
+[-s] _mns_ | pos= os=19
 [3D] esc_3 | pos= os=4 acronym
 [a-b] a _mns_ | pos= os=3
 [AAA] esc_A | pos= os=3 acronym
@@ -11,11 +12,15 @@
 [about-face] a b o u t _mns_ | pos= os=74 compound
 [abouts] a b o u t s | pos= os=78
 [Abu Dhabi] esc_A | pos= os=48 place
+[aw] a w | pos= os=24
 [ice cream] i | pos= os=57 compound
+[jig] j | pos= os=26
+[jig-saw] j | pos= os=69 compound
 [qua] q u a | pos= os=39
 [Quebec] esc_Q | pos= os=53 place
 [quu] q u u | pos= os=59
 [quux] q u u | pos= os=83
+[saw] s | pos= os=43
 [T] esc_T _spc_ | pos= os=20
 [tail] t a | pos= os=42
 [the] t h e | pos= os=33

@@ -77,6 +77,8 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   array_form tests for the configure's checks, mini_array_form, and mini_text and mini_system_text:
   stage 1 run again in the text form, with the toolchain and with `-S`, compiles every array source
   again and no leaf, and the library answers as before
+- embedded_split test (reader1): the stage 1 reader's split of a term into embedded terms on small
+  dictionaries, with its lookups counted. The fixture has jig-saw, and mini_library expects [jig, -, saw]
 
 ### Changed
 - Builds use the pinned toolchain for matchable, the data readers and both stages unless `-S` is given,
@@ -139,6 +141,9 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   libraries it installs are the ones stage 0 built, and with `-e` it links the same objects with every
   symbol exported. Its workspace holds no source or header of a leaf, so running stage 1 again (`-r -f`)
   has no leaf to compile. The configure stops when the file lists other leaves than the leaf table names
+- The stage 1 reader finds embedded terms by looking up the pieces that end where a piece may end, in
+  place of a scan back through the dictionary from each term, an mm_at call per term passed. A term with
+  no separator is never looked up
 
 ### Removed
 - The README's supported systems list, until builds with the pinned toolchain are tested on them
@@ -153,6 +158,10 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   it: a word inside a longer token, such as bark in "4bark", or a dictionary phrase such as ice cream. The
   vocabulary's marks stay, so no term loses one. The fixture has a post with both, and the locations
   check of mini_library_check expects a book to use each phrase around its words
+- mm_embedded() no longer cuts inside a word: an embedded term that starts with a separator, such as the
+  suffix entry -s, ends at a separator or before one. jig-saw was [jig, -s, aw] and is [jig, -, saw], and
+  terms whose split failed on such a piece, such as half-starved, have their lists. Book text expands
+  phrases by these lists
 
 ## [4.1.0] - 2026-11-19
 

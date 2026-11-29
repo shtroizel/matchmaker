@@ -6,6 +6,9 @@ the
 T
 a-b
 x y
+jig
+saw
+aw
 café
 
 zz
