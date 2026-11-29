@@ -66,6 +66,17 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   fixture word, whose header grows its type as a full build's do. leaf_round_trip_check runs the same
   on any build's leaf headers
 - `-DMINI_BUILD_JOBS=<n>` sets the -j of each mini build in the test suite (default: the processor count)
+- `--array_form=<binary|text>` in build_and_install.py (`ARRAY_FORM` in CMake): the form the generated
+  arrays are compiled in. In the binary form, the default, the stage 1 reader writes each file's ints in
+  this machine's byte order to `<name>.bin`, and a one-line `<name>.cpp` defines the array from it with
+  the assembler's `.incbin` (ELF targets). The text form writes C++ arrays of ints as before. Both forms
+  cut the arrays into the same files. The configure stops when the compiler can't assemble the binary
+  form, naming `--array_form=text`, and when the stage 1 reader wrote the other form (`-r` without
+  `-f`). An install records its form as `matchmaker_ARRAY_FORM` in matchmaker-config.cmake
+- arrays_binary (the arrays test in the binary form, with both forms written by the reader's writer),
+  array_form tests for the configure's checks, mini_array_form, and mini_text and mini_system_text:
+  stage 1 run again in the text form, with the toolchain and with `-S`, compiles every array source
+  again and no leaf, and the library answers as before
 
 ### Changed
 - Builds use the pinned toolchain for matchable, the data readers and both stages unless `-S` is given,
@@ -109,11 +120,12 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   headers. A build directory keeps the generator it was made with. The estimate follows the linker: lld
   and mold need less memory than gold
 - The longest order, book locations, book text and which books use each term are plain arrays of int:
-  the stage 1 reader writes them into the workspace (`generated_src/arrays`) as text and libmatchmaker
-  compiles them in. The leaves no longer hold a longest-order index, book locations or book flags, so
-  moved book text compiles no leaf, and books are no longer C++ generated from templates. The large
-  arrays are compiled in several files (`--array_budget`), and a lookup finds its file with a shift.
-  mm_as_longest(), mm_locations() and mm_is_used_in_book() are O(1). The mm_* answers are unchanged
+  the stage 1 reader writes them into the workspace (`generated_src/arrays`) and libmatchmaker compiles
+  them in, in binary form by default (`--array_form`). The leaves no longer hold a longest-order index,
+  book locations or book flags, so moved book text compiles no leaf, and books are no longer C++
+  generated from templates. The large arrays are compiled in several files (`--array_budget`), and a
+  lookup finds its file with a shift. mm_as_longest(), mm_locations() and mm_is_used_in_book() are O(1).
+  The mm_* answers are unchanged
 - Each term's synonyms, antonyms, embedded terms and definition are generated arrays of int as well.
   The stage 1 reader writes each kind in blocks of a power of two of terms, cut within `--array_budget`
   like locations, and libmatchmaker compiles them in. A leaf holds its own words and what is known of

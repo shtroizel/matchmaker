@@ -6,7 +6,11 @@ std::span<int const * const> const arrays::MM_UNITS{};
 #else
 namespace arrays
 {
+#ifdef MM_ARRAYS_BINARY
+#define MM_UNIT(unit) extern int const unit[] MM_INCBIN_SYMBOL(unit);
+#else
 #define MM_UNIT(unit) extern int const unit[];
+#endif
 #include MM_STR(arrays/MM_UNITS.inc)
 #undef MM_UNIT
 }

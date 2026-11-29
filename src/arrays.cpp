@@ -1,4 +1,7 @@
 #include <arrays.h>
+#ifdef MM_ARRAYS_BINARY
+#include <incbin.h>
+#endif
 
 #define MM_STR_(x) #x
 #define MM_STR(x) MM_STR_(x)
