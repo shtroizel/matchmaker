@@ -11,6 +11,7 @@
 [)] _parr_ | pos= os=0
 [,] _cma_ | pos= os=0
 [-] _mns_ | pos= os=0
+[-s] _mns_ | pos= os=19
 [.] _dot_ | pos= os=0
 [/] _slsh_ | pos= os=0
 [00] esc_0 | pos= os=0
@@ -65,6 +66,7 @@
 [AM] esc_A | pos= os=14
 [approximately] a p | pos= os=175
 [around] a r | pos= os=73
+[aw] a w | pos= os=24
 [bark] b | pos=NVt os=32
 [c] c | pos= os=3
 [cream] c | pos= os=40
@@ -80,6 +82,8 @@
 [ice] i | pos= os=17
 [ice cream] i | pos= os=57 compound
 [is] i | pos= os=28
+[jig] j | pos= os=26
+[jig-saw] j | pos= os=69 compound
 [Linked] esc_L | pos= os=55
 [Linked [text] here.] esc_L | pos= os=160 phrase
 [m] m | pos= os=13
@@ -102,6 +106,7 @@
 [Quebec] esc_Q | pos= os=53 place
 [quu] q u u | pos= os=59
 [quux] q u u | pos=N os=83
+[saw] s | pos= os=43
 [shtroizel] s | pos= os=132
 [spot] s | pos= os=70
 [T] esc_T _spc_ | pos= os=20

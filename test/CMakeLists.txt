@@ -13,7 +13,8 @@ cmake_minimum_required(VERSION 3.16.3)
 #                check of the leaf objects one build takes from another
 #     order      order.py's sort rules on fixtures/order, and its today rule against matchable's
 #     reader0    the stage 0 data reader, on small fixture data
-#     reader1    the stage 1 data reader's rules for cutting the generated arrays into compiled files
+#     reader1    the stage 1 data reader's rules for cutting the generated arrays into compiled files, and
+#                for splitting a term into the terms embedded in it
 #     full_data  the stage 0 data reader on all of data_reader/data (about 45 s; -LE full_data skips it)
 #     toolchain  option parsing and the source check in build_toolchain.py (nothing is built)
 #     mini_build build_and_install.py on the fixture data, then the library it installs, again with -e,
@@ -193,6 +194,14 @@ target_include_directories(array_cuts_check PRIVATE ${MATCHMAKER_ROOT}/data_read
 target_compile_options(array_cuts_check PRIVATE -Wall -Werror -Wextra)
 add_test(NAME array_cuts COMMAND array_cuts_check)
 set_tests_properties(array_cuts PROPERTIES LABELS reader1)
+
+
+# embedded_split: the stage 1 reader's split of a term into the terms embedded in it
+add_executable(embedded_split_check embedded_split_check.cpp)
+target_include_directories(embedded_split_check PRIVATE ${MATCHMAKER_ROOT}/data_reader/stage_1/src)
+target_compile_options(embedded_split_check PRIVATE -Wall -Werror -Wextra)
+add_test(NAME embedded_split COMMAND embedded_split_check)
+set_tests_properties(embedded_split PROPERTIES LABELS reader1)
 
 
 # the stage 0 reader refuses bad parent prefix files, which still sort words into buckets while it reads
@@ -740,8 +749,8 @@ set_tests_properties(mini_library_unknown_check PROPERTIES
 # mini_array_units: stage 1 cut the generated arrays of mini_build within the array budget, into the units
 # the tests of the cut rely on. mini_array_form: they are in the binary form, the default
 set(MINI_ARRAY_UNITS
-    as_longest=63 from_longest=63 used_in_book=2 locations=126 chapters=5
-    synonyms=126 antonyms=126 embedded=126 definitions=126
+    as_longest=66 from_longest=66 used_in_book=3 locations=131 chapters=5
+    synonyms=131 antonyms=131 embedded=131 definitions=131
 )
 add_test(
     NAME mini_array_units

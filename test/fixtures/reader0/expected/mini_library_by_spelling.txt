@@ -1,4 +1,4 @@
-126 terms
+131 terms
 [ ] pos= os=0 book0
 [!] pos= os=0 book0
 ["] pos= os=0 book0
@@ -12,6 +12,7 @@
 [)] pos= os=0 book0
 [,] pos= os=0 book0
 [-] pos= os=0 book0
+[-s] pos= os=19
 [.] pos= os=0 book0
 [/] pos= os=0 book0
 [00] pos= os=0 book0
@@ -88,6 +89,7 @@
 [abouts] pos= os=78
 [approximately] pos= os=175
 [around] pos= os=73
+[aw] pos= os=24
 [bark] pos=Noun;Verb _pl_usu participle_pr_;Verb _pl_transitive_pr_; os=32 book0 at=0.4.0.1
 [c] pos= os=3 book0
 [cream] pos= os=40 book0 at=0.4.0.5
@@ -100,6 +102,8 @@
 [ice] pos= os=17 book0 at=0.4.0.3
 [ice cream] pos= os=57 compound book0 embedded=[ice,  , cream] at=0.4.0.3
 [is] pos= os=28 book0 at=0.0.5.2
+[jig] pos= os=26
+[jig-saw] pos= os=69 compound embedded=[jig, -, saw]
 [m] pos= os=13 book0
 [marks] pos= os=62 book0 at=0.1.0.4
 [money] pos= os=72 book0 at=0.0.5.14
@@ -109,6 +113,7 @@
 [quagga] pos= os=54 syn=[zebra]
 [quu] pos= os=59
 [quux] pos=Noun; os=83
+[saw] pos= os=43
 [shtroizel] pos=Noun; os=132 name
 [spot] pos= os=70 book0 at=0.1.0.8
 [t] pos= os=20 book0
