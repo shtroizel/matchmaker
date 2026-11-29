@@ -3,8 +3,10 @@ cmake_minimum_required(VERSION 3.16.3)
 # matchmaker checks, labeled by the point in the build they check:
 #     generator  scripts/generate_code.py and src/tree.cpp (the leaf table), with no data read, and
 #                src/arrays.cpp and src/relations.cpp on arrays laid out as the stage 1 reader writes
-#                them
+#                them, in each form
 #     options    option parsing in the build scripts (-h comes last, so nothing is built)
+#     array_form workspace_common's check of the form the generated arrays are compiled in (ARRAY_FORM),
+#                and of the form a stage 1 reader wrote them in
 #     time_compiles  scripts/time_compile.py, the launcher build_and_install.py --time_compiles runs
 #                each compile through
 #     link       workspace_common's linker choice, link pool estimate and library size check, and its
@@ -17,7 +19,8 @@ cmake_minimum_required(VERSION 3.16.3)
 #     mini_build build_and_install.py on the fixture data, then the library it installs, again with -e,
 #                then units of words loaded on top, again with -q, again with -S (the system
 #                compiler), again with one more dictionary word, and stage 1 again with -r -f, on the
-#                same data, on moved book text and with another array budget
+#                same data, on moved book text, with another array budget and with the text form of the
+#                arrays (with the toolchain and with -S)
 #                (about 12 minutes; build_and_install.py runs every label but this one before its
 #                stage 0 data reader). The pinned toolchain builds the others, and these tests build
 #                with this compiler. The toolchain is the one in -DMM_TOOLCHAIN=<LLVM install> (or
@@ -87,40 +90,55 @@ endfunction()
 add_routing_test(small ${FIXTURES}/leaf_list_small.txt)
 
 
-# arrays: the library gives each array the stage 1 reader writes the ints of its own file. Each file is
-# written here holding one int that no other file has: the arrays written whole, the ones written in units
-# (one unit each) and the shifts
-set(ARRAYS_FIXTURE ${CMAKE_CURRENT_BINARY_DIR}/arrays_fixture)
-set(arrays_expected "")
-set(arrays_units "")
-set(value 0)
-foreach(name lengths length_firsts length_counts book_chapter_starts book_groups headings
-        book_title_starts book_author_starts)
-    math(EXPR value "${value} + 1")
-    file(WRITE ${ARRAYS_FIXTURE}/arrays/${name}.inc "${value},\n")
-    string(APPEND arrays_expected "WHOLE(${name}, ${value})\n")
-endforeach()
-foreach(name from_longest as_longest used_in_book locations chapters synonyms antonyms embedded
-        definitions)
-    math(EXPR value "${value} + 1")
-    file(WRITE ${ARRAYS_FIXTURE}/arrays/${name}.inc "MM_UNIT(${name}_0)\n")
-    file(WRITE ${ARRAYS_FIXTURE}/arrays/${name}_0.cpp
-         "namespace arrays { extern int const ${name}_0[]; }\n"
-         "int const arrays::${name}_0[] = {\n${value},\n};\n")
-    list(APPEND arrays_units ${ARRAYS_FIXTURE}/arrays/${name}_0.cpp)
-    string(APPEND arrays_expected "UNITS(${name}, ${value})\n")
-endforeach()
-foreach(name unit_shift location_shift synonyms_shift antonyms_shift embedded_shift definitions_shift)
-    math(EXPR value "${value} + 1")
-    file(WRITE ${ARRAYS_FIXTURE}/arrays/${name}.inc "${value},\n")
-    string(APPEND arrays_expected "SHIFT(${name}, ${value})\n")
-endforeach()
-file(WRITE ${ARRAYS_FIXTURE}/arrays_expected.inc "${arrays_expected}")
-add_executable(arrays_check arrays_check.cpp ${MATCHMAKER_ROOT}/src/arrays.cpp ${arrays_units})
-target_include_directories(arrays_check PRIVATE ${ARRAYS_FIXTURE})
-target_compile_options(arrays_check PRIVATE -Wall -Werror -Wextra)
-add_test(NAME arrays COMMAND arrays_check)
-set_tests_properties(arrays PROPERTIES LABELS generator)
+# arrays, arrays_binary: the library gives each array the stage 1 reader writes the ints of its own file,
+# in the text form and in the binary form. arrays_fixture writes the files with the reader's writer, each
+# holding one int that no other file has: the arrays written whole, the ones written in units (one unit
+# each) and the shifts
+add_executable(arrays_fixture arrays_fixture.cpp)
+target_include_directories(arrays_fixture PRIVATE ${MATCHMAKER_ROOT}/data_reader/stage_1/src)
+target_compile_options(arrays_fixture PRIVATE -Wall -Werror -Wextra)
+set(ARRAYS_WHOLE lengths length_firsts length_counts book_chapter_starts book_groups headings
+    book_title_starts book_author_starts)
+set(ARRAYS_IN_UNITS from_longest as_longest used_in_book locations chapters synonyms antonyms embedded
+    definitions)
+set(ARRAYS_SHIFTS unit_shift location_shift synonyms_shift antonyms_shift embedded_shift definitions_shift)
+function(add_arrays_test name form)
+    set(fixture ${CMAKE_CURRENT_BINARY_DIR}/${name}_files)
+    set(written ${fixture}/arrays_expected.inc)
+    set(sources "")
+    foreach(array ${ARRAYS_WHOLE} ${ARRAYS_SHIFTS})
+        list(APPEND written ${fixture}/arrays/${array}.inc)
+    endforeach()
+    foreach(array ${ARRAYS_IN_UNITS})
+        list(APPEND written ${fixture}/arrays/${array}.inc)
+        list(APPEND sources ${fixture}/arrays/${array}_0.cpp)
+    endforeach()
+    if(form STREQUAL "binary")
+        foreach(array ${ARRAYS_WHOLE})
+            list(APPEND sources ${fixture}/arrays/${array}.cpp)
+        endforeach()
+        foreach(source ${sources})
+            string(REGEX REPLACE "cpp$" "bin" binary ${source})
+            list(APPEND written ${binary})
+        endforeach()
+    endif()
+    add_custom_command(
+        OUTPUT ${written} ${sources}
+        COMMAND arrays_fixture ${fixture} ${form} ${ARRAYS_WHOLE} -- ${ARRAYS_IN_UNITS} -- ${ARRAYS_SHIFTS}
+        DEPENDS arrays_fixture
+        VERBATIM
+    )
+    add_executable(${name}_check arrays_check.cpp ${MATCHMAKER_ROOT}/src/arrays.cpp ${sources} ${written})
+    target_include_directories(${name}_check PRIVATE ${fixture})
+    target_compile_options(${name}_check PRIVATE -Wall -Werror -Wextra)
+    if(form STREQUAL "binary")
+        target_compile_definitions(${name}_check PRIVATE MM_ARRAYS_BINARY)
+    endif()
+    add_test(NAME ${name} COMMAND ${name}_check)
+    set_tests_properties(${name} PROPERTIES LABELS generator)
+endfunction()
+add_arrays_test(arrays text)
+add_arrays_test(arrays_binary binary)
 
 
 # relations: the library reads each term's synonyms, antonyms, embedded terms and definition from arrays
@@ -331,8 +349,8 @@ set(BUILD_AND_INSTALL ${MATCHMAKER_ROOT}/scripts/build_and_install.py)
 add_test(
     NAME options_long_values
     COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --jobs=2 --build_dir=b --install_dir=i --debug
-            --time_compiles=t --linker=lld --leaf_budget=10 --array_budget=100 --toolchain=t
-            --system_compiler -h
+            --time_compiles=t --linker=lld --leaf_budget=10 --array_budget=100 --array_form=text
+            --toolchain=t --system_compiler -h
 )
 add_test(
     NAME options_long_values_stage_0
@@ -378,6 +396,14 @@ add_test(
 set_tests_properties(options_array_budget_needs_number PROPERTIES
     LABELS options
     PASS_REGULAR_EXPRESSION "^--array_budget must be a whole number of at least 1"
+)
+add_test(
+    NAME options_array_form_needs_form
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --array_form=asm -h
+)
+set_tests_properties(options_array_form_needs_form PROPERTIES
+    LABELS options
+    PASS_REGULAR_EXPRESSION "^--array_form must be binary or text"
 )
 
 add_test(
@@ -478,6 +504,45 @@ add_test(
             -P ${MATCHMAKER_ROOT}/workspace_common/check_lib_size.cmake
 )
 set_tests_properties(link_pool link_size_warns link_size_quiet PROPERTIES LABELS link)
+
+# array_form: the configure takes the binary form where the compiler assembles .incbin, and the text form.
+# It stops for another form, for the binary form where __ELF__ is undefined (a target without the ELF
+# directives), and for a stage 1 workspace the reader wrote in the other form (a workspace without a
+# record of its form holds text)
+set(ARRAY_FORM_RECORDS ${CMAKE_CURRENT_BINARY_DIR}/array_form_records)
+file(WRITE ${ARRAY_FORM_RECORDS}/binary "binary\n")
+file(WRITE ${ARRAY_FORM_RECORDS}/text "text\n")
+# cmake wraps the lines of an error, so a space in expected matches a line break too
+function(add_array_form_test name form expected)
+    add_test(
+        NAME array_form_${name}
+        COMMAND ${CMAKE_COMMAND} -S ${CMAKE_CURRENT_SOURCE_DIR}/array_form_check
+                -B ${CMAKE_CURRENT_BINARY_DIR}/array_form_${name} -DMATCHMAKER_ROOT=${MATCHMAKER_ROOT}
+                -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER} -DARRAY_FORM=${form} ${ARGN}
+    )
+    string(REPLACE " " "[ \n]+" expected "${expected}")
+    set_tests_properties(array_form_${name} PROPERTIES
+        LABELS array_form
+        PASS_REGULAR_EXPRESSION "${expected}"
+    )
+endfunction()
+add_array_form_test(binary binary "array form: ok")
+add_array_form_test(text text "array form: ok")
+add_array_form_test(refuses_unknown asm "ARRAY_FORM must be binary or text, not asm")
+add_array_form_test(needs_incbin binary
+    "can't compile the generated arrays in binary form \\(\\.incbin\\): build with --array_form=text"
+    -DCMAKE_CXX_FLAGS=-U__ELF__
+)
+add_array_form_test(record_same binary "array form: ok" -DRECORD=${ARRAY_FORM_RECORDS}/binary)
+add_array_form_test(record_other text
+    "the stage 1 reader wrote the generated arrays in binary form, not text: run it again with -r -f"
+    -DRECORD=${ARRAY_FORM_RECORDS}/binary
+)
+add_array_form_test(no_record binary
+    "the stage 1 reader wrote the generated arrays in text form, not binary: run it again with -r -f"
+    -DRECORD=${ARRAY_FORM_RECORDS}/none
+)
+add_array_form_test(no_record_text text "array form: ok" -DRECORD=${ARRAY_FORM_RECORDS}/none)
 
 # leaf_objects: a build that links its leaf libraries from the objects of the build that compiled the
 # leaves takes them from that build's list, and stops the configure when the list is of other leaves, of
@@ -599,10 +664,11 @@ set(MINI_LEAF_BUDGET 10)
 set(MINI_ARRAY_BUDGET 3)
 set(MINI_BUILD_COMPILES ${CMAKE_CURRENT_BINARY_DIR}/mini_build_compiles.txt)
 include(ProcessorCount)
-ProcessorCount(MINI_BUILD_JOBS)
-if (MINI_BUILD_JOBS EQUAL 0)
-    set(MINI_BUILD_JOBS 1)
+ProcessorCount(processor_count)
+if (processor_count EQUAL 0)
+    set(processor_count 1)
 endif()
+set(MINI_BUILD_JOBS ${processor_count} CACHE STRING "-j for each mini build (default: the processor count)")
 add_test(NAME mini_build_compiles_clear COMMAND ${CMAKE_COMMAND} -E rm -f ${MINI_BUILD_COMPILES})
 set_tests_properties(mini_build_compiles_clear PROPERTIES LABELS mini_build FIXTURES_SETUP mini_build_start)
 add_test(
@@ -672,15 +738,22 @@ set_tests_properties(mini_library_unknown_check PROPERTIES
 )
 
 # mini_array_units: stage 1 cut the generated arrays of mini_build within the array budget, into the units
-# the tests of the cut rely on
+# the tests of the cut rely on. mini_array_form: they are in the binary form, the default
+set(MINI_ARRAY_UNITS
+    as_longest=63 from_longest=63 used_in_book=2 locations=126 chapters=5
+    synonyms=126 antonyms=126 embedded=126 definitions=126
+)
 add_test(
     NAME mini_array_units
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_array_units_check.py
-            ${MINI_BUILD}/build ${MINI_ARRAY_BUDGET}
-            as_longest=63 from_longest=63 used_in_book=2 locations=126 chapters=5
-            synonyms=126 antonyms=126 embedded=126 definitions=126
+            ${MINI_BUILD}/build ${MINI_ARRAY_BUDGET} ${MINI_ARRAY_UNITS}
 )
-set_tests_properties(mini_array_units PROPERTIES
+add_test(
+    NAME mini_array_form
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_array_form_check.py
+            ${MINI_BUILD}/build ${MINI_BUILD}/install/lib/matchmaker binary
+)
+set_tests_properties(mini_array_units mini_array_form PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_library RESOURCE_LOCK mini_install
 )
 
@@ -908,6 +981,59 @@ set_tests_properties(mini_recut_units mini_recut_compiles mini_recut_library PRO
 )
 set_tests_properties(mini_recut mini_recut_units mini_recut_library PROPERTIES RESOURCE_LOCK mini_install)
 
+# mini_text: stage 1 again (-r -f) on the same build and data with --array_form=text and the first budget,
+# after every test of the binary form. mini_text_form checks that the arrays are text and the install
+# records it, mini_text_units that the cut is the one mini_array_units found, mini_text_compiles that
+# every array source and the tables were compiled again and no leaf, and mini_text_library that the
+# library answers as before. It leaves the build in the text form
+set(MINI_TEXT_COMPILES ${CMAKE_CURRENT_BINARY_DIR}/mini_text_compiles.txt)
+add_test(NAME mini_text_compiles_clear COMMAND ${CMAKE_COMMAND} -E rm -f ${MINI_TEXT_COMPILES})
+set_tests_properties(mini_text_compiles_clear PROPERTIES LABELS mini_build FIXTURES_SETUP mini_text_start)
+add_test(
+    NAME mini_text
+    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s -r -f
+            ${MINI_TOOLCHAIN} -j ${MINI_BUILD_JOBS} --data_dir=${READER0_DATA}
+            --leaf_budget=${MINI_LEAF_BUDGET} --array_budget=${MINI_ARRAY_BUDGET} --array_form=text
+            -b ${MINI_BUILD}/build -i ${MINI_BUILD}/install
+            --time_compiles=${MINI_TEXT_COMPILES}
+)
+set_tests_properties(mini_text PROPERTIES
+    LABELS mini_build
+    FIXTURES_REQUIRED "mini_library;mini_text_start"
+    FIXTURES_SETUP mini_text
+    TIMEOUT 3600
+)
+set_property(TEST mini_text APPEND PROPERTY DEPENDS
+    mini_array_form mini_recut mini_recut_units mini_recut_compiles mini_recut_library
+)
+add_test(
+    NAME mini_text_form
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_array_form_check.py
+            ${MINI_BUILD}/build ${MINI_BUILD}/install/lib/matchmaker text
+)
+add_test(
+    NAME mini_text_units
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_array_units_check.py
+            ${MINI_BUILD}/build ${MINI_ARRAY_BUDGET} ${MINI_ARRAY_UNITS}
+)
+add_test(
+    NAME mini_text_compiles
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_rerun_check.py
+            ${MINI_TEXT_COMPILES} ${MINI_BUILD}/build form
+)
+add_test(
+    NAME mini_text_library
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+            ${READER0_EXPECTED}/mini_library.txt
+            $<TARGET_FILE:mini_library_check> ${MINI_BUILD}/install/lib/matchmaker/libmatchmaker.so
+)
+set_tests_properties(mini_text_form mini_text_units mini_text_compiles mini_text_library PROPERTIES
+    LABELS mini_build FIXTURES_REQUIRED mini_text
+)
+set_tests_properties(mini_text mini_text_form mini_text_units mini_text_library PROPERTIES
+    RESOURCE_LOCK mini_install
+)
+
 # mini_q: the same build with -q, which installs under the _q names (matchmaker_q), and mini_q_library runs
 # mini_library_check's checks on what it installs
 set(MINI_Q ${CMAKE_CURRENT_BINARY_DIR}/mini_q)
@@ -928,8 +1054,10 @@ add_test(
 set_tests_properties(mini_q_library PROPERTIES LABELS mini_build FIXTURES_REQUIRED mini_q)
 
 # mini_system: the same build with -S, the system compiler in place of the toolchain; mini_system_library
-# checks that its library matches mini_library, and mini_system_compiler that the toolchain check tells
-# the two apart
+# checks that its library matches mini_library, mini_system_compiler that the toolchain check tells the
+# two apart, and mini_system_form that its arrays are in the binary form. mini_system_text runs stage 1
+# again (-r -f) with --array_form=text after those, and mini_system_text_form and
+# mini_system_text_library check its arrays and its library
 set(MINI_SYSTEM ${CMAKE_CURRENT_BINARY_DIR}/mini_system)
 add_test(
     NAME mini_system
@@ -949,9 +1077,46 @@ add_test(
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/toolchain_check.py ${MINI_TOOLCHAIN_DIR}
             ${MINI_SYSTEM}/install/lib/matchmaker
 )
-set_tests_properties(mini_system_library PROPERTIES LABELS mini_build FIXTURES_REQUIRED mini_system)
+add_test(
+    NAME mini_system_form
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_array_form_check.py
+            ${MINI_SYSTEM}/build ${MINI_SYSTEM}/install/lib/matchmaker binary
+)
+set_tests_properties(mini_system_library mini_system_form PROPERTIES
+    LABELS mini_build FIXTURES_REQUIRED mini_system
+)
 set_tests_properties(mini_system_compiler PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED "mini_system;mini_toolchain" WILL_FAIL TRUE
+)
+add_test(
+    NAME mini_system_text
+    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s -r -f -S
+            -j ${MINI_BUILD_JOBS} --data_dir=${READER0_DATA} --leaf_budget=${MINI_LEAF_BUDGET}
+            --array_form=text -b ${MINI_SYSTEM}/build -i ${MINI_SYSTEM}/install
+)
+set_tests_properties(mini_system_text PROPERTIES
+    LABELS mini_build
+    FIXTURES_REQUIRED mini_system
+    FIXTURES_SETUP mini_system_text
+    DEPENDS "mini_system_library;mini_system_compiler;mini_system_form"
+    TIMEOUT 3600
+)
+add_test(
+    NAME mini_system_text_form
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_array_form_check.py
+            ${MINI_SYSTEM}/build ${MINI_SYSTEM}/install/lib/matchmaker text
+)
+add_test(
+    NAME mini_system_text_library
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+            ${READER0_EXPECTED}/mini_library.txt
+            $<TARGET_FILE:mini_library_check> ${MINI_SYSTEM}/install/lib/matchmaker/libmatchmaker.so
+)
+set_tests_properties(mini_system_text_form mini_system_text_library PROPERTIES
+    LABELS mini_build FIXTURES_REQUIRED mini_system_text
+)
+set_tests_properties(mini_system_library mini_system_compiler mini_system_form mini_system_text
+    mini_system_text_form mini_system_text_library PROPERTIES RESOURCE_LOCK mini_system_install
 )
 
 # mini_export: the same build with -e, which exports every symbol and installs a type header per leaf;

@@ -20,6 +20,8 @@ option(STAGE0 "build stage 0" OFF)
 option(EXPORT_ALL "export every symbol and install a type header per leaf, for loading units of words" OFF)
 set(LEAF_OBJECTS "" CACHE FILEPATH
     "leaf_objects.cmake of the build that compiled the leaves, whose objects this one links")
+set(ARRAY_FORM binary CACHE STRING
+    "the form the generated arrays are compiled in: binary (the assembler's .incbin) or text")
 
 set(LEAFLIB_COUNT 4)
 
@@ -39,6 +41,9 @@ endif()
 if(NOT MATCHMAKER_ROOT)
     message(FATAL_ERROR "MATCHMAKER_ROOT must be set! please set to matchmaker repository root location")
 endif()
+
+include(${MATCHMAKER_ROOT}/workspace_common/array_form.cmake)
+mm_check_array_form("${ARRAY_FORM}")
 
 add_definitions(-DMATCHABLE_OMIT_BY_INDEX)
 find_package(matchable 15.1.0 REQUIRED)
@@ -163,14 +168,25 @@ list(PREPEND matchmaker_srcs
 )
 
 # the stage 1 reader's arrays are in generated_src/arrays: the ones it writes whole and the lists of the
-# others' units are included, and each unit is a source of its own
+# others' units are included, and each unit is a source of its own. In the binary form each array and
+# unit is a source that includes its binary file, so the source is compiled again when the file changes
 if(NOT STAGE0)
+    mm_check_written_array_form(${ARRAY_FORM} ${CMAKE_CURRENT_SOURCE_DIR}/generated_src/arrays/form)
     set_source_files_properties(${MATCHMAKER_ROOT}/src/arrays.cpp PROPERTIES
         INCLUDE_DIRECTORIES ${CMAKE_CURRENT_SOURCE_DIR}/generated_src
     )
     file(GLOB array_units ${CMAKE_CURRENT_SOURCE_DIR}/generated_src/arrays/*.cpp)
     list(SORT array_units)
     list(APPEND matchmaker_srcs ${array_units})
+    if(ARRAY_FORM STREQUAL "binary")
+        set_property(SOURCE ${MATCHMAKER_ROOT}/src/arrays.cpp APPEND PROPERTY
+            COMPILE_DEFINITIONS MM_ARRAYS_BINARY
+        )
+        foreach(unit ${array_units})
+            string(REGEX REPLACE "cpp$" "bin" binary ${unit})
+            set_property(SOURCE ${unit} APPEND PROPERTY OBJECT_DEPENDS ${binary})
+        endforeach()
+    endif()
 endif()
 
 if(ATOMIC_LIBS)

@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 # mini_array_units_check.py <build dir> <budget> <kind>=<units> ...
-# Checks how stage 1 cut the arrays of a mini build into compiled units (workspace/generated_src/arrays):
-# each kind's list names exactly its unit files, numbered from 0; as_longest, from_longest and
-# used_in_book come in units of the largest power of two of entries within the budget; a block of
+# Checks how stage 1 cut the arrays of a mini build into compiled units (workspace/generated_src/arrays),
+# in either form: each kind's list names exactly its unit files, numbered from 0; as_longest, from_longest
+# and used_in_book come in units of the largest power of two of entries within the budget; a block of
 # locations, a block of a kind of link (synonyms, antonyms, embedded, definitions) or a group of chapters
 # is over the budget only when it holds one term or one chapter; and each kind has the number of units
 # given, so the fixture stays cut the way the other tests rely on.
 
+import array
 import os
 import re
 import sys
@@ -17,7 +18,14 @@ arrays = os.path.join(build, 'workspace', 'generated_src', 'arrays')
 failures = []
 
 
+# the ints of the file named, read from its binary file in the binary form
 def ints(name):
+    binary = os.path.join(arrays, os.path.splitext(name)[0] + '.bin')
+    if os.path.exists(binary):
+        values = array.array('i')
+        with open(binary, 'rb') as f:
+            values.frombytes(f.read())
+        return values.tolist()
     with open(os.path.join(arrays, name)) as f:
         return [int(line.rstrip(',\n')) for line in f if re.fullmatch(r'-?\d+,\n', line)]
 

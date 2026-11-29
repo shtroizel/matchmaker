@@ -93,6 +93,14 @@ def usage():
     print('                                    * the stage 1 reader cuts its arrays to fit, so each file')
     print('                                      compiles within bounded memory however many books')
     print('                                    * smaller budgets give more, smaller files (mini builds)\n')
+    print('    --array_form=<form>           the form the generated arrays are compiled in')
+    print('                                    * binary: the stage 1 reader writes their ints as binary')
+    print('                                      files, which the assembler includes whole (default)')
+    print('                                    * text: as C++ arrays of ints, readable in the build tree')
+    print('                                    * binary is for ELF targets (Linux, Android); text builds')
+    print('                                      for any target')
+    print('                                    * takes effect when the stage 1 reader runs: a new build,')
+    print('                                      or -r with -f\n')
     print('    --time_compiles=<file>        append "<seconds> <peak RSS KB> <source>" to file per compile')
     print('                                    * covers matchable, the data readers and both stages')
     print('                                    * turning it on or off for a kept build (-r, -l) compiles')
@@ -180,7 +188,7 @@ def run_tests(matchmaker_root, test_build_dir, jobs):
 
 def build_and_install(retain, retain_leaves, force_stage_1, jobs,
                       build_dir, install_dir, atomic_libs, q, debug, dictionary, books, skip_tests,
-                      data_dir, export, linker, leaf_budget, array_budget):
+                      data_dir, export, linker, leaf_budget, array_budget, array_form):
 
     start_dir = os.getcwd()
 
@@ -403,6 +411,7 @@ def build_and_install(retain, retain_leaves, force_stage_1, jobs,
 
     cmake_cmd.append('-DSTAGE0=ON')
     cmake_cmd.append('-DMM_LINKER=' + linker)
+    cmake_cmd.append('-DARRAY_FORM=' + array_form)
 
     cmake_cmd.append('-Dmatchable_DIR=' + stage_0_install_prefix + '/lib/matchable/cmake')
     cmake_cmd.append(stage_0_workspace_dir)
@@ -490,7 +499,7 @@ def build_and_install(retain, retain_leaves, force_stage_1, jobs,
                 dr_stage_1_data = data_dir
 
             run_dr_stage_1_cmd = [dr_stage_1_binary, dr_stage_1_data, stage_1_workspace_dir, jobs, books,
-                                  array_budget]
+                                  array_budget, array_form]
             if subprocess.run(run_dr_stage_1_cmd).returncode != 0:
                 print('\ndata_reader_stage_1 failed')
                 build_cmd_as_str = ''
@@ -534,6 +543,7 @@ def build_and_install(retain, retain_leaves, force_stage_1, jobs,
 
     cmake_cmd.append('-DEXPORT_ALL=' + ('ON' if export else 'OFF'))
     cmake_cmd.append('-DMM_LINKER=' + linker)
+    cmake_cmd.append('-DARRAY_FORM=' + array_form)
     cmake_cmd.append('-DLEAF_OBJECTS=' + stage_0_build_dir + 'leaf_objects.cmake')
 
     cmake_cmd.append('-Dmatchable_DIR=' + abs_install_dir + '/lib/matchable/cmake')
@@ -566,7 +576,8 @@ def main():
                 ['help', 'build_dir=', 'install_dir=', 'retain', 'retain_leaves',
                  'force_stage_1', 'jobs=', 'atomic_libs', 'q',
                  'debug', 'export', 'dictionary=', 'books=', 'skip_tests', 'data_dir=', 'time_compiles=',
-                 'linker=', 'leaf_budget=', 'array_budget=', 'toolchain=', 'system_compiler'])
+                 'linker=', 'leaf_budget=', 'array_budget=', 'array_form=', 'toolchain=',
+                 'system_compiler'])
     except getopt.GetoptError as err:
         print(err)
         usage()
@@ -590,6 +601,7 @@ def main():
     linker = ''
     leaf_budget = '170'
     array_budget = '1000000'
+    array_form = 'binary'
     toolchain = None
     system_compiler = False
 
@@ -639,6 +651,11 @@ def main():
                 print('--array_budget must be a whole number of at least 1')
                 sys.exit(2)
             array_budget = a
+        elif o == '--array_form':
+            if a not in ('binary', 'text'):
+                print('--array_form must be binary or text')
+                sys.exit(2)
+            array_form = a
         elif o == '--toolchain':
             toolchain = os.path.abspath(a)
         elif o in ('-S', '--system_compiler'):
@@ -703,7 +720,7 @@ def main():
 
     build_and_install(retain, retain_leaves, force_stage_1, jobs, build_dir,
                       install_dir, atomic_libs, q, debug, dictionary, books, skip_tests, data_dir, export,
-                      linker, leaf_budget, array_budget)
+                      linker, leaf_budget, array_budget, array_form)
 
     exit(0)
 

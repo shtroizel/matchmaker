@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-# mini_rerun_check.py <log> <build dir> [moved_text | recut]
+# mini_rerun_check.py <log> <build dir> [moved_text | recut | form]
 # Checks the --time_compiles log of a build that ran stage 1 again (-r -f) on mini_build's build: the stage
 # 1 reader was compiled and timed into this log, and no leaf was compiled again. With the same data stage
 # 1 writes the same files, so nothing the library embeds is compiled again either. With moved_text the
 # data has the text of two posts at other locations: their groups of chapters and the blocks holding
 # their terms' locations are compiled again, and not the first post's group, the blocks of other terms,
 # the arrays the text leaves alone (each term's links among them) or the tables. With recut the budget
-# differs, so the units and the tables are compiled again.
+# differs, so the units and the tables are compiled again. With form the arrays are in the other form, so
+# every source of theirs and the tables are compiled again.
 
 import os
 import re
@@ -54,6 +55,16 @@ if mode == 'recut':
     for kind in ('locations', 'synonyms', 'antonyms', 'embedded', 'definitions'):
         if not compiled(kind):
             failures.append('no block of ' + kind + ' was compiled again')
+    if not tables:
+        failures.append('the tables were not compiled again')
+if mode == 'form':
+    arrays = os.path.join(build, 'workspace', 'generated_src', 'arrays')
+    sources = sorted(n for n in os.listdir(arrays) if n.endswith('.cpp'))
+    for n in sources:
+        if not any(s.endswith('/arrays/' + n) for s in units):
+            failures.append('not compiled again: ' + n)
+    if not sources:
+        failures.append('no array sources in ' + arrays)
     if not tables:
         failures.append('the tables were not compiled again')
 

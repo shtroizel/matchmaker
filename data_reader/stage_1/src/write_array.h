@@ -2,12 +2,11 @@
 
 #include <algorithm>
 #include <filesystem>
-#include <fstream>
-#include <iostream>
 #include <string>
 #include <vector>
 
 #include "array_cuts.h"
+#include "array_files.h"
 #include "Stage1Data.h"
 
 
@@ -18,62 +17,30 @@ inline std::filesystem::path arrays_dir()
 }
 
 
-// writes one of the arrays the library compiles in whole: its ints as text, each followed by a comma
-inline bool write_array(std::string const & name, std::vector<int> const & values)
+// writes a shift, or another single int the library compiles in, as text in either form
+inline bool write_value(std::string const & name, int value)
 {
-    std::filesystem::create_directories(arrays_dir());
-    std::filesystem::path const path{arrays_dir() / (name + ".inc")};
-    std::ofstream f{path};
-    for (int value : values)
-        f << value << ",\n";
-    f.close();
-    if (!f)
-    {
-        std::cout << "failed to write " << path << std::endl;
-        return false;
-    }
-    return true;
+    return array_files::write_value(arrays_dir(), name, value);
 }
 
 
-// writes one of the arrays the library compiles in units: each unit a source file of its own that
-// defines the array of ints <name>_<unit>, and the list that names the units in order
+// writes one of the arrays the library compiles in whole, in the reader's array form
+inline bool write_array(std::string const & name, std::vector<int> const & values)
+{
+    return array_files::write_whole(arrays_dir(), Stage1Data::nil.as_array_form(), name, values);
+}
+
+
+// writes one of the arrays the library compiles in units, in the reader's array form: each unit a source
+// file of its own that defines the array of ints <name>_<unit>, and the list that names the units in order
 inline bool write_units(std::string const & name, std::vector<std::vector<int>> const & units)
 {
-    std::filesystem::create_directories(arrays_dir());
-    std::filesystem::path const list_path{arrays_dir() / (name + ".inc")};
-    std::ofstream list{list_path};
-    for (size_t unit = 0; unit < units.size(); ++unit)
-    {
-        std::string const unit_name{name + "_" + std::to_string(unit)};
-        list << "MM_UNIT(" << unit_name << ")\n";
-
-        std::filesystem::path const path{arrays_dir() / (unit_name + ".cpp")};
-        std::ofstream f{path};
-        f << "namespace arrays { extern int const " << unit_name << "[]; }\n"
-          << "int const arrays::" << unit_name << "[] = {\n";
-        for (int value : units[unit])
-            f << value << ",\n";
-        f << "};\n";
-        f.close();
-        if (!f)
-        {
-            std::cout << "failed to write " << path << std::endl;
-            return false;
-        }
-    }
-    list.close();
-    if (!list)
-    {
-        std::cout << "failed to write " << list_path << std::endl;
-        return false;
-    }
-    return true;
+    return array_files::write_units(arrays_dir(), Stage1Data::nil.as_array_form(), name, units);
 }
 
 
 // writes the ints kept per term in blocks of 1 << shift terms, the largest shift that keeps a block within
-// the array budget, and the shift as the array shift_name. A block begins with where in it each of its
+// the array budget, and the shift as shift_name. A block begins with where in it each of its
 // terms' ints begin, and one entry more for where the last term's end. term_ints says how many ints each
 // term has, and append(term, block) adds them to the block
 template<typename Append>
@@ -108,7 +75,7 @@ bool write_term_blocks(
         blocks.push_back(std::move(block));
     }
 
-    return write_array(shift_name, {shift}) && write_units(name, blocks);
+    return write_value(shift_name, shift) && write_units(name, blocks);
 }
 
 
