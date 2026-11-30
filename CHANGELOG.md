@@ -90,9 +90,10 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   writes with the same content keep their earlier modification times
 - `--time_compiles=<file>` works with `-r` and `-l`: a kept build logs to the file given, and changing the
   file no longer compiles everything again
-- Requires matchable 16.0.0 (unreleased: matchable's dev branch at 3d59e9d), which compares
-  names as unsigned bytes, lets each leaf declare its sort key and lets matchmaker search a leaf's names
-  with its own comparison
+- Requires matchable 16.0.0 (unreleased: matchable's dev branch at bddd8da), which compares
+  names as unsigned bytes, lets each leaf declare its sort key, lets matchmaker search a leaf's names
+  with its own comparison and finds a MatchableMaker variant by name in constant time, so the stage 0
+  reader no longer searches a bucket's words for each word it adds or annotates
 - mm_lookup(), mm_lookup_any_case() and mm_complete() search the leaves' first words and then one leaf's
   names, comparing words where they are: none of them allocates, and mm_complete() takes O(log N) string
   comparisons however many terms match. Each leaf gives its names table (mm_names_<leaf>) instead of a
