@@ -184,7 +184,7 @@ namespace
             [&](Prefix & p)
             {
                 for (auto const & [name, m] : p.as_maker().matchables)
-                    for (auto const & v : m->variants)
+                    for (auto const & v : m->variants())
                     {
                         Kept k{matchable::escapable::unescape_all(v.variant_name), v.variant_name, {}};
                         for (auto const & [property, value, values] : v.properties)
@@ -360,7 +360,7 @@ int main(int argc, char ** argv)
         [&words](Prefix & p)
         {
             for (auto const & [name, m] : p.as_maker().matchables)
-                for (auto const & v : m->variants)
+                for (auto const & v : m->variants())
                 {
                     std::string const term = matchable::escapable::unescape_all(v.variant_name);
                     words.push_back({term, p.escaped_and_delimited(' '), describe(v)});

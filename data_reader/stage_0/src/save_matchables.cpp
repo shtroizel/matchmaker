@@ -34,7 +34,7 @@ void save_matchables(SerialTask::Type task)
     }
 
     // every word kept, in term order; the reader's buckets all declare the same properties
-    std::vector<std::pair<std::string, matchable::MatchableVariant *>> words;
+    std::vector<std::pair<std::string, matchable::MatchableVariant const *>> words;
     std::vector<std::pair<std::string, std::string>> property_types_and_names;
     Stage0Data::foreach_prefix(
         [&](Prefix & p)
@@ -43,7 +43,7 @@ void save_matchables(SerialTask::Type task)
             {
                 if (property_types_and_names.empty())
                     property_types_and_names = m->property_types_and_names;
-                for (auto & v : m->variants)
+                for (auto const & v : m->variants())
                     words.emplace_back(matchable::escapable::unescape_all(v.variant_name), &v);
             }
         }
@@ -80,7 +80,7 @@ void save_matchables(SerialTask::Type task)
         m->property_types_and_names = property_types_and_names;
         m->sortkey = "mm_word_key";
         for (size_t i = starts[l]; i < end; ++i)
-            m->variants.push_back(*words[i].second);
+            m->add_variant(*words[i].second);
 
         std::string const path = Stage0Data::output_dir() + "/" + name + "/" + name + ".h";
         std::filesystem::create_directories(std::filesystem::path(path).parent_path());
