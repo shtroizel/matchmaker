@@ -79,6 +79,8 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   again and no leaf, and the library answers as before
 - embedded_split test (reader1): the stage 1 reader's split of a term into embedded terms on small
   dictionaries, with its lookups counted. The fixture has jig-saw, and mini_library expects [jig, -, saw]
+- mini_api test: the functions the installed matchmaker.h declares are the ones the library exports, and
+  the ones test/fixtures/api.txt lists; mini_array_units fails on unit files of a kind it wasn't given
 
 ### Changed
 - Builds use the pinned toolchain for matchable, the data readers and both stages unless `-S` is given,
@@ -129,13 +131,13 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   generated from templates. The large arrays are compiled in several files (`--array_budget`), and a
   lookup finds its file with a shift. mm_as_longest(), mm_locations() and mm_is_used_in_book() are O(1).
   The mm_* answers are unchanged
-- Each term's synonyms, antonyms, embedded terms and definition are generated arrays of int as well.
+- Each term's synonyms, antonyms and embedded terms are generated arrays of int as well.
   The stage 1 reader writes each kind in blocks of a power of two of terms, cut within `--array_budget`
   like locations, and libmatchmaker compiles them in. A leaf holds its own words and what is known of
   each alone, so stage 1 compiles every leaf header as the stage 0 reader wrote it, and a word added to
   the dictionary, which moves the index of every term after it, changes the header of the leaf it joins
-  and the arrays. mm_synonyms(), mm_antonyms(), mm_embedded() and mm_definition() are O(1) where they
-  searched for the term's leaf. The mm_* answers are unchanged
+  and the arrays. mm_synonyms(), mm_antonyms() and mm_embedded() are O(1) where they searched for the
+  term's leaf. The mm_* answers are unchanged
 - Every leaf is compiled once. Stage 0 compiles the leaves and writes `leaf_objects.cmake` into its build
   directory: the workspace the leaves are in, and each leaf library's leaves and objects. Stage 1 is
   given that file (`LEAF_OBJECTS` in CMake) and links its leaf libraries from those objects, so the leaf
@@ -150,6 +152,9 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
 - The README's supported systems list, until builds with the pinned toolchain are tested on them
 - `-c` (`--clang`) in build_and_install.py: the pinned toolchain builds every library by default, and
   `-S` with `CC` and `CXX` in the environment picks a system compiler
+- mm_definition(). The only definitions were those of 26 Crumbs keys, each a list of terms, and the
+  library no longer holds them. The stage 1 reader passes over the definition lines of the keys file;
+  the stage 0 reader still adds their words to the dictionary, so no term's index changes
 
 ### Fixed
 - The stage 1 reader read one element before the start of its longest order while finding the terms of

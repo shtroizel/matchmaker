@@ -40,8 +40,7 @@ if mode == 'moved_text':
     for kind in ('chapters', 'locations'):
         if not compiled(kind):
             failures.append('no unit of ' + kind + ' was compiled again')
-    untouched = ('as_longest', 'from_longest', 'used_in_book', 'synonyms', 'antonyms', 'embedded',
-                 'definitions')
+    untouched = ('as_longest', 'from_longest', 'used_in_book', 'synonyms', 'antonyms', 'embedded')
     for s in [s for kind in untouched for s in compiled(kind)] + tables:
         failures.append('compiled again: ' + s)
     for s in units:
@@ -52,7 +51,7 @@ if mode == 'moved_text':
     if len(blocks) > 1 and len(compiled('locations')) == len(blocks):
         failures.append('every block of locations was compiled again')
 if mode == 'recut':
-    for kind in ('locations', 'synonyms', 'antonyms', 'embedded', 'definitions'):
+    for kind in ('locations', 'synonyms', 'antonyms', 'embedded'):
         if not compiled(kind):
             failures.append('no block of ' + kind + ' was compiled again')
     if not tables:

@@ -100,9 +100,8 @@ target_include_directories(arrays_fixture PRIVATE ${MATCHMAKER_ROOT}/data_reader
 target_compile_options(arrays_fixture PRIVATE -Wall -Werror -Wextra)
 set(ARRAYS_WHOLE lengths length_firsts length_counts book_chapter_starts book_groups headings
     book_title_starts book_author_starts)
-set(ARRAYS_IN_UNITS from_longest as_longest used_in_book locations chapters synonyms antonyms embedded
-    definitions)
-set(ARRAYS_SHIFTS unit_shift location_shift synonyms_shift antonyms_shift embedded_shift definitions_shift)
+set(ARRAYS_IN_UNITS from_longest as_longest used_in_book locations chapters synonyms antonyms embedded)
+set(ARRAYS_SHIFTS unit_shift location_shift synonyms_shift antonyms_shift embedded_shift)
 function(add_arrays_test name form)
     set(fixture ${CMAKE_CURRENT_BINARY_DIR}/${name}_files)
     set(written ${fixture}/arrays_expected.inc)
@@ -142,9 +141,9 @@ add_arrays_test(arrays text)
 add_arrays_test(arrays_binary binary)
 
 
-# relations: the library reads each term's synonyms, antonyms, embedded terms and definition from arrays
-# of alphabetic indexes cut into blocks of terms; relations_empty: a library without the arrays, as stage 0
-# builds it, has no list for any term
+# relations: the library reads each term's synonyms, antonyms and embedded terms from arrays of alphabetic
+# indexes cut into blocks of terms; relations_empty: a library without the arrays, as stage 0 builds it,
+# has no list for any term
 add_executable(relations_check relations_check.cpp ${MATCHMAKER_ROOT}/src/relations.cpp)
 target_compile_options(relations_check PRIVATE -Wall -Werror -Wextra)
 add_test(NAME relations COMMAND relations_check)
@@ -746,11 +745,24 @@ set_tests_properties(mini_library_unknown_check PROPERTIES
         "^no check is named spelling\n.*\nchecks: terms longest .* locations out_of_range\n$"
 )
 
+# mini_api: the functions the matchmaker.h of mini_build's install declares are the ones its library
+# exports, and the ones fixtures/api.txt lists
+add_test(
+    NAME mini_api
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py ${FIXTURES}/api.txt
+            ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_api_check.py
+            ${MINI_BUILD}/install/include/matchmaker/matchmaker.h
+            ${MINI_BUILD}/install/lib/matchmaker/libmatchmaker.so
+)
+set_tests_properties(mini_api PROPERTIES
+    LABELS mini_build FIXTURES_REQUIRED mini_library RESOURCE_LOCK mini_install
+)
+
 # mini_array_units: stage 1 cut the generated arrays of mini_build within the array budget, into the units
 # the tests of the cut rely on. mini_array_form: they are in the binary form, the default
 set(MINI_ARRAY_UNITS
     as_longest=66 from_longest=66 used_in_book=3 locations=131 chapters=5
-    synonyms=131 antonyms=131 embedded=131 definitions=131
+    synonyms=131 antonyms=131 embedded=131
 )
 add_test(
     NAME mini_array_units
@@ -972,7 +984,7 @@ add_test(
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_array_units_check.py
             ${MINI_BUILD}/build ${MINI_RECUT_BUDGET}
             as_longest=1 from_longest=1 used_in_book=1 locations=1 chapters=3
-            synonyms=1 antonyms=1 embedded=1 definitions=1
+            synonyms=1 antonyms=1 embedded=1
 )
 add_test(
     NAME mini_recut_compiles

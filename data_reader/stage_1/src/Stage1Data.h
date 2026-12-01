@@ -61,12 +61,11 @@ using SynAntTable = std::map<std::string, SynAnt>;
 using IndexTable = std::vector<std::vector<int>>;
 using KeyWords = std::vector<int>;
 
-PROPERTYx12_MATCHABLE(
+PROPERTYx11_MATCHABLE(
     std::string, workspace_dir,
     std::string, data_dir,
     SynAntTable, syn_ant_table,
     IndexTable, embedded_words,
-    IndexTable, definitions,
     std::vector<int>, by_longest,
     std::vector<Book>, books,
     std::vector<uint32_t>, used_in_book,

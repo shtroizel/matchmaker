@@ -73,12 +73,8 @@ int main(int argc, char ** argv)
 
     Stage1Data::nil.as_mutable_by_longest().reserve(mm_count());
     Stage1Data::nil.as_mutable_embedded_words().reserve(mm_count());
-    Stage1Data::nil.as_mutable_definitions().reserve(mm_count());
     for (int i = 0; i < mm_count(); ++i)
-    {
         Stage1Data::nil.as_mutable_embedded_words().push_back(std::vector<int>());
-        Stage1Data::nil.as_mutable_definitions().push_back(std::vector<int>());
-    }
 
     SerialTask::Flags tasks;
     for (auto const & task : SerialTask::variants_by_index())

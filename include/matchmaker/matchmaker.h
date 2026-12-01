@@ -341,19 +341,6 @@ void mm_antonyms(int index, int const * * antonyms, int * count);
 void mm_embedded(int index, int const * * embedded, int * count);
 
 /**
- * retrieve the definition for a given term.
- * note that definitions are still empty for almost all terms! (use mm_synonyms() instead)
- * the complexity for this function is O(1).
- * @param[in] index
- *     alphabetic index of a term in the dictionary
- * @param[out] definition
- *     pointer to an array of alphabetic indexes of terms defining the given term
- * @param[out] count
- *     number of terms in the "definition" array
- */
-void mm_definition(int index, int const * * definition, int * count);
-
-/**
  * instantly retrieve all locations within books where a given term is used.
  * for any i in [0..(count - 1)],
  * book_indexes[i], chapter_indexes[i], paragraph_indexes[i], and word_indexes[i] together make up
