@@ -1,13 +1,13 @@
 // mini_library_check [--by-spelling] [--no-checks] [--check=<name>] <libmatchmaker.so>
 // Loads a matchmaker library built from small data and checks how its parts agree: every term looks itself
-// up, terms are in strict order, cross-links (synonyms, antonyms, embedded words, definitions) are terms,
-// the longest and ordinal summation tables agree with the terms, every book location holds the term that
-// lists it (a phrase as an ancestor of the word there) and every book word lists its location, completion
-// finds exactly the terms with each prefix, and lookups and completion allocate nothing. Each check
-// reports its problem count on standard error. Prints every term with its properties, then each book, for
-// expect_output.py to compare. --by-spelling prints the terms, synonyms and antonyms in std::string order
-// instead of the library's, so dumps of libraries that differ only in order compare equal. For full-size
-// libraries, --no-checks skips the checks and --check=<name> runs the one named, such as locations.
+// up, terms are in strict order, cross-links (synonyms, antonyms, embedded words) are terms, the longest
+// and ordinal summation tables agree with the terms, every book location holds the term that lists it (a
+// phrase as an ancestor of the word there) and every book word lists its location, completion finds exactly
+// the terms with each prefix, and lookups and completion allocate nothing. Each check reports its problem
+// count on standard error. Prints every term with its properties, then each book, for expect_output.py to
+// compare. --by-spelling prints the terms, synonyms and antonyms in std::string order instead of the
+// library's, so dumps of libraries that differ only in order compare equal. For full-size libraries,
+// --no-checks skips the checks and --check=<name> runs the one named, such as locations.
 #include <dlfcn.h>
 
 #include <algorithm>
@@ -47,7 +47,6 @@
     X(mm_synonyms, void, (int, int const * *, int *))                                                     \
     X(mm_antonyms, void, (int, int const * *, int *))                                                     \
     X(mm_embedded, void, (int, int const * *, int *))                                                     \
-    X(mm_definition, void, (int, int const * *, int *))                                                   \
     X(mm_locations, void, (int, int const * *, int const * *, int const * *, int const * *, int *))       \
     X(mm_complete, void, (char const *, int *, int *))                                                    \
     X(mm_book_count, int, (void))                                                                         \
@@ -559,9 +558,6 @@ namespace
             mm_embedded(i, &linked, &linked_count);
             if (linked_count > 0)
                 std::cout << " embedded=" << terms(as_vector(linked, linked_count), "embedded word", i);
-            mm_definition(i, &linked, &linked_count);
-            if (linked_count > 0)
-                std::cout << " definition=" << terms(as_vector(linked, linked_count), "definition word", i);
 
             int const * b = nullptr;
             int const * c = nullptr;

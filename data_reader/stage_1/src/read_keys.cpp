@@ -268,33 +268,9 @@ bool parse_Ant(SerialTask::Type task, FILE * f)
 
 bool parse_Def(SerialTask::Type task, FILE * f)
 {
-    bool found = false;
-    int t = mm_lookup(KeysData::nil.as_cur_term().c_str(), &found);
-    if (!found)
-    {
-        std::cout << "read_keys() --> current term, "
-                    << KeysData::nil.as_cur_term()
-                    << ", not found in the dictionary!"
-                    << std::endl;
-        return false;
-    }
-
+    // a key's definition is passed over: its words are dictionary words and nothing more
     std::string line;
-    if (!read_line(task, f, line))
-        return false;
-
-    int line_as_term = mm_lookup(line.c_str(), &found);
-    if (!found)
-    {
-        std::cout << "read_keys() --> current term: " << KeysData::nil.as_cur_term()
-                  << "\n    --> def line not found in the dictionary: " << line << std::endl;
-        return false;
-    }
-
-    IndexTable & defs = Stage1Data::nil.as_mutable_definitions();
-    defs[t].push_back(line_as_term);
-
-    return true;
+    return read_line(task, f, line);
 }
 
 

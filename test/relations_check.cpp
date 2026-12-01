@@ -28,7 +28,7 @@ namespace
     std::map<std::pair<relations::Kind, int>, std::vector<int>> const expected{
         {{relations::synonyms, 0}, {6, 1}},
         {{relations::embedded, 2}, {0, 3, 5}},
-        {{relations::definition, 2}, {0, 0}},
+        {{relations::embedded, 3}, {0, 0}},
         {{relations::synonyms, 4}, {4}},
         {{relations::antonyms, 4}, {0}},
         {{relations::antonyms, 5}, {2}},
@@ -80,11 +80,9 @@ namespace
 int const arrays::synonyms_shift{0};
 int const arrays::antonyms_shift{1};
 int const arrays::embedded_shift{2};
-int const arrays::definitions_shift{3};
 std::span<int const * const> const arrays::synonyms{blocks(relations::synonyms, 0)};
 std::span<int const * const> const arrays::antonyms{blocks(relations::antonyms, 1)};
 std::span<int const * const> const arrays::embedded{blocks(relations::embedded, 2)};
-std::span<int const * const> const arrays::definitions{blocks(relations::definition, 3)};
 
 
 
@@ -112,7 +110,7 @@ namespace
 
 int main()
 {
-    char const * const kinds[] = {"synonyms", "antonyms", "embedded", "definition"};
+    char const * const kinds[] = {"synonyms", "antonyms", "embedded"};
 
     for (int kind = 0; kind < relations::kind_count; ++kind)
     {

@@ -10,7 +10,6 @@ namespace relations
         synonyms,
         antonyms,
         embedded,
-        definition,
         kind_count
     };
 

@@ -3,9 +3,9 @@
 # Checks how stage 1 cut the arrays of a mini build into compiled units (workspace/generated_src/arrays),
 # in either form: each kind's list names exactly its unit files, numbered from 0; as_longest, from_longest
 # and used_in_book come in units of the largest power of two of entries within the budget; a block of
-# locations, a block of a kind of link (synonyms, antonyms, embedded, definitions) or a group of chapters
-# is over the budget only when it holds one term or one chapter; and each kind has the number of units
-# given, so the fixture stays cut the way the other tests rely on.
+# locations, a block of a kind of link (synonyms, antonyms, embedded) or a group of chapters is over the
+# budget only when it holds one term or one chapter; each kind has the number of units given, so the
+# fixture stays cut the way the other tests rely on; and every unit file is of one of these kinds.
 
 import array
 import os
@@ -16,6 +16,7 @@ build, budget = sys.argv[1].rstrip('/'), int(sys.argv[2])
 expected = dict(arg.split('=') for arg in sys.argv[3:])
 arrays = os.path.join(build, 'workspace', 'generated_src', 'arrays')
 failures = []
+checked = set()
 
 
 # the ints of the file named, read from its binary file in the binary form
@@ -31,6 +32,7 @@ def ints(name):
 
 
 def units(kind):
+    checked.add(kind)
     with open(os.path.join(arrays, kind + '.inc')) as f:
         listed = re.findall(r'MM_UNIT\((\w+)\)', f.read())
     names = ['%s_%d' % (kind, n) for n in range(len(listed))]
@@ -53,7 +55,7 @@ for kind in ('as_longest', 'from_longest', 'used_in_book'):
         failures.append('%s units hold %s entries' % (kind, sizes))
 
 shifts = {'locations': ints('location_shift.inc')[0]}
-for kind in ('synonyms', 'antonyms', 'embedded', 'definitions'):
+for kind in ('synonyms', 'antonyms', 'embedded'):
     shifts[kind] = ints(kind + '_shift.inc')[0]
 for kind, shift in shifts.items():
     for block, size in enumerate(units(kind)):
@@ -70,6 +72,10 @@ for book in range(len(book_groups) // 2):
         if sizes[group] > budget and shift != 0:
             failures.append('chapters_%d holds %d ints in groups of %d chapters'
                             % (group, sizes[group], 1 << shift))
+
+others = {m.group(1) for m in (re.fullmatch(r'(\w+)_\d+\.(cpp|bin)', n) for n in os.listdir(arrays)) if m}
+for kind in sorted(others - checked):
+    failures.append('unit files of another kind: ' + kind)
 
 for failure in failures:
     print(failure)

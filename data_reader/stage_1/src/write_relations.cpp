@@ -70,6 +70,5 @@ bool write_relations(SerialTask::Type task)
 
     return write_relation("synonyms", synonyms) &&
            write_relation("antonyms", antonyms) &&
-           write_relation("embedded", Stage1Data::nil.as_embedded_words()) &&
-           write_relation("definitions", Stage1Data::nil.as_definitions());
+           write_relation("embedded", Stage1Data::nil.as_embedded_words());
 }

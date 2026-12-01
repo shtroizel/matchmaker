@@ -9,11 +9,10 @@
 void relations::get(Kind kind, int index, int const * * terms, int * count)
 {
     static std::span<int const * const> const * const blocks[kind_count] = {
-        &arrays::synonyms, &arrays::antonyms, &arrays::embedded, &arrays::definitions
+        &arrays::synonyms, &arrays::antonyms, &arrays::embedded
     };
     static int const * const shifts[kind_count] = {
-        &arrays::synonyms_shift, &arrays::antonyms_shift, &arrays::embedded_shift,
-        &arrays::definitions_shift
+        &arrays::synonyms_shift, &arrays::antonyms_shift, &arrays::embedded_shift
     };
 
     if (blocks[kind]->empty())

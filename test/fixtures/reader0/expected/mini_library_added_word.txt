@@ -102,7 +102,7 @@
 [PM] pos= os=29 book0
 [Presidecy] pos= os=104 syn=[Presidency]
 [Presidency] pos= os=118 syn=[Presidecy]
-[Q] pos= os=17 book0 definition=[A,  , spot] at=0.1.0.1
+[Q] pos= os=17 book0 at=0.1.0.1
 [qua] pos= os=39
 [quagga] pos= os=54 syn=[zebra]
 [Quebec] pos= os=53 place

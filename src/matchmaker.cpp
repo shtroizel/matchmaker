@@ -302,19 +302,6 @@ void mm_embedded(int index, int const * * embedded, int * count)
 }
 
 
-void mm_definition(int index, int const * * definition, int * count)
-{
-    if (index < 0 || index >= mm_count())
-    {
-        *definition = nullptr;
-        *count = 0;
-        return;
-    }
-
-    relations::get(relations::definition, index, definition, count);
-}
-
-
 namespace
 {
     // how many ranges an array of starts holds: entry i is where range i begins and entry i + 1 where it
