@@ -13,9 +13,13 @@ cmake_minimum_required(VERSION 3.16.3)
 #                check of the leaf objects one build takes from another
 #     order      order.py's sort rules on fixtures/order, and its today rule against matchable's
 #     reader0    the stage 0 data reader, on small fixture data
+#     importers  the importers, which write each foreign source as a dataset: their rules on small inputs,
+#                the datasets they write from the reader0 fixture data, and those datasets against what
+#                the stage 0 reader keeps from the same files
 #     reader1    the stage 1 data reader's rules for cutting the generated arrays into compiled files, and
 #                for splitting a term into the terms embedded in it
-#     full_data  the stage 0 data reader on all of data_reader/data (about 45 s; -LE full_data skips it)
+#     full_data  the stage 0 data reader on all of data_reader/data, and the importers on it against the
+#                reader (about 2 minutes; -LE full_data skips it)
 #     toolchain  option parsing and the source check in build_toolchain.py (nothing is built)
 #     mini_build build_and_install.py on the fixture data, then the library it installs, again with -e,
 #                then units of words loaded on top, again with -q, again with -S (the system
@@ -348,6 +352,93 @@ add_test(
             ${CMAKE_CURRENT_BINARY_DIR}/reader0_full
 )
 set_tests_properties(reader0_full PROPERTIES LABELS full_data FIXTURES_REQUIRED full_data)
+
+
+
+# the importers without their main; an object library, so the object that gives each import its run
+# function is linked
+set(IMPORTERS_SRC ${MATCHMAKER_ROOT}/data_reader/importers/src)
+file(GLOB importers_srcs ${IMPORTERS_SRC}/*.cpp)
+list(REMOVE_ITEM importers_srcs ${IMPORTERS_SRC}/import_datasets.cpp)
+add_library(importers OBJECT ${importers_srcs})
+target_include_directories(importers PUBLIC
+    ${IMPORTERS_SRC}
+    ${MATCHMAKER_ROOT}/data_reader/stage_0/include
+)
+target_compile_options(importers PUBLIC -Wall -Werror -Wextra)
+target_link_libraries(importers PUBLIC matchablemaker_for_tests)
+
+add_executable(import_datasets ${IMPORTERS_SRC}/import_datasets.cpp)
+target_link_libraries(import_datasets importers)
+
+# importers_rules: each importer's rules on small inputs, and the text a dataset is saved as
+add_executable(importers_check importers_check.cpp)
+target_link_libraries(importers_check importers)
+add_test(NAME importers_rules COMMAND importers_check ${CMAKE_CURRENT_BINARY_DIR}/importers_rules)
+set_tests_properties(importers_rules PROPERTIES LABELS importers)
+
+# import_fixture: import_datasets on the reader0 fixture data; import_<dataset>: each dataset it writes
+# (test/fixtures/importers/expected/<dataset>.txt; UPDATE_EXPECTED=1 ctest -R import_ rewrites those files)
+set(IMPORT_FIXTURE ${CMAKE_CURRENT_BINARY_DIR}/import_fixture)
+add_test(NAME import_fixture COMMAND import_datasets ${READER0_DATA} ${IMPORT_FIXTURE})
+set_tests_properties(import_fixture PROPERTIES LABELS importers FIXTURES_SETUP import_fixture)
+set(IMPORTS
+    crumbs-keys crumbs-key-definitions moby-words-single moby-words-compound moby-words-common
+    moby-words-names moby-words-names-f moby-words-names-m moby-words-places moby-words-crosswd
+    moby-words-crswd-d moby-words-acronyms moby-thesaurus moby-parts-of-speech fallows
+)
+foreach(dataset ${IMPORTS})
+    add_test(
+        NAME import_${dataset}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+                ${FIXTURES}/importers/expected/${dataset}.txt --file ${IMPORT_FIXTURE}/${dataset}.txt
+    )
+    set_tests_properties(import_${dataset} PROPERTIES LABELS importers FIXTURES_REQUIRED import_fixture)
+endforeach()
+
+# import_refuses_<name>: import_datasets stops at a source it can't take, and says why
+function(add_import_refusal_test name expected data dataset)
+    add_test(
+        NAME import_refuses_${name}
+        COMMAND import_datasets ${data} ${CMAKE_CURRENT_BINARY_DIR}/import_refuses_${name} ${dataset}
+    )
+    set_tests_properties(import_refuses_${name} PROPERTIES
+        LABELS importers
+        PASS_REGULAR_EXPRESSION "${expected}"
+    )
+endfunction()
+
+set(IMPORT_REFUSED ${FIXTURES}/importers/refused)
+add_import_refusal_test(word "'_spc_' can't be a word" ${IMPORT_REFUSED}/word moby-words-single)
+add_import_refusal_test(line "line 2 has no backslash" ${IMPORT_REFUSED}/line moby-parts-of-speech)
+add_import_refusal_test(missing_file "cannot read .*NAMES.TXT" ${IMPORT_REFUSED}/word moby-words-names)
+add_import_refusal_test(dataset "unknown dataset: nope" ${READER0_DATA} nope)
+
+# import_reader0: the datasets hold the words, parts of speech and flags the stage 0 reader keeps from the
+# same files, and each dataset loads and saves back byte for byte
+add_executable(import_check import_check.cpp)
+target_link_libraries(import_check reader0 importers)
+add_test(
+    NAME import_reader0
+    COMMAND import_check ${READER0_DATA} ${FIXTURES}/parents_small.txt ${IMPORT_FIXTURE}
+            ${CMAKE_CURRENT_BINARY_DIR}/import_reader0
+)
+set_tests_properties(import_reader0 PROPERTIES LABELS importers FIXTURES_REQUIRED import_fixture)
+
+# import_full, import_full_reader0: the same over all of data_reader/data
+set(IMPORT_FULL ${CMAKE_CURRENT_BINARY_DIR}/import_full)
+add_test(NAME import_full COMMAND import_datasets ${FULL_DATA} ${IMPORT_FULL})
+set_tests_properties(import_full PROPERTIES
+    LABELS full_data FIXTURES_REQUIRED full_data FIXTURES_SETUP import_full
+)
+add_test(
+    NAME import_full_reader0
+    COMMAND import_check ${FULL_DATA} ${MATCHMAKER_ROOT}/scripts/parent_prefixes.txt ${IMPORT_FULL}
+            ${CMAKE_CURRENT_BINARY_DIR}/import_full_reader0
+)
+set_tests_properties(import_full_reader0 PROPERTIES
+    LABELS full_data FIXTURES_REQUIRED "full_data;import_full"
+)
 
 
 

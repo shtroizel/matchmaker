@@ -1,0 +1,306 @@
+// importers_check <work dir>: the importers' rules on small inputs: the words, parts of speech, flags and
+// links each takes from its source, what it skips and what it refuses, and the text a dataset is saved as
+#include <cstddef>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <sstream>
+#include <string>
+#include <vector>
+
+#include <dataset.h>
+#include <Import.h>
+
+
+
+namespace
+{
+    int failures{0};
+
+    void expect(bool ok, std::string const & what)
+    {
+        if (!ok && ++failures <= 40)
+            std::cout << "FAIL: " << what << std::endl;
+    }
+
+
+    std::string joined(std::vector<std::string> const & list)
+    {
+        std::string text;
+        for (size_t i = 0; i < list.size(); ++i)
+            text += (i == 0 ? "" : ",") + list[i];
+        return text;
+    }
+
+
+    // a line per word: its spelling, then its parts of speech, flags, synonyms and antonyms
+    std::string described(dataset::Contributions const & contributions)
+    {
+        std::string text;
+        for (auto const & word : contributions.words())
+        {
+            text += "[" + word.spelling + "]";
+            std::string pos;
+            for (auto const & part : parts_of_speech::variants_by_string())
+                if (word.pos.is_set(part))
+                    pos += part.as_string();
+            if (!pos.empty())
+                text += " pos=" + pos;
+            for (auto const & flag : word_flag::variants_by_index())
+                if (word.flags.is_set(flag))
+                    text += " " + flag.as_string();
+            if (!word.syn.empty())
+                text += " syn=" + joined(word.syn);
+            if (!word.ant.empty())
+                text += " ant=" + joined(word.ant);
+            text += "\n";
+        }
+        return text;
+    }
+
+
+    // runs the import on the input and expects these words and this many skipped spellings
+    void check(Import::Type import, std::string const & input, std::string const & expected,
+               size_t skipped, std::string const & what)
+    {
+        dataset::Contributions contributions;
+        std::string error;
+        std::string const where = import.as_string() + ": " + what + ": ";
+        expect(import.as_run()(import, input, contributions, error), where + "failed with: " + error);
+        std::string const got = described(contributions);
+        expect(got == expected, where + "got\n" + got + "expected\n" + expected);
+        expect(contributions.skipped() == skipped,
+               where + std::to_string(contributions.skipped()) + " skipped, expected " +
+               std::to_string(skipped));
+        expect(contributions.refused().empty(), where + "refused '" + contributions.refused() + "'");
+    }
+
+
+    // runs the import on input it can't read and expects an error that holds this text
+    void check_error(Import::Type import, std::string const & input, std::string const & error_part,
+                     std::string const & what)
+    {
+        dataset::Contributions contributions;
+        std::string error;
+        std::string const where = import.as_string() + ": " + what + ": ";
+        expect(!import.as_run()(import, input, contributions, error), where + "read without an error");
+        expect(error.find(error_part) != std::string::npos,
+               where + "error '" + error + "' lacks '" + error_part + "'");
+    }
+
+
+    std::string slurp(std::filesystem::path const & path)
+    {
+        std::ifstream f{path, std::ios::binary};
+        std::stringstream s;
+        s << f.rdbuf();
+        return s.str();
+    }
+
+
+    void check_word_lists()
+    {
+        auto const single = Import::moby_mns_words_mns_single::grab();
+        check(single, "b\r\na\r\n\r\nb\r\nc", "[b]\n[a]\n[c]\n", 0,
+              "a word per line once, in the order of the lines, the last with or without a line end");
+        check(single, "caf\xc3\xa9\nzz\nAm\x8elie\ntab\there\n", "[zz]\n", 3,
+              "a word with a byte outside printable ASCII is skipped");
+        check(single, "BEA \n lead\n \n", "[BEA ]\n[ lead]\n[ ]\n", 0, "spaces are part of a word");
+        check(Import::moby_mns_words_mns_compound::grab(), "ice cream\njig-saw\nabouts\n",
+              "[ice cream] compound\n[jig-saw] compound\n[abouts]\n", 0,
+              "compound takes a hyphen or a space");
+        check(Import::moby_mns_words_mns_names::grab(), "Abbe\n", "[Abbe] name\n", 0, "names");
+        check(Import::moby_mns_words_mns_names_mns_f::grab(), "Thea\n", "[Thea] name female_name\n", 0,
+              "female names");
+        check(Import::moby_mns_words_mns_names_mns_m::grab(), "Theo\n", "[Theo] name male_name\n", 0,
+              "male names");
+        check(Import::moby_mns_words_mns_places::grab(), "Abu Dhabi\n", "[Abu Dhabi] place\n", 0, "places");
+        check(Import::moby_mns_words_mns_acronyms::grab(), "&c\n", "[&c] acronym\n", 0, "acronyms");
+        for (auto const & plain : {Import::moby_mns_words_mns_common::grab(),
+                                   Import::moby_mns_words_mns_crosswd::grab(),
+                                   Import::moby_mns_words_mns_crswd_mns_d::grab()})
+            check(plain, "qua\n", "[qua]\n", 0, "a list with no flag");
+
+        dataset::Contributions contributions;
+        std::string error;
+        single.as_run()(single, "fine\n_spc_\nalso fine\n", contributions, error);
+        expect(contributions.refused() == "_spc_",
+               "a spelling that its variant name doesn't spell back is refused, got '" +
+               contributions.refused() + "'");
+    }
+
+
+    void check_thesaurus()
+    {
+        auto const thesaurus = Import::moby_mns_thesaurus::grab();
+        check(thesaurus, "about,around,approximately\r\nshtroizel,crumbles\r\nzebra,quagga",
+              "[about] syn=around,approximately\n[around]\n[approximately]\n[shtroizel] syn=crumbles\n"
+              "[crumbles]\n[zebra] syn=quagga\n[quagga]\n", 0,
+              "every field is a word, and a line's first word gets the others as synonyms");
+        check(thesaurus, "cackle,a,b,a\ncackle,b,c,cackle\n", "[cackle] syn=a,b,c,cackle\n[a]\n[b]\n[c]\n",
+              0, "a key on two lines keeps one list with each synonym once, itself included");
+        check(thesaurus, "flabby,,soft,\nalone\n,x,y\n",
+              "[flabby] syn=soft\n[soft]\n[alone]\n[x]\n[y]\n", 0,
+              "empty fields are passed over, and a line with no key links nothing");
+        check(thesaurus, "key,caf\xe9,ok\ncaf\xe9,a,b\n", "[key] syn=ok\n[ok]\n[a]\n[b]\n", 2,
+              "a field with a byte outside printable ASCII is no word and no link");
+        check(thesaurus, "Hell,hell,Hades\n", "[Hell] syn=hell,Hades\n[hell]\n[Hades]\n", 0,
+              "spellings keep their case");
+    }
+
+
+    void check_parts_of_speech()
+    {
+        auto const pos = Import::moby_mns_parts_mns_of_mns_speech::grab();
+        check(pos, "about\\vP\r\nthe\\D\r\n\r\nhello\\!\r\nquux\\Nx\r\nabout\\N\r\nnone\\x\r\nlast\\A",
+              "[about] pos=NPv\n[the] pos=D\n[hello] pos=n\n[quux] pos=N\n[none]\n[last] pos=A\n", 0,
+              "a word's codes on every line it has; ! is n; a code that is no part of speech adds none");
+        check(pos, "Ab\x8elard\\N\r\nbad\\N\x8e\r\n\\N\x8e\r\n\\N\r\nok\\Vti\r\n", "[ok] pos=Vit\n", 2,
+              "a line with a byte outside printable ASCII is skipped; a line with no word is no line");
+        check_error(pos, "fine\\N\r\noops\r\n", "line 2", "a line without a backslash");
+    }
+
+
+    void check_fallows()
+    {
+        auto const fallows = Import::fallows::grab();
+        check(fallows,
+              "Preface text. KEY: not at the start of a line.\r\n"
+              "\r\n"
+              "KEY: About.\r\n"
+              "SYN: Around, nearly,\r\n"
+              "approximately.\r\n"
+              "ANT: Exactly.\r\n"
+              "=\r\n"
+              "KEY: Tail.\r\n"
+              "SYN: Back_end, end, Well-known, give up. Not this.\r\n"
+              "ANT: Head, the.\r\n"
+              "=\r\n"
+              "KEY: Tail_\\A.\\\r\n"
+              "SYN: End, rear.\r\n"
+              "=\r\n"
+              "KEY: Bad,key.\r\n"
+              "SYN: Lost.\r\n"
+              "=\r\n"
+              "KEY: Paris (city).\r\n"
+              "ANT: Rome, 2nd, Caf\xc3\xa9.\r\n",
+              "[about] syn=around,nearly,approximately ant=exactly\n"
+              "[tail] syn=end,well-known,give,up,rear ant=head,the\n"
+              "[paris] ant=rome\n", 0,
+              "keys with their lists in lower case, a word at a time up to the first period; a word "
+              "with a symbol is dropped, and so is a key with one, with its lists");
+        check(fallows, "SYN: Orphan.\nKEY: A.\nSYN: A, b - c.\nKEY:B.\nSYN: d.\nKEY: .\nANT: e.\n",
+              "[a] syn=a,b,-,c,d\n", 0,
+              "a list goes to the key above it; KEY: needs its space, and an empty key is no key");
+        check(fallows, "KEY: A.\nSYN: b.\nKEY: Bad,key.\nSYN: c.\nKEY: Well-known.\nANT: obscure.\nKEY: Z",
+              "[a] syn=b\n[well-known] ant=obscure\n[z]\n", 0,
+              "the lists under a dropped key go nowhere");
+        check(fallows, "KEY: A.\nSYN: b, c\nANT: d.\nKEY: E.\nSYN: f.\n", "[a] syn=b,c,d\n[e] syn=f\n", 0,
+              "a list with no period runs on through the next line to the first period");
+        check_error(fallows, "KEY: A.\nSYN: b, c\n", "period", "a list that the file ends before a period");
+    }
+
+
+    void check_crumbs_keys()
+    {
+        std::string const keys =
+            "~][~Term\nPresidency\n~][~Syn\nPresidecy\n\n~][~Term\nshtroizel\nabout\n\n~][~Term\nQ\n"
+            "~][~Def\nA\n_spc_\nspot\n\n~][~Term\nwar\n~][~Ant\npeace\n~][~Syn\nconflict\nconflict\n"
+            "~][~Def\nfighting\n~][~Term\n_spc_\r\n~][~Syn\r\nlast";
+        check(Import::crumbs_mns_keys::grab(), keys,
+              "[Presidency] syn=Presidecy\n[Presidecy]\n[shtroizel]\n[about]\n[Q]\n"
+              "[war] syn=conflict ant=peace\n[peace]\n[conflict]\n[ ] syn=last\n[last]\n", 0,
+              "terms with their synonyms and antonyms, each of them a word; _spc_ is a space");
+        check(Import::crumbs_mns_key_mns_definitions::grab(), keys, "[A]\n[spot]\n[fighting]\n", 0,
+              "the definition lines, but for _spc_");
+        check(Import::crumbs_mns_keys::grab(), "~][~Syn\nloose\n~][~Term\nkey\n", "[loose]\n[key]\n", 0,
+              "a synonym with no term above it is a word with no link");
+        check(Import::crumbs_mns_keys::grab(), "~][~Term\nfirst\n~][~Term\ncaf\xc3\xa9\n~][~Syn\nbar\n",
+              "[first]\n[bar]\n", 1,
+              "a term with a byte outside printable ASCII is skipped, and its synonyms link nothing");
+        for (auto const & import : {Import::crumbs_mns_keys::grab(),
+                                    Import::crumbs_mns_key_mns_definitions::grab()})
+        {
+            check_error(import, "~][~Term\nkey\n~][~Nope\nx\n", "line 3", "a mode it doesn't know");
+            check_error(import, "stray\n~][~Term\nkey\n", "line 1", "a line above the first mode");
+        }
+    }
+
+
+    void check_saved(std::filesystem::path const & work)
+    {
+        dataset::Contributions contributions;
+        contributions.add("plain");
+        dataset::Word * word = contributions.add("gaff sail");
+        expect(nullptr != word, "a printable spelling is a word");
+        expect(contributions.add("gaff sail") == word && contributions.words().size() == 2,
+               "a spelling added again is the same word");
+        expect(nullptr == contributions.add("") && contributions.skipped() == 0,
+               "an empty spelling is no word and isn't counted");
+        if (nullptr == word)
+            return;
+        word->pos.set(parts_of_speech::v::grab());
+        word->pos.set(parts_of_speech::N::grab());
+        word->flags.set(word_flag::acronym::grab());
+        word->flags.set(word_flag::name::grab());
+        dataset::add_links(word->ant, {"e"});
+        dataset::add_links(word->syn, {"a b", "c,d", "a b"});
+        dataset::add_links(word->syn, {"c,d", " f "});
+
+        std::filesystem::path const path = work / "tiny.txt";
+        expect(contributions.save(path.string(), {{"dataset", "tiny"}, {"source", "made up, for a test"}}),
+               "saving " + path.string());
+        std::string const expected =
+            "# matchable text 1\n"
+            "attribute dataset tiny\n"
+            "attribute source made up, for a test\n"
+            "matchable contributions\n"
+            "  names strings\n"
+            "  property int8_t pos\n"
+            "  property int8_t is_name\n"
+            "  property int8_t is_male_name\n"
+            "  property int8_t is_female_name\n"
+            "  property int8_t is_place\n"
+            "  property int8_t is_compound\n"
+            "  property int8_t is_acronym\n"
+            "  property int8_t is_phrase\n"
+            "  property contributions::Type syn\n"
+            "  property contributions::Type ant\n"
+            "plain\n"
+            "gaff sail\tpos[]=0,0,0,0,1,0,0,0,0,0,0,0,0,0,1\tis_name=1\tis_acronym=1"
+            "\tsyn[]=a b,c\\,d, f \tant[]=e\n";
+        std::string const got = slurp(path);
+        expect(got == expected, "a saved dataset: got\n" + got + "expected\n" + expected);
+    }
+}
+
+
+
+int main(int argc, char ** argv)
+{
+    if (argc != 2)
+    {
+        std::cout << "usage: importers_check <work dir>" << std::endl;
+        return 2;
+    }
+    std::filesystem::path const work{argv[1]};
+    std::filesystem::remove_all(work);
+    std::filesystem::create_directories(work);
+
+    for (auto const & import : Import::variants_by_index())
+    {
+        expect(nullptr != import.as_run(), import.as_string() + " has no run function");
+        expect(!import.as_file().empty(), import.as_string() + " names no file");
+        expect(!import.as_source().empty(), import.as_string() + " names no source");
+    }
+
+    check_word_lists();
+    check_thesaurus();
+    check_parts_of_speech();
+    check_fallows();
+    check_crumbs_keys();
+    check_saved(work);
+
+    std::cout << (failures == 0 ? "ok" : "FAILED") << std::endl;
+    return failures == 0 ? 0 : 1;
+}

@@ -1,0 +1,261 @@
+// import_check <data dir> <parent prefix file> <datasets dir> <work dir>
+// Compares the datasets the importers wrote from a data directory with what the stage 0 reader keeps from
+// the same files: source by source, the same words with the same parts of speech and flags. Each dataset
+// must also load and save back byte for byte.
+#include <algorithm>
+#include <cstddef>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <map>
+#include <set>
+#include <sstream>
+#include <string>
+#include <vector>
+
+#include <matchable/matchable.h>
+#include <matchable/MatchableMaker.h>
+
+#include <matchmaker/data_reader_common.h>
+#include <matchmaker/parts_of_speech.h>
+
+#include <Import.h>
+#include <SerialTask.h>
+#include <Stage0Data.h>
+
+
+
+namespace
+{
+    struct Values
+    {
+        std::string pos;
+        std::set<std::string> flags;
+
+        bool operator==(Values const & other) const { return pos == other.pos && flags == other.flags; }
+    };
+
+    using Words = std::map<std::string, Values>;
+
+
+    std::string shown(Values const & values)
+    {
+        std::string text = "pos " + values.pos;
+        for (auto const & flag : values.flags)
+            text += " " + flag;
+        return text;
+    }
+
+
+    // adds a variant's parts of speech, one 0 or 1 each, and its is_ flags to the word's values
+    void merge(Words & words, matchable::MatchableVariant const & variant)
+    {
+        Values & values = words[matchable::escapable::unescape_all(variant.variant_name)];
+        values.pos.resize(parts_of_speech::variants_by_string().size(), '0');
+        for (auto const & [name, value, vect] : variant.properties)
+        {
+            if (name == "pos")
+            {
+                for (size_t i = 0; i < vect.size() && i < values.pos.size(); ++i)
+                    if (vect[i] == "1")
+                        values.pos[i] = '1';
+            }
+            else if (name.rfind("is_", 0) == 0 && value == "1")
+            {
+                values.flags.insert(name);
+            }
+        }
+    }
+
+
+    void run(SerialTask::Type task)
+    {
+        int const magic_number = 58;
+        task.set_progress_steps(magic_number - task.as_string().length());
+        task.as_run()(task);
+    }
+
+
+    Words kept_by_reader(std::vector<SerialTask::Type> const & tasks)
+    {
+        // the reader's progress output goes to stderr
+        auto * const out = std::cout.rdbuf(std::cerr.rdbuf());
+        SerialTask::reset_progress();
+        run(SerialTask::preparing_spc_prefixes::grab());
+        for (auto const & task : Stage0Data::reading_order())
+            if (std::find(tasks.begin(), tasks.end(), task) != tasks.end())
+                run(task);
+        std::cout.rdbuf(out);
+
+        Words words;
+        Stage0Data::foreach_prefix(
+            [&words](Prefix & p)
+            {
+                for (auto const & [name, m] : p.as_maker().matchables)
+                    for (auto const & variant : m->variants())
+                        merge(words, variant);
+            }
+        );
+        return words;
+    }
+
+
+    bool held_by_dataset(std::filesystem::path const & path, Words & words)
+    {
+        matchable::MatchableMaker maker;
+        matchable::load__status::Type const loaded = maker.load(path.string());
+        if (loaded != matchable::load__status::success::grab())
+        {
+            std::cout << "FAIL: loading " << path << ": " << loaded << std::endl;
+            return false;
+        }
+        if (maker.matchables.size() != 1 || maker.matchables.count("contributions") == 0)
+        {
+            std::cout << "FAIL: " << path << " holds other matchables than contributions" << std::endl;
+            return false;
+        }
+        for (auto const & variant : maker.matchables.at("contributions")->variants())
+            merge(words, variant);
+        return true;
+    }
+
+
+    std::string slurp(std::filesystem::path const & path)
+    {
+        std::ifstream f{path, std::ios::binary};
+        std::stringstream s;
+        s << f.rdbuf();
+        return s.str();
+    }
+
+
+    bool saves_back(std::filesystem::path const & path, std::filesystem::path const & again)
+    {
+        matchable::MatchableMaker maker;
+        if (maker.load(path.string()) != matchable::load__status::success::grab() ||
+                maker.save_as_text(again.string()) != matchable::save__status::success::grab())
+        {
+            std::cout << "FAIL: loading and saving " << path << std::endl;
+            return false;
+        }
+        std::string const first = slurp(path);
+        if (first.empty() || first != slurp(again))
+        {
+            std::cout << "FAIL: " << path << " differs when loaded and saved as " << again << std::endl;
+            return false;
+        }
+        return true;
+    }
+
+
+    struct Pairing
+    {
+        std::vector<SerialTask::Type> tasks;
+        std::vector<Import::Type> imports;
+    };
+}
+
+
+
+int main(int argc, char ** argv)
+{
+    if (argc != 5)
+    {
+        std::cout << "usage: import_check <data dir> <parent prefix file> <datasets dir> <work dir>"
+                  << std::endl;
+        return 2;
+    }
+    std::filesystem::path const datasets{argv[3]};
+    std::filesystem::path const work{argv[4]};
+    std::filesystem::remove_all(work);
+    std::filesystem::create_directories(work / "book_vocabulary");
+    std::filesystem::create_directories(work / "out");
+
+    Stage0Data::data_dir() = argv[1];
+    Stage0Data::parents_filename() = argv[2];
+    Stage0Data::book_vocab_dir() = (work / "book_vocabulary").string();
+    Stage0Data::output_dir() = (work / "out").string();
+    Stage0Data::leaves_filename() = (work / "leaf_list").string();
+    Stage0Data::dictionary_mode() = dictionary_usage::all::grab();
+    select_books("all");
+
+    std::vector<Pairing> const pairings{
+        {{SerialTask::reading_spc_3201_spc__parl_SINGLE_parr_::grab()},
+         {Import::moby_mns_words_mns_single::grab()}},
+        {{SerialTask::reading_spc_3201_spc__parl_COMPOUND_parr_::grab()},
+         {Import::moby_mns_words_mns_compound::grab()}},
+        {{SerialTask::reading_spc_3201_spc__parl_COMMON_parr_::grab()},
+         {Import::moby_mns_words_mns_common::grab()}},
+        {{SerialTask::reading_spc_3201_spc__parl_NAMES_parr_::grab()},
+         {Import::moby_mns_words_mns_names::grab()}},
+        {{SerialTask::reading_spc_3201_spc__parl_NAMES_mns_F_parr_::grab()},
+         {Import::moby_mns_words_mns_names_mns_f::grab()}},
+        {{SerialTask::reading_spc_3201_spc__parl_NAMES_mns_M_parr_::grab()},
+         {Import::moby_mns_words_mns_names_mns_m::grab()}},
+        {{SerialTask::reading_spc_3201_spc__parl_PLACES_parr_::grab()},
+         {Import::moby_mns_words_mns_places::grab()}},
+        {{SerialTask::reading_spc_3201_spc__parl_CROSSWD_parr_::grab()},
+         {Import::moby_mns_words_mns_crosswd::grab()}},
+        {{SerialTask::reading_spc_3201_spc__parl_CRSWD_spc_D_parr_::grab()},
+         {Import::moby_mns_words_mns_crswd_mns_d::grab()}},
+        {{SerialTask::reading_spc_3201_spc__parl_ACRONYMS_parr_::grab()},
+         {Import::moby_mns_words_mns_acronyms::grab()}},
+        {{SerialTask::reading_spc_3202::grab()}, {Import::moby_mns_thesaurus::grab()}},
+        {{SerialTask::reading_spc_3203::grab()}, {Import::moby_mns_parts_mns_of_mns_speech::grab()}},
+        {{SerialTask::reading_spc_Keys::grab()},
+         {Import::crumbs_mns_keys::grab(), Import::crumbs_mns_key_mns_definitions::grab()}},
+    };
+
+    int failures{0};
+    for (auto const & pairing : pairings)
+    {
+        std::string names;
+        Words held;
+        bool loaded{true};
+        for (auto const & import : pairing.imports)
+        {
+            names += (names.empty() ? "" : " and ") + import.as_string();
+            loaded = held_by_dataset(datasets / (import.as_string() + ".txt"), held) && loaded;
+        }
+        Words const kept = kept_by_reader(pairing.tasks);
+
+        size_t differences{0};
+        auto const differ =
+            [&](std::string const & word, std::string const & how)
+            {
+                if (++differences <= 5)
+                    std::cout << "FAIL: " << names << ": '" << word << "' " << how << std::endl;
+            };
+        for (auto const & [word, values] : kept)
+        {
+            auto const found = held.find(word);
+            if (found == held.end())
+                differ(word, "is kept by the stage 0 reader only");
+            else if (!(found->second == values))
+                differ(word, "is " + shown(found->second) + ", for the stage 0 reader " + shown(values));
+        }
+        for (auto const & [word, values] : held)
+            if (kept.count(word) == 0)
+                differ(word, "is in the dataset only");
+
+        if (!loaded || differences != 0 || kept.empty())
+            ++failures;
+        std::cout << names << ": " << held.size() << " words, the stage 0 reader keeps " << kept.size()
+                  << ", " << differences << " differences" << std::endl;
+    }
+
+    size_t saved_back{0};
+    for (auto const & import : Import::variants_by_index())
+    {
+        std::string const name = import.as_string() + ".txt";
+        if (saves_back(datasets / name, work / name))
+            ++saved_back;
+        else
+            ++failures;
+    }
+    std::cout << saved_back << " of " << Import::variants_by_index().size()
+              << " datasets load and save back byte for byte" << std::endl;
+
+    std::cout << (failures == 0 ? "ok" : "FAILED") << std::endl;
+    return failures == 0 ? 0 : 1;
+}

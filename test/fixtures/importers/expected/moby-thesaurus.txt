@@ -1,0 +1,25 @@
+# matchable text 1
+attribute dataset moby-thesaurus
+attribute source Moby Thesaurus II by Grady Ward, mthesaur.txt (Project Gutenberg etext 3202)
+attribute license public domain by grant from the author, January 2001
+matchable contributions
+  names strings
+  property int8_t pos
+  property int8_t is_name
+  property int8_t is_male_name
+  property int8_t is_female_name
+  property int8_t is_place
+  property int8_t is_compound
+  property int8_t is_acronym
+  property int8_t is_phrase
+  property contributions::Type syn
+  property contributions::Type ant
+about	syn[]=around,approximately
+around
+approximately
+shtroizel	syn[]=crumbles
+crumbles
+the	syn[]=thee
+thee
+zebra	syn[]=quagga
+quagga

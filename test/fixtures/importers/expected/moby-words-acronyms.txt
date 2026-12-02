@@ -1,0 +1,19 @@
+# matchable text 1
+attribute dataset moby-words-acronyms
+attribute source Moby Word II by Grady Ward, ACRONYMS.TXT (Project Gutenberg etext 3201)
+attribute license public domain by grant from the author, January 2001
+matchable contributions
+  names strings
+  property int8_t pos
+  property int8_t is_name
+  property int8_t is_male_name
+  property int8_t is_female_name
+  property int8_t is_place
+  property int8_t is_compound
+  property int8_t is_acronym
+  property int8_t is_phrase
+  property contributions::Type syn
+  property contributions::Type ant
+3D	is_acronym=1
+AAA	is_acronym=1
+&c	is_acronym=1

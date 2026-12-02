@@ -1,0 +1,17 @@
+# matchable text 1
+attribute dataset crumbs-key-definitions
+attribute source Crumbs, keys/keys: the words of the key terms' definitions
+matchable contributions
+  names strings
+  property int8_t pos
+  property int8_t is_name
+  property int8_t is_male_name
+  property int8_t is_female_name
+  property int8_t is_place
+  property int8_t is_compound
+  property int8_t is_acronym
+  property int8_t is_phrase
+  property contributions::Type syn
+  property contributions::Type ant
+A
+spot

@@ -1,11 +1,12 @@
 # cmake -DDATA=<data_reader/data> -DOUT=<dir> -P extract_data.cmake
-# Unpacks the stage 0 sources into <dir> with the layout data_reader/stage_0 installs, skipping an archive
-# already unpacked and not changed since.
+# Unpacks the sources into <dir> with the layout the data readers install, skipping an archive already
+# unpacked and not changed since.
 
 set(archives
     3201/3201.zip 3201/files.zip
     3202/3202.zip 3202/files.zip
     3203/3203.zip 3203/files.zip
+    51155/51155-0.zip
     Crumbs/Crumbs.tar.gz
 )
 foreach(archive ${archives})
