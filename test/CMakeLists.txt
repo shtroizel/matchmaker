@@ -355,10 +355,10 @@ set_tests_properties(reader0_full PROPERTIES LABELS full_data FIXTURES_REQUIRED 
 
 
 
-# the importers without their main; an object library, so the object that gives each import its run
-# function is linked
+# the importers without their main; an object library, so each importer's object is linked and adds its
+# datasets to Import. The sources are found again at each build, so a new importer needs no line here
 set(IMPORTERS_SRC ${MATCHMAKER_ROOT}/data_reader/importers/src)
-file(GLOB importers_srcs ${IMPORTERS_SRC}/*.cpp)
+file(GLOB importers_srcs CONFIGURE_DEPENDS ${IMPORTERS_SRC}/*.cpp)
 list(REMOVE_ITEM importers_srcs ${IMPORTERS_SRC}/import_datasets.cpp)
 add_library(importers OBJECT ${importers_srcs})
 target_include_directories(importers PUBLIC
@@ -377,21 +377,19 @@ target_link_libraries(importers_check importers)
 add_test(NAME importers_rules COMMAND importers_check ${CMAKE_CURRENT_BINARY_DIR}/importers_rules)
 set_tests_properties(importers_rules PROPERTIES LABELS importers)
 
-# import_fixture: import_datasets on the reader0 fixture data; import_<dataset>: each dataset it writes
-# (test/fixtures/importers/expected/<dataset>.txt; UPDATE_EXPECTED=1 ctest -R import_ rewrites those files)
+# import_fixture: import_datasets on the reader0 fixture data; import_<dataset>: each dataset it writes,
+# a test for each file of test/fixtures/importers/expected (UPDATE_EXPECTED=1 ctest -R import_ rewrites
+# those files)
 set(IMPORT_FIXTURE ${CMAKE_CURRENT_BINARY_DIR}/import_fixture)
 add_test(NAME import_fixture COMMAND import_datasets ${READER0_DATA} ${IMPORT_FIXTURE})
 set_tests_properties(import_fixture PROPERTIES LABELS importers FIXTURES_SETUP import_fixture)
-set(IMPORTS
-    crumbs-keys crumbs-key-definitions moby-words-single moby-words-compound moby-words-common
-    moby-words-names moby-words-names-f moby-words-names-m moby-words-places moby-words-crosswd
-    moby-words-crswd-d moby-words-acronyms moby-thesaurus moby-parts-of-speech fallows
-)
-foreach(dataset ${IMPORTS})
+file(GLOB expected_datasets CONFIGURE_DEPENDS ${FIXTURES}/importers/expected/*.txt)
+foreach(expected ${expected_datasets})
+    get_filename_component(dataset ${expected} NAME_WE)
     add_test(
         NAME import_${dataset}
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
-                ${FIXTURES}/importers/expected/${dataset}.txt --file ${IMPORT_FIXTURE}/${dataset}.txt
+                ${expected} --file ${IMPORT_FIXTURE}/${dataset}.txt
     )
     set_tests_properties(import_${dataset} PROPERTIES LABELS importers FIXTURES_REQUIRED import_fixture)
 endforeach()
@@ -413,6 +411,36 @@ add_import_refusal_test(word "'_spc_' can't be a word" ${IMPORT_REFUSED}/word mo
 add_import_refusal_test(line "line 2 has no backslash" ${IMPORT_REFUSED}/line moby-parts-of-speech)
 add_import_refusal_test(missing_file "cannot read .*NAMES.TXT" ${IMPORT_REFUSED}/word moby-words-names)
 add_import_refusal_test(dataset "unknown dataset: nope" ${READER0_DATA} nope)
+
+# import_refuses_no_importers: import_datasets with no importer linked says so. A static library would
+# leave every importer out, since nothing refers to an importer's object
+add_executable(import_datasets_bare ${IMPORTERS_SRC}/import_datasets.cpp ${IMPORTERS_SRC}/dataset.cpp)
+target_include_directories(import_datasets_bare PRIVATE
+    ${IMPORTERS_SRC}
+    ${MATCHMAKER_ROOT}/data_reader/stage_0/include
+)
+target_compile_options(import_datasets_bare PRIVATE -Wall -Werror -Wextra)
+target_link_libraries(import_datasets_bare matchablemaker_for_tests)
+add_test(
+    NAME import_refuses_no_importers
+    COMMAND import_datasets_bare ${READER0_DATA} ${CMAKE_CURRENT_BINARY_DIR}/import_refuses_no_importers
+)
+set_tests_properties(import_refuses_no_importers PROPERTIES
+    LABELS importers
+    PASS_REGULAR_EXPRESSION "no importer is linked"
+)
+
+# import_order, import_usage: import_datasets writes and lists the datasets in the order of their names
+add_test(NAME import_order COMMAND import_datasets ${READER0_DATA} ${CMAKE_CURRENT_BINARY_DIR}/import_order)
+set_tests_properties(import_order PROPERTIES
+    LABELS importers
+    PASS_REGULAR_EXPRESSION "crumbs-key-definitions: [^\n]*\ncrumbs-keys: "
+)
+add_test(NAME import_usage COMMAND import_datasets)
+set_tests_properties(import_usage PROPERTIES
+    LABELS importers
+    PASS_REGULAR_EXPRESSION "any of: crumbs-key-definitions crumbs-keys "
+)
 
 # import_reader0: the datasets hold the words, parts of speech and flags the stage 0 reader keeps from the
 # same files, and each dataset loads and saves back byte for byte

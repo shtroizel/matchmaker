@@ -10,6 +10,11 @@
 
 #include <dataset.h>
 #include <Import.h>
+#include <import_crumbs_keys.h>
+#include <import_fallows.h>
+#include <import_moby_parts_of_speech.h>
+#include <import_moby_thesaurus.h>
+#include <import_word_list.h>
 
 
 

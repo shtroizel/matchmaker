@@ -18,6 +18,11 @@ void print_usage();
 
 int main(int argc, char ** argv)
 {
+    if (Import::variants_by_string().empty())
+    {
+        std::cout << "no importer is linked into this program" << std::endl;
+        return 1;
+    }
     if (argc < 3)
     {
         print_usage();
@@ -39,7 +44,7 @@ int main(int argc, char ** argv)
         imports.push_back(import);
     }
     if (imports.empty())
-        imports = Import::variants_by_index();
+        imports = Import::variants_by_string();
 
     std::filesystem::create_directories(output_dir);
 
@@ -106,7 +111,7 @@ void print_usage()
               << "    [1]  data directory, holding the unpacked sources\n"
               << "    [2]  output directory, where each dataset is written as <dataset>.txt\n"
               << "    [3]  datasets (optional, defaults to all), any of:";
-    for (auto const & import : Import::variants_by_index())
+    for (auto const & import : Import::variants_by_string())
         std::cout << " " << import;
     std::cout << std::endl;
 }

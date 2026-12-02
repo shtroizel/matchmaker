@@ -86,13 +86,16 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   word per line with its parts of speech, its flags and its synonyms and antonyms by spelling, under
   attributes that name the dataset, its source and its license. There are fifteen: one per 3201 word
   list, the Moby thesaurus (3202), the Moby parts of speech (3203), Fallows (51155, in lower case), the
-  Crumbs key terms, and the words of their definitions. The test suite builds it, and the data readers
-  still read the sources
+  Crumbs key terms, and the words of their definitions. Each importer's header adds the datasets it
+  writes, so a new importer is its own header and source, and import_datasets writes and lists the
+  datasets in the order of their names. The test suite builds it, and the data readers still read the
+  sources
 - importers tests: each importer's rules on small inputs, the datasets written from the reader0 fixture
-  data (test/fixtures/importers/expected), what import_datasets refuses, and import_reader0, which finds
-  in the datasets the words, parts of speech and flags the stage 0 reader keeps from the same files and
-  loads and saves each dataset back byte for byte. import_full and import_full_reader0 (full_data) do the
-  same over all of data_reader/data
+  data (a test for each file of test/fixtures/importers/expected), what import_datasets refuses, the
+  order it writes and lists in, and import_reader0, which finds in the datasets the words, parts of
+  speech and flags the stage 0 reader keeps from the same files and loads and saves each dataset back
+  byte for byte. import_full and import_full_reader0 (full_data) do the same over all of
+  data_reader/data
 
 ### Changed
 - Builds use the pinned toolchain for matchable, the data readers and both stages unless `-S` is given,
