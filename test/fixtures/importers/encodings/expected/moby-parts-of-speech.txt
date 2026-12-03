@@ -14,8 +14,8 @@ matchable contributions
   property int8_t is_phrase
   property contributions::Type syn
   property contributions::Type ant
-apéritifs	pos[]=0,0,0,0,0,0,0,0,0,0,0,1,0,0,0
-about	pos[]=0,0,0,0,0,1,0,0,0,0,0,0,0,0,1
-Curaçao	pos[]=0,0,0,0,1,0,0,0,0,0,0,0,0,0,0
-boîte	pos[]=0,0,0,0,1,0,0,0,0,0,0,0,0,0,0
-qui va là?	pos[]=0,0,0,0,0,0,0,1,0,0,0,0,0,0,0
+apéritifs  pos[]=0,0,0,0,0,0,0,0,0,0,0,1,0,0,0
+about  pos[]=0,0,0,0,0,1,0,0,0,0,0,0,0,0,1
+Curaçao  pos[]=0,0,0,0,1,0,0,0,0,0,0,0,0,0,0
+boîte  pos[]=0,0,0,0,1,0,0,0,0,0,0,0,0,0,0
+qui va là?  pos[]=0,0,0,0,0,0,0,1,0,0,0,0,0,0,0

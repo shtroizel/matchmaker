@@ -14,6 +14,6 @@ matchable contributions
   property int8_t is_phrase
   property contributions::Type syn
   property contributions::Type ant
-3D	is_acronym=1
-AAA	is_acronym=1
-&c	is_acronym=1
+3D  is_acronym=1
+AAA  is_acronym=1
+&c  is_acronym=1

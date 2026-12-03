@@ -14,5 +14,5 @@ matchable contributions
   property int8_t is_phrase
   property contributions::Type syn
   property contributions::Type ant
-Abbe	is_name=1
-Thea	is_name=1
+Abbe  is_name=1
+Thea  is_name=1

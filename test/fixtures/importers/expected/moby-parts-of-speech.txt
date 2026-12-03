@@ -14,9 +14,9 @@ matchable contributions
   property int8_t is_phrase
   property contributions::Type syn
   property contributions::Type ant
-about	pos[]=0,0,0,0,0,1,0,0,0,0,0,0,0,0,1
-the	pos[]=0,0,1,0,0,0,0,0,0,0,0,0,0,0,0
-bark	pos[]=0,0,0,0,1,0,1,0,0,0,0,0,0,1,0
-hello	pos[]=0,0,0,0,0,0,0,0,0,1,0,0,0,0,0
-4-H'er	pos[]=0,0,0,0,1,0,0,0,0,0,0,0,0,0,0
-quux	pos[]=0,0,0,0,1,0,0,0,0,0,0,0,0,0,0
+about  pos[]=0,0,0,0,0,1,0,0,0,0,0,0,0,0,1
+the  pos[]=0,0,1,0,0,0,0,0,0,0,0,0,0,0,0
+bark  pos[]=0,0,0,0,1,0,1,0,0,0,0,0,0,1,0
+hello  pos[]=0,0,0,0,0,0,0,0,0,1,0,0,0,0,0
+4-H'er  pos[]=0,0,0,0,1,0,0,0,0,0,0,0,0,0,0
+quux  pos[]=0,0,0,0,1,0,0,0,0,0,0,0,0,0,0

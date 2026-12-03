@@ -14,8 +14,8 @@ matchable contributions
   property int8_t is_phrase
   property contributions::Type syn
   property contributions::Type ant
-$100-a-plate dinner	is_compound=1
-about-face	is_compound=1
+$100-a-plate dinner  is_compound=1
+about-face  is_compound=1
 abouts
-ice cream	is_compound=1
-jig-saw	is_compound=1
+ice cream  is_compound=1
+jig-saw  is_compound=1

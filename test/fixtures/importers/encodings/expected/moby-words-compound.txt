@@ -15,7 +15,7 @@ matchable contributions
   property contributions::Type syn
   property contributions::Type ant
 Amélie
-ice cream	is_compound=1
-play dÿ	is_compound=1
+ice cream  is_compound=1
+play dÿ  is_compound=1
 P°P
-Châteauneuf-du-Pape	is_compound=1
+Châteauneuf-du-Pape  is_compound=1

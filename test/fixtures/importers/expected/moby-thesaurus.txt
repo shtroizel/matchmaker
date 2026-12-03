@@ -14,12 +14,12 @@ matchable contributions
   property int8_t is_phrase
   property contributions::Type syn
   property contributions::Type ant
-about	syn[]=around,approximately
+about  syn[]=around,approximately
 around
 approximately
-shtroizel	syn[]=crumbles
+shtroizel  syn[]=crumbles
 crumbles
-the	syn[]=thee
+the  syn[]=thee
 thee
-zebra	syn[]=quagga
+zebra  syn[]=quagga
 quagga

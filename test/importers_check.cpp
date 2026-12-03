@@ -389,9 +389,9 @@ namespace
             "  property contributions::Type ant\n"
             "plain\n"
             "Am\xc3\xa9lie\n"
-            "\\ ~\n"
-            "gaff sail\tpos[]=0,0,0,0,1,0,0,0,0,0,0,0,0,0,1\tis_name=1\tis_acronym=1"
-            "\tsyn[]=a b,c\\,d, f ,Am\xc3\xa9lie\tant[]=e\n";
+            "\\s~\n"
+            "gaff sail  pos[]=0,0,0,0,1,0,0,0,0,0,0,0,0,0,1  is_name=1  is_acronym=1"
+            "  syn[]=a b,c\\,d,\\sf\\s,Am\xc3\xa9lie  ant[]=e\n";
         std::string const got = slurp(path);
         expect(got == expected, "a saved dataset: got\n" + got + "expected\n" + expected);
     }

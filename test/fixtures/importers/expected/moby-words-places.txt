@@ -14,5 +14,5 @@ matchable contributions
   property int8_t is_phrase
   property contributions::Type syn
   property contributions::Type ant
-Abu Dhabi	is_place=1
-Quebec	is_place=1
+Abu Dhabi  is_place=1
+Quebec  is_place=1
