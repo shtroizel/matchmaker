@@ -30,7 +30,7 @@ bool import_moby_parts_of_speech(
             continue;
 
         std::string const codes = line.substr(backslash + 1);
-        if (!codes.empty() && !dataset::printable(codes))
+        if (!dataset::printable(codes))
         {
             contributions.skip();
             continue;

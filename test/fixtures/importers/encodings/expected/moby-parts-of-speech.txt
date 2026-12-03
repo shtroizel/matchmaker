@@ -1,0 +1,21 @@
+# matchable text 1
+attribute dataset moby-parts-of-speech
+attribute source Moby Part-of-Speech II by Grady Ward, mobypos.txt (Project Gutenberg etext 3203)
+attribute license public domain by grant from the author, January 2001
+matchable contributions
+  names strings
+  property int8_t pos
+  property int8_t is_name
+  property int8_t is_male_name
+  property int8_t is_female_name
+  property int8_t is_place
+  property int8_t is_compound
+  property int8_t is_acronym
+  property int8_t is_phrase
+  property contributions::Type syn
+  property contributions::Type ant
+apéritifs	pos[]=0,0,0,0,0,0,0,0,0,0,0,1,0,0,0
+about	pos[]=0,0,0,0,0,1,0,0,0,0,0,0,0,0,1
+Curaçao	pos[]=0,0,0,0,1,0,0,0,0,0,0,0,0,0,0
+boîte	pos[]=0,0,0,0,1,0,0,0,0,0,0,0,0,0,0
+qui va là?	pos[]=0,0,0,0,0,0,0,1,0,0,0,0,0,0,0

@@ -9,10 +9,20 @@
 
 namespace dataset
 {
-    bool printable(std::string const & spelling)
+    bool printable(std::string const & text)
+    {
+        for (unsigned char const byte : text)
+            if (byte < 32 || byte > 126)
+                return false;
+        return true;
+    }
+
+
+
+    bool visible(std::string const & spelling)
     {
         for (unsigned char const byte : spelling)
-            if (byte < 32 || byte > 126)
+            if (byte < 32 || byte == 127)
                 return false;
         return !spelling.empty();
     }
@@ -35,7 +45,7 @@ namespace dataset
         if (found != positions.end())
             return &word_list[found->second];
 
-        if (!printable(spelling))
+        if (!visible(spelling))
         {
             if (!spelling.empty())
                 ++skipped_count;

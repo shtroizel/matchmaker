@@ -90,12 +90,19 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   writes, so a new importer is its own header and source, and import_datasets writes and lists the
   datasets in the order of their names. The test suite builds it, and the data readers still read the
   sources
-- importers tests: each importer's rules on small inputs, the datasets written from the reader0 fixture
-  data (a test for each file of test/fixtures/importers/expected), what import_datasets refuses, the
-  order it writes and lists in, and import_reader0, which finds in the datasets the words, parts of
-  speech and flags the stage 0 reader keeps from the same files and loads and saves each dataset back
-  byte for byte. import_full and import_full_reader0 (full_data) do the same over all of
-  data_reader/data
+- A dataset is UTF-8 and holds its source's words outside ASCII too. Each source is read as UTF-8 unless
+  its importer states an encoding (Mac Roman for COMPOUND.TXT and mobypos.txt, code page 437 for
+  NAMES.TXT), and a source with bytes outside its encoding stops the import with the line named. A
+  spelling with a control code is passed over and counted. The data readers keep to printable ASCII as
+  before, so the library holds the same words
+- importers tests: each importer's rules on small inputs, every character of each encoding, the datasets
+  written from the reader0 fixture data (a test for each file of test/fixtures/importers/expected) and
+  from sources in Mac Roman and code page 437 (test/fixtures/importers/encodings, where they are kept
+  as UTF-8; test/encode_fixtures.py writes them in their encoding when the tests run), what import_datasets
+  refuses, the order it writes and lists in, and import_reader0, which finds in the datasets the words,
+  parts of speech and flags the stage 0 reader keeps from the same files, once the words outside ASCII
+  are set aside, and loads and saves each dataset back byte for byte. import_full and
+  import_full_reader0 (full_data) do the same over all of data_reader/data
 
 ### Changed
 - Builds use the pinned toolchain for matchable, the data readers and both stages unless `-S` is given,

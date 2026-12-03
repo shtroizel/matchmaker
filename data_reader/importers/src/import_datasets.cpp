@@ -8,6 +8,7 @@
 #include <vector>
 
 #include <dataset.h>
+#include <encoding.h>
 #include <Import.h>
 
 
@@ -61,8 +62,10 @@ int main(int argc, char ** argv)
         bytes << file.rdbuf();
 
         dataset::Contributions contributions;
+        std::string text;
         std::string error;
-        if (!import.as_run()(import, bytes.str(), contributions, error))
+        if (!encoding::to_utf8(import.as_encoding(), bytes.str(), text, error) ||
+                !import.as_run()(import, text, contributions, error))
         {
             std::cout << source.string() << ": " << error << std::endl;
             return 1;

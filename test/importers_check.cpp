@@ -1,5 +1,7 @@
-// importers_check <work dir>: the importers' rules on small inputs: the words, parts of speech, flags and
-// links each takes from its source, what it skips and what it refuses, and the text a dataset is saved as
+// importers_check <work dir> <encodings dir>: the importers' rules on small inputs: the words, parts of
+// speech, flags and links each takes from its source, what it skips and what it refuses, how each encoding
+// reads its bytes (<encodings dir>/<encoding>.txt holds the characters of the bytes 128 to 255, 16 to a
+// line), and the text a dataset is saved as
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
@@ -9,6 +11,7 @@
 #include <vector>
 
 #include <dataset.h>
+#include <encoding.h>
 #include <Import.h>
 #include <import_crumbs_keys.h>
 #include <import_fallows.h>
@@ -64,14 +67,18 @@ namespace
     }
 
 
-    // runs the import on the input and expects these words and this many skipped spellings
+    // reads the input as the import's encoding, runs the import on it and expects these words and this
+    // many skipped spellings
     void check(Import::Type import, std::string const & input, std::string const & expected,
                size_t skipped, std::string const & what)
     {
         dataset::Contributions contributions;
+        std::string text;
         std::string error;
         std::string const where = import.as_string() + ": " + what + ": ";
-        expect(import.as_run()(import, input, contributions, error), where + "failed with: " + error);
+        expect(encoding::to_utf8(import.as_encoding(), input, text, error) &&
+                   import.as_run()(import, text, contributions, error),
+               where + "failed with: " + error);
         std::string const got = described(contributions);
         expect(got == expected, where + "got\n" + got + "expected\n" + expected);
         expect(contributions.skipped() == skipped,
@@ -86,9 +93,12 @@ namespace
                      std::string const & what)
     {
         dataset::Contributions contributions;
+        std::string text;
         std::string error;
         std::string const where = import.as_string() + ": " + what + ": ";
-        expect(!import.as_run()(import, input, contributions, error), where + "read without an error");
+        expect(!(encoding::to_utf8(import.as_encoding(), input, text, error) &&
+                     import.as_run()(import, text, contributions, error)),
+               where + "read without an error");
         expect(error.find(error_part) != std::string::npos,
                where + "error '" + error + "' lacks '" + error_part + "'");
     }
@@ -108,13 +118,20 @@ namespace
         auto const single = Import::moby_mns_words_mns_single::grab();
         check(single, "b\r\na\r\n\r\nb\r\nc", "[b]\n[a]\n[c]\n", 0,
               "a word per line once, in the order of the lines, the last with or without a line end");
-        check(single, "caf\xc3\xa9\nzz\nAm\x8elie\ntab\there\n", "[zz]\n", 3,
-              "a word with a byte outside printable ASCII is skipped");
+        check(single, "caf\xc3\xa9\nzz\ntab\there\ndel\x7f\n", "[caf\xc3\xa9]\n[zz]\n", 2,
+              "a word outside ASCII is a word; one with a control code is skipped");
+        check_error(single, "fine\r\n\r\ncaf\xc3\xa9\r\nAm\x8elie\r\n", "line 4 isn't UTF-8",
+                    "a byte that isn't UTF-8 in a source that states no encoding");
         check(single, "BEA \n lead\n \n", "[BEA ]\n[ lead]\n[ ]\n", 0, "spaces are part of a word");
         check(Import::moby_mns_words_mns_compound::grab(), "ice cream\njig-saw\nabouts\n",
               "[ice cream] compound\n[jig-saw] compound\n[abouts]\n", 0,
               "compound takes a hyphen or a space");
+        check(Import::moby_mns_words_mns_compound::grab(), "Am\x8elie\nP\xa1P\nplay d\xd8\n",
+              "[Am\xc3\xa9lie]\n[P\xc2\xb0P]\n[play d\xc3\xbf] compound\n", 0,
+              "COMPOUND.TXT is read as Mac Roman");
         check(Import::moby_mns_words_mns_names::grab(), "Abbe\n", "[Abbe] name\n", 0, "names");
+        check(Import::moby_mns_words_mns_names::grab(), "Am\x82lie\n", "[Am\xc3\xa9lie] name\n", 0,
+              "NAMES.TXT is read as code page 437");
         check(Import::moby_mns_words_mns_names_mns_f::grab(), "Thea\n", "[Thea] name female_name\n", 0,
               "female names");
         check(Import::moby_mns_words_mns_names_mns_m::grab(), "Theo\n", "[Theo] name male_name\n", 0,
@@ -147,8 +164,11 @@ namespace
         check(thesaurus, "flabby,,soft,\nalone\n,x,y\n",
               "[flabby] syn=soft\n[soft]\n[alone]\n[x]\n[y]\n", 0,
               "empty fields are passed over, and a line with no key links nothing");
-        check(thesaurus, "key,caf\xe9,ok\ncaf\xe9,a,b\n", "[key] syn=ok\n[ok]\n[a]\n[b]\n", 2,
-              "a field with a byte outside printable ASCII is no word and no link");
+        check(thesaurus, "key,caf\xc3\xa9,ok\ncaf\xc3\xa9,a,b\n",
+              "[key] syn=caf\xc3\xa9,ok\n[caf\xc3\xa9] syn=a,b\n[ok]\n[a]\n[b]\n", 0,
+              "a field outside ASCII is a word and a link");
+        check(thesaurus, "key,ta\tb,ok\nta\tb,a,b\n", "[key] syn=ok\n[ok]\n[a]\n[b]\n", 2,
+              "a field with a control code is no word and no link");
         check(thesaurus, "Hell,hell,Hades\n", "[Hell] syn=hell,Hades\n[hell]\n[Hades]\n", 0,
               "spellings keep their case");
     }
@@ -160,8 +180,12 @@ namespace
         check(pos, "about\\vP\r\nthe\\D\r\n\r\nhello\\!\r\nquux\\Nx\r\nabout\\N\r\nnone\\x\r\nlast\\A",
               "[about] pos=NPv\n[the] pos=D\n[hello] pos=n\n[quux] pos=N\n[none]\n[last] pos=A\n", 0,
               "a word's codes on every line it has; ! is n; a code that is no part of speech adds none");
-        check(pos, "Ab\x8elard\\N\r\nbad\\N\x8e\r\n\\N\x8e\r\n\\N\r\nok\\Vti\r\n", "[ok] pos=Vit\n", 2,
-              "a line with a byte outside printable ASCII is skipped; a line with no word is no line");
+        check(pos,
+              "Ab\x8elard\\N\r\nbad\\N\x8e\r\n\\N\x8e\r\n\\N\r\nok\\Vti\r\nta\tb\\N\r\nctl\\N\x01\r\n",
+              "[Ab\xc3\xa9lard] pos=N\n[ok] pos=Vit\n", 3,
+              "mobypos.txt is read as Mac Roman; a line whose codes aren't printable ASCII is skipped, for "
+              "a letter outside ASCII or a control code, and so is a word with a control code; a line with "
+              "no word is no line");
         check_error(pos, "fine\\N\r\noops\r\n", "line 2", "a line without a backslash");
     }
 
@@ -221,8 +245,10 @@ namespace
         check(Import::crumbs_mns_keys::grab(), "~][~Syn\nloose\n~][~Term\nkey\n", "[loose]\n[key]\n", 0,
               "a synonym with no term above it is a word with no link");
         check(Import::crumbs_mns_keys::grab(), "~][~Term\nfirst\n~][~Term\ncaf\xc3\xa9\n~][~Syn\nbar\n",
+              "[first]\n[caf\xc3\xa9] syn=bar\n[bar]\n", 0, "a term outside ASCII is a term");
+        check(Import::crumbs_mns_keys::grab(), "~][~Term\nfirst\n~][~Term\nta\tb\n~][~Syn\nbar\n",
               "[first]\n[bar]\n", 1,
-              "a term with a byte outside printable ASCII is skipped, and its synonyms link nothing");
+              "a term with a control code is skipped, and its synonyms link nothing");
         for (auto const & import : {Import::crumbs_mns_keys::grab(),
                                     Import::crumbs_mns_key_mns_definitions::grab()})
         {
@@ -232,15 +258,105 @@ namespace
     }
 
 
+    // reads the bytes as UTF-8 and expects them back unchanged, or an error that names this line
+    void check_utf8(std::string const & bytes, size_t bad_line, std::string const & what)
+    {
+        std::string text;
+        std::string error;
+        bool const read = encoding::to_utf8(Encoding::Type{}, bytes, text, error);
+        if (bad_line == 0)
+            expect(read && text == bytes, "UTF-8: " + what + ": refused with: " + error);
+        else
+            expect(!read && error == "line " + std::to_string(bad_line) + " isn't UTF-8",
+                   "UTF-8: " + what + ": " + (read ? "read without an error" : "got '" + error + "'"));
+    }
+
+
+    void check_encodings(std::filesystem::path const & fixtures)
+    {
+        std::string low;
+        for (int byte = 0; byte < 128; ++byte)
+            low += static_cast<char>(byte);
+        std::string high;
+        for (int byte = 128; byte < 256; ++byte)
+        {
+            high += static_cast<char>(byte);
+            if (byte % 16 == 15)
+                high += '\n';
+        }
+
+        expect(Encoding::variants_by_index().size() == 2, "the encodings are Mac Roman and code page 437");
+        for (auto const & encoding : Encoding::variants_by_index())
+        {
+            std::string text;
+            std::string error;
+            expect(encoding::to_utf8(encoding, low, text, error) && text == low,
+                   encoding.as_string() + ": the bytes below 128 stay as they are");
+            std::string const expected = slurp(fixtures / (encoding.as_string() + ".txt"));
+            text = "left over";
+            expect(encoding::to_utf8(encoding, high, text, error) && !expected.empty() && text == expected,
+                   encoding.as_string() + ": the bytes from 128: got\n" + text + "expected\n" + expected);
+        }
+
+        check_utf8(low, 0, "the bytes below 128");
+        check_utf8("", 0, "no byte");
+        check_utf8("a\xc2\x80 \xdf\xbf\n\xe0\xa0\x80 \xe1\x80\xbf \xec\xbf\x80\r\n"
+                   "\xed\x9f\xbf \xee\x80\x80 \xef\xbf\xbf\r"
+                   "\xf0\x90\x80\x80 \xf1\x80\xbf\x80 \xf3\xbf\x80\xbf \xf4\x8f\xbf\xbf",
+                   0, "the first and the last sequence of each length and range");
+        struct Bad
+        {
+            std::string bytes;
+            std::string what;
+        };
+        for (auto const & bad : {
+                 Bad{"\x80", "a continuation byte alone"},
+                 Bad{"\xbf", "the last continuation byte alone"},
+                 Bad{"\xc0\x80", "two bytes for a character of one"},
+                 Bad{"\xc1\xbf", "two bytes for the last character of one"},
+                 Bad{"\xc2", "two bytes cut short"},
+                 Bad{"\xc2\x7f", "a second byte below the continuation bytes"},
+                 Bad{"\xc2\xc0", "a second byte above the continuation bytes"},
+                 Bad{"\xe0\x9f\xbf", "three bytes for a character of two"},
+                 Bad{"\xe1\x80", "three bytes cut short"},
+                 Bad{"\xe1\x80\x7f", "a third byte below the continuation bytes"},
+                 Bad{"\xe1\x80\xc0", "a third byte above the continuation bytes"},
+                 Bad{"\xe1\x7f\x80", "a second of three below the continuation bytes"},
+                 Bad{"\xed\xa0\x80", "a surrogate"},
+                 Bad{"\xef\xc0\x80", "a second of three above the continuation bytes"},
+                 Bad{"\xf0\x8f\xbf\xbf", "four bytes for a character of three"},
+                 Bad{"\xf1\x80\x80", "four bytes cut short"},
+                 Bad{"\xf1\x80\x80\x7f", "a fourth byte below the continuation bytes"},
+                 Bad{"\xf1\x80\x80\xc0", "a fourth byte above the continuation bytes"},
+                 Bad{"\xf4\x90\x80\x80", "a character past U+10FFFF"},
+                 Bad{"\xf5\x80\x80\x80", "a first byte past the four-byte ones"},
+                 Bad{"\xff", "the byte 255"},
+             })
+        {
+            check_utf8("ok\n\n" + bad.bytes + "\nok\n", 3, bad.what);
+            check_utf8("ok\r\nfine " + bad.bytes, 2, bad.what + ", at the end");
+            check_utf8("caf\xc3\xa9" + bad.bytes + "caf\xc3\xa9\rok", 1, bad.what + ", inside a line");
+        }
+    }
+
+
     void check_saved(std::filesystem::path const & work)
     {
         dataset::Contributions contributions;
         contributions.add("plain");
+        expect(nullptr != contributions.add("Am\xc3\xa9lie"), "a spelling outside ASCII is a word");
+        std::string const nul(1, '\0');
+        expect(nullptr == contributions.add("ta\tb") && nullptr == contributions.add(nul) &&
+                   nullptr == contributions.add("\x1f") && nullptr == contributions.add("\x7f") &&
+                   contributions.skipped() == 4,
+               "a spelling with a control code, 0 to 31 or 127, is no word and is counted");
+        expect(nullptr != contributions.add(" ~") && contributions.words().size() == 3,
+               "a space and a tilde are no control codes");
         dataset::Word * word = contributions.add("gaff sail");
         expect(nullptr != word, "a printable spelling is a word");
-        expect(contributions.add("gaff sail") == word && contributions.words().size() == 2,
+        expect(contributions.add("gaff sail") == word && contributions.words().size() == 4,
                "a spelling added again is the same word");
-        expect(nullptr == contributions.add("") && contributions.skipped() == 0,
+        expect(nullptr == contributions.add("") && contributions.skipped() == 4,
                "an empty spelling is no word and isn't counted");
         if (nullptr == word)
             return;
@@ -250,7 +366,7 @@ namespace
         word->flags.set(word_flag::name::grab());
         dataset::add_links(word->ant, {"e"});
         dataset::add_links(word->syn, {"a b", "c,d", "a b"});
-        dataset::add_links(word->syn, {"c,d", " f "});
+        dataset::add_links(word->syn, {"c,d", " f ", "Am\xc3\xa9lie"});
 
         std::filesystem::path const path = work / "tiny.txt";
         expect(contributions.save(path.string(), {{"dataset", "tiny"}, {"source", "made up, for a test"}}),
@@ -272,8 +388,10 @@ namespace
             "  property contributions::Type syn\n"
             "  property contributions::Type ant\n"
             "plain\n"
+            "Am\xc3\xa9lie\n"
+            "\\ ~\n"
             "gaff sail\tpos[]=0,0,0,0,1,0,0,0,0,0,0,0,0,0,1\tis_name=1\tis_acronym=1"
-            "\tsyn[]=a b,c\\,d, f \tant[]=e\n";
+            "\tsyn[]=a b,c\\,d, f ,Am\xc3\xa9lie\tant[]=e\n";
         std::string const got = slurp(path);
         expect(got == expected, "a saved dataset: got\n" + got + "expected\n" + expected);
     }
@@ -283,9 +401,9 @@ namespace
 
 int main(int argc, char ** argv)
 {
-    if (argc != 2)
+    if (argc != 3)
     {
-        std::cout << "usage: importers_check <work dir>" << std::endl;
+        std::cout << "usage: importers_check <work dir> <encodings dir>" << std::endl;
         return 2;
     }
     std::filesystem::path const work{argv[1]};
@@ -304,6 +422,7 @@ int main(int argc, char ** argv)
     check_parts_of_speech();
     check_fallows();
     check_crumbs_keys();
+    check_encodings(argv[2]);
     check_saved(work);
 
     std::cout << (failures == 0 ? "ok" : "FAILED") << std::endl;

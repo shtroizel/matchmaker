@@ -14,8 +14,9 @@ cmake_minimum_required(VERSION 3.16.3)
 #     order      order.py's sort rules on fixtures/order, and its today rule against matchable's
 #     reader0    the stage 0 data reader, on small fixture data
 #     importers  the importers, which write each foreign source as a dataset: their rules on small inputs,
-#                the datasets they write from the reader0 fixture data, and those datasets against what
-#                the stage 0 reader keeps from the same files
+#                the datasets they write from the reader0 fixture data and from sources in Mac Roman and
+#                code page 437, and those datasets against what the stage 0 reader keeps from the same
+#                files
 #     reader1    the stage 1 data reader's rules for cutting the generated arrays into compiled files, and
 #                for splitting a term into the terms embedded in it
 #     full_data  the stage 0 data reader on all of data_reader/data, and the importers on it against the
@@ -371,10 +372,15 @@ target_link_libraries(importers PUBLIC matchablemaker_for_tests)
 add_executable(import_datasets ${IMPORTERS_SRC}/import_datasets.cpp)
 target_link_libraries(import_datasets importers)
 
-# importers_rules: each importer's rules on small inputs, and the text a dataset is saved as
+# importers_rules: each importer's rules on small inputs, each encoding's characters, and the text a
+# dataset is saved as
+set(IMPORT_ENCODINGS ${FIXTURES}/importers/encodings)
 add_executable(importers_check importers_check.cpp)
 target_link_libraries(importers_check importers)
-add_test(NAME importers_rules COMMAND importers_check ${CMAKE_CURRENT_BINARY_DIR}/importers_rules)
+add_test(
+    NAME importers_rules
+    COMMAND importers_check ${CMAKE_CURRENT_BINARY_DIR}/importers_rules ${IMPORT_ENCODINGS}
+)
 set_tests_properties(importers_rules PROPERTIES LABELS importers)
 
 # import_fixture: import_datasets on the reader0 fixture data; import_<dataset>: each dataset it writes,
@@ -394,6 +400,41 @@ foreach(expected ${expected_datasets})
     set_tests_properties(import_${dataset} PROPERTIES LABELS importers FIXTURES_REQUIRED import_fixture)
 endforeach()
 
+# import_encoded_sources: the sources of test/fixtures/importers/encodings/sources/<encoding>, kept there as
+# UTF-8, written in their encoding; import_encoded: import_datasets on them; import_encoded_<dataset>: each
+# dataset it writes, in UTF-8 (test/fixtures/importers/encodings/expected)
+set(IMPORT_ENCODED_SOURCES ${CMAKE_CURRENT_BINARY_DIR}/import_encoded_sources)
+add_test(
+    NAME import_encoded_sources
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/encode_fixtures.py
+            ${IMPORT_ENCODINGS}/sources ${IMPORT_ENCODED_SOURCES}
+)
+set_tests_properties(import_encoded_sources PROPERTIES
+    LABELS importers FIXTURES_SETUP import_encoded_sources
+)
+set(IMPORT_ENCODED ${CMAKE_CURRENT_BINARY_DIR}/import_encoded)
+file(GLOB encoded_datasets CONFIGURE_DEPENDS ${IMPORT_ENCODINGS}/expected/*.txt)
+set(encoded_names)
+foreach(expected ${encoded_datasets})
+    get_filename_component(dataset ${expected} NAME_WE)
+    list(APPEND encoded_names ${dataset})
+    add_test(
+        NAME import_encoded_${dataset}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+                ${expected} --file ${IMPORT_ENCODED}/${dataset}.txt
+    )
+    set_tests_properties(import_encoded_${dataset} PROPERTIES
+        LABELS importers FIXTURES_REQUIRED import_encoded
+    )
+endforeach()
+add_test(
+    NAME import_encoded
+    COMMAND import_datasets ${IMPORT_ENCODED_SOURCES} ${IMPORT_ENCODED} ${encoded_names}
+)
+set_tests_properties(import_encoded PROPERTIES
+    LABELS importers FIXTURES_REQUIRED import_encoded_sources FIXTURES_SETUP import_encoded
+)
+
 # import_refuses_<name>: import_datasets stops at a source it can't take, and says why
 function(add_import_refusal_test name expected data dataset)
     add_test(
@@ -409,12 +450,20 @@ endfunction()
 set(IMPORT_REFUSED ${FIXTURES}/importers/refused)
 add_import_refusal_test(word "'_spc_' can't be a word" ${IMPORT_REFUSED}/word moby-words-single)
 add_import_refusal_test(line "line 2 has no backslash" ${IMPORT_REFUSED}/line moby-parts-of-speech)
+# the encoded sources hold a SINGLE.TXT in Mac Roman, and its importer states no encoding
+add_import_refusal_test(
+    encoding "SINGLE.TXT: line 2 isn't UTF-8" ${IMPORT_ENCODED_SOURCES} moby-words-single
+)
+set_tests_properties(import_refuses_encoding PROPERTIES FIXTURES_REQUIRED import_encoded_sources)
 add_import_refusal_test(missing_file "cannot read .*NAMES.TXT" ${IMPORT_REFUSED}/word moby-words-names)
 add_import_refusal_test(dataset "unknown dataset: nope" ${READER0_DATA} nope)
 
 # import_refuses_no_importers: import_datasets with no importer linked says so. A static library would
 # leave every importer out, since nothing refers to an importer's object
-add_executable(import_datasets_bare ${IMPORTERS_SRC}/import_datasets.cpp ${IMPORTERS_SRC}/dataset.cpp)
+add_executable(import_datasets_bare
+    ${IMPORTERS_SRC}/import_datasets.cpp ${IMPORTERS_SRC}/dataset.cpp ${IMPORTERS_SRC}/encoding.cpp
+    ${IMPORTERS_SRC}/Lines.cpp
+)
 target_include_directories(import_datasets_bare PRIVATE
     ${IMPORTERS_SRC}
     ${MATCHMAKER_ROOT}/data_reader/stage_0/include

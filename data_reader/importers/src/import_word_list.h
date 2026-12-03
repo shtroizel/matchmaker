@@ -38,6 +38,12 @@ MOBY_WORD_LIST(acronyms, "ACRONYMS.TXT")
 
 #undef MOBY_WORD_LIST
 
+MATCHABLE_VARIANT_PROPERTY_VALUE(
+    Import, moby_mns_words_mns_compound, encoding, Encoding::mac_mns_roman::grab()
+)
+MATCHABLE_VARIANT_PROPERTY_VALUE(
+    Import, moby_mns_words_mns_names, encoding, Encoding::code_mns_page_mns_437::grab()
+)
 MATCHABLE_VARIANT_PROPERTY_VALUES(Import, moby_mns_words_mns_compound, flags, word_flag::compound::grab())
 MATCHABLE_VARIANT_PROPERTY_VALUES(Import, moby_mns_words_mns_names, flags, word_flag::name::grab())
 MATCHABLE_VARIANT_PROPERTY_VALUES(

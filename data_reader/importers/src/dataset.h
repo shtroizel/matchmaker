@@ -28,8 +28,11 @@ namespace dataset
     };
 
 
-    // whether the spelling has a byte and all of its bytes are printable ASCII, 32 to 126
-    bool printable(std::string const & spelling);
+    // whether all of the text's bytes are printable ASCII, 32 to 126
+    bool printable(std::string const & text);
+
+    // whether the spelling has a byte and none of its bytes is a control code, 0 to 31 or 127
+    bool visible(std::string const & spelling);
 
     // appends each target the list lacks, in the order given
     void add_links(std::vector<std::string> & list, std::vector<std::string> const & targets);
@@ -40,9 +43,8 @@ namespace dataset
     class Contributions
     {
     public:
-        // the word of that spelling, added when new; nullptr for a spelling that isn't printable, counted
-        // by skipped() unless empty, and for one that its variant name doesn't spell back, kept by
-        // refused()
+        // the word of that spelling, added when new; nullptr for a spelling that isn't visible, counted by
+        // skipped() unless empty, and for one that its variant name doesn't spell back, kept by refused()
         Word * add(std::string const & spelling);
 
         // counts a spelling an importer passed over without adding it

@@ -1,12 +1,14 @@
 // import_check <data dir> <parent prefix file> <datasets dir> <work dir>
 // Compares the datasets the importers wrote from a data directory with what the stage 0 reader keeps from
-// the same files: source by source, the same words with the same parts of speech and flags. Each dataset
-// must also load and save back byte for byte.
+// the same files: source by source, the same words with the same parts of speech and flags, once the
+// datasets' words outside printable ASCII are set aside, which the reader skips. Each dataset must also
+// load and save back byte for byte.
 #include <algorithm>
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <map>
 #include <set>
 #include <sstream>
@@ -19,6 +21,7 @@
 #include <matchmaker/data_reader_common.h>
 #include <matchmaker/parts_of_speech.h>
 
+#include <dataset.h>
 #include <Import.h>
 #include <import_crumbs_keys.h>
 #include <import_fallows.h>
@@ -222,6 +225,9 @@ int main(int argc, char ** argv)
             names += (names.empty() ? "" : " and ") + import.as_string();
             loaded = held_by_dataset(datasets / (import.as_string() + ".txt"), held) && loaded;
         }
+        size_t const in_datasets = held.size();
+        for (auto word = held.begin(); word != held.end();)
+            word = dataset::printable(word->first) ? std::next(word) : held.erase(word);
         Words const kept = kept_by_reader(pairing.tasks);
 
         size_t differences{0};
@@ -245,8 +251,9 @@ int main(int argc, char ** argv)
 
         if (!loaded || differences != 0 || kept.empty())
             ++failures;
-        std::cout << names << ": " << held.size() << " words, the stage 0 reader keeps " << kept.size()
-                  << ", " << differences << " differences" << std::endl;
+        std::cout << names << ": " << held.size() << " words and " << in_datasets - held.size()
+                  << " outside ASCII, the stage 0 reader keeps " << kept.size() << ", " << differences
+                  << " differences" << std::endl;
     }
 
     size_t saved_back{0};
