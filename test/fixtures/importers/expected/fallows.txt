@@ -15,5 +15,12 @@ matchable contributions
   property contributions::Type syn
   property contributions::Type ant
 about  syn[]=around,nearly,approximately  ant[]=exactly
+around
+nearly
+approximately
+exactly
 tail  syn[]=end  ant[]=head,the
+end
+head
+the
 unknownword  syn[]=about

@@ -55,7 +55,7 @@ bool import_fallows(
                     return false;
                 }
                 std::string const word = plain(input.substr(at, end - at));
-                if (!word.empty())
+                if (nullptr != contributions.add(word))
                     words.push_back(word);
                 at = end;
                 if (input[at] == '.')

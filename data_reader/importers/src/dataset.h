@@ -39,7 +39,7 @@ namespace dataset
 
 
     // what a dataset adds: words in the order they first came, each with its parts of speech, its flags and
-    // its links to other words by spelling
+    // its links by spelling to words the importer adds too
     class Contributions
     {
     public:

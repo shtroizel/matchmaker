@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -67,8 +68,24 @@ namespace
     }
 
 
-    // reads the input as the import's encoding, runs the import on it and expects these words and this
-    // many skipped spellings
+    // the links that name a word the contributions don't hold
+    std::string undeclared_links(dataset::Contributions const & contributions)
+    {
+        std::set<std::string> declared;
+        for (auto const & word : contributions.words())
+            declared.insert(word.spelling);
+        std::vector<std::string> undeclared;
+        for (auto const & word : contributions.words())
+            for (auto const * list : {&word.syn, &word.ant})
+                for (auto const & target : *list)
+                    if (declared.count(target) == 0)
+                        undeclared.push_back(target);
+        return joined(undeclared);
+    }
+
+
+    // reads the input as the import's encoding, runs the import on it and expects these words, this many
+    // skipped spellings and every link to name one of the words
     void check(Import::Type import, std::string const & input, std::string const & expected,
                size_t skipped, std::string const & what)
     {
@@ -85,6 +102,8 @@ namespace
                where + std::to_string(contributions.skipped()) + " skipped, expected " +
                std::to_string(skipped));
         expect(contributions.refused().empty(), where + "refused '" + contributions.refused() + "'");
+        expect(undeclared_links(contributions).empty(),
+               where + "links words it doesn't hold: " + undeclared_links(contributions));
     }
 
 
@@ -214,18 +233,25 @@ namespace
               "KEY: Paris (city).\r\n"
               "ANT: Rome, 2nd, Caf\xc3\xa9.\r\n",
               "[about] syn=around,nearly,approximately ant=exactly\n"
+              "[around]\n[nearly]\n[approximately]\n[exactly]\n"
               "[tail] syn=end,well-known,give,up,rear ant=head,the\n"
-              "[paris] ant=rome\n", 0,
-              "keys with their lists in lower case, a word at a time up to the first period; a word "
-              "with a symbol is dropped, and so is a key with one, with its lists");
+              "[end]\n[well-known]\n[give]\n[up]\n[head]\n[the]\n[rear]\n"
+              "[paris] ant=rome\n"
+              "[rome]\n", 0,
+              "keys with their lists in lower case, a word at a time up to the first period, each word "
+              "of a list a word of the dataset from where it first comes; a word with a symbol is "
+              "dropped, and so is a key with one, with its lists");
         check(fallows, "SYN: Orphan.\nKEY: A.\nSYN: A, b - c.\nKEY:B.\nSYN: d.\nKEY: .\nANT: e.\n",
-              "[a] syn=a,b,-,c,d\n", 0,
+              "[a] syn=a,b,-,c,d\n[b]\n[-]\n[c]\n[d]\n", 0,
               "a list goes to the key above it; KEY: needs its space, and an empty key is no key");
         check(fallows, "KEY: A.\nSYN: b.\nKEY: Bad,key.\nSYN: c.\nKEY: Well-known.\nANT: obscure.\nKEY: Z",
-              "[a] syn=b\n[well-known] ant=obscure\n[z]\n", 0,
-              "the lists under a dropped key go nowhere");
-        check(fallows, "KEY: A.\nSYN: b, c\nANT: d.\nKEY: E.\nSYN: f.\n", "[a] syn=b,c,d\n[e] syn=f\n", 0,
+              "[a] syn=b\n[b]\n[well-known] ant=obscure\n[obscure]\n[z]\n", 0,
+              "the lists under a dropped key go nowhere, and their words are no words of the dataset");
+        check(fallows, "KEY: A.\nSYN: b, c\nANT: d.\nKEY: E.\nSYN: f.\n",
+              "[a] syn=b,c,d\n[b]\n[c]\n[d]\n[e] syn=f\n[f]\n", 0,
               "a list with no period runs on through the next line to the first period");
+        check(fallows, "KEY: A.\nSYN: b.\nKEY: B.\nANT: c, a.\n", "[a] syn=b\n[b] ant=c,a\n[c]\n", 0,
+              "a word of a list that is a key further down is one word");
         check_error(fallows, "KEY: A.\nSYN: b, c\n", "period", "a list that the file ends before a period");
     }
 

@@ -2,7 +2,7 @@
 // Compares the datasets the importers wrote from a data directory with what the stage 0 reader keeps from
 // the same files: source by source, the same words with the same parts of speech and flags, once the
 // datasets' words outside printable ASCII are set aside, which the reader skips. Each dataset must also
-// load and save back byte for byte.
+// load and save back byte for byte, and each of its synonyms and antonyms must be one of its words.
 #include <algorithm>
 #include <cstddef>
 #include <filesystem>
@@ -156,6 +156,40 @@ namespace
     }
 
 
+    // whether each synonym and antonym in the dataset is a word the dataset declares
+    bool declares_its_links(std::filesystem::path const & path)
+    {
+        matchable::MatchableMaker maker;
+        if (maker.load(path.string()) != matchable::load__status::success::grab() ||
+                maker.matchables.count("contributions") == 0)
+        {
+            std::cout << "FAIL: loading " << path << std::endl;
+            return false;
+        }
+        matchable::Matchable * const contributions = maker.matchables.at("contributions");
+        size_t undeclared{0};
+        for (auto const & variant : contributions->variants())
+        {
+            for (auto const & [property, value, values] : variant.properties)
+            {
+                if (property != "syn" && property != "ant")
+                    continue;
+                for (auto const & link : values)
+                {
+                    if (contributions->has_variant("esc_" + matchable::escapable::escape_all(link)))
+                        continue;
+                    if (++undeclared <= 5)
+                        std::cout << "FAIL: " << path.filename().string() << ": '"
+                                  << matchable::escapable::unescape_all(variant.variant_name)
+                                  << "' links '" << link << "', which the dataset doesn't declare"
+                                  << std::endl;
+                }
+            }
+        }
+        return undeclared == 0;
+    }
+
+
     struct Pairing
     {
         std::vector<SerialTask::Type> tasks;
@@ -257,6 +291,7 @@ int main(int argc, char ** argv)
     }
 
     size_t saved_back{0};
+    size_t links_declared{0};
     for (auto const & import : Import::variants_by_index())
     {
         std::string const name = import.as_string() + ".txt";
@@ -264,9 +299,15 @@ int main(int argc, char ** argv)
             ++saved_back;
         else
             ++failures;
+        if (declares_its_links(datasets / name))
+            ++links_declared;
+        else
+            ++failures;
     }
     std::cout << saved_back << " of " << Import::variants_by_index().size()
               << " datasets load and save back byte for byte" << std::endl;
+    std::cout << links_declared << " of " << Import::variants_by_index().size()
+              << " datasets declare every word they link" << std::endl;
 
     std::cout << (failures == 0 ? "ok" : "FAILED") << std::endl;
     return failures == 0 ? 0 : 1;
