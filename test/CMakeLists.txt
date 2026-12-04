@@ -461,14 +461,14 @@ function(add_import_refusal_test name expected data dataset)
 endfunction()
 
 set(IMPORT_REFUSED ${FIXTURES}/importers/refused)
-add_import_refusal_test(word "'_spc_' can't be a word" ${IMPORT_REFUSED}/word moby-words-single)
-add_import_refusal_test(line "line 2 has no backslash" ${IMPORT_REFUSED}/line moby-parts-of-speech)
+add_import_refusal_test(word "'_spc_' can't be a word" ${IMPORT_REFUSED}/word moby-word-single)
+add_import_refusal_test(line "line 2 has no backslash" ${IMPORT_REFUSED}/line moby-part-of-speech)
 # the encoded sources hold a SINGLE.TXT in Mac Roman, and its importer states no encoding
 add_import_refusal_test(
-    encoding "SINGLE.TXT: line 2 isn't UTF-8" ${IMPORT_ENCODED_SOURCES} moby-words-single
+    encoding "SINGLE.TXT: line 2 isn't UTF-8" ${IMPORT_ENCODED_SOURCES} moby-word-single
 )
 set_tests_properties(import_refuses_encoding PROPERTIES FIXTURES_REQUIRED import_encoded_sources)
-add_import_refusal_test(missing_file "cannot read .*NAMES.TXT" ${IMPORT_REFUSED}/word moby-words-names)
+add_import_refusal_test(missing_file "cannot read .*NAMES.TXT" ${IMPORT_REFUSED}/word moby-word-names)
 add_import_refusal_test(dataset "unknown dataset: nope" ${READER0_DATA} nope)
 
 # import_refuses_no_importers: import_datasets with no importer linked says so. A static library would

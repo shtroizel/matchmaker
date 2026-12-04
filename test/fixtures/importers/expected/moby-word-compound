@@ -1,6 +1,6 @@
 # matchable text 1
-attribute dataset moby-words-crosswd
-attribute source Moby Word II by Grady Ward, CROSSWD.TXT (Project Gutenberg etext 3201)
+attribute dataset moby-word-compound
+attribute source Moby Word II by Grady Ward, COMPOUND.TXT (Project Gutenberg etext 3201)
 attribute license public domain by grant from the author, January 2001
 matchable contributions
   names strings
@@ -14,5 +14,8 @@ matchable contributions
   property int8_t is_phrase
   property contributions::Type syn
   property contributions::Type ant
-qua
-quu
+$100-a-plate dinner  is_compound=1
+about-face  is_compound=1
+abouts
+ice cream  is_compound=1
+jig-saw  is_compound=1

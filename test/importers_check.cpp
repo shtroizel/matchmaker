@@ -16,7 +16,7 @@
 #include <Import.h>
 #include <import_crumbs_keys.h>
 #include <import_fallows.h>
-#include <import_moby_parts_of_speech.h>
+#include <import_moby_part_of_speech.h>
 #include <import_moby_thesaurus.h>
 #include <import_word_list.h>
 
@@ -134,7 +134,7 @@ namespace
 
     void check_word_lists()
     {
-        auto const single = Import::moby_mns_words_mns_single::grab();
+        auto const single = Import::moby_mns_word_mns_single::grab();
         check(single, "b\r\na\r\n\r\nb\r\nc", "[b]\n[a]\n[c]\n", 0,
               "a word per line once, in the order of the lines, the last with or without a line end");
         check(single, "caf\xc3\xa9\nzz\ntab\there\ndel\x7f\n", "[caf\xc3\xa9]\n[zz]\n", 2,
@@ -142,24 +142,24 @@ namespace
         check_error(single, "fine\r\n\r\ncaf\xc3\xa9\r\nAm\x8elie\r\n", "line 4 isn't UTF-8",
                     "a byte that isn't UTF-8 in a source that states no encoding");
         check(single, "BEA \n lead\n \n", "[BEA ]\n[ lead]\n[ ]\n", 0, "spaces are part of a word");
-        check(Import::moby_mns_words_mns_compound::grab(), "ice cream\njig-saw\nabouts\n",
+        check(Import::moby_mns_word_mns_compound::grab(), "ice cream\njig-saw\nabouts\n",
               "[ice cream] compound\n[jig-saw] compound\n[abouts]\n", 0,
               "compound takes a hyphen or a space");
-        check(Import::moby_mns_words_mns_compound::grab(), "Am\x8elie\nP\xa1P\nplay d\xd8\n",
+        check(Import::moby_mns_word_mns_compound::grab(), "Am\x8elie\nP\xa1P\nplay d\xd8\n",
               "[Am\xc3\xa9lie]\n[P\xc2\xb0P]\n[play d\xc3\xbf] compound\n", 0,
               "COMPOUND.TXT is read as Mac Roman");
-        check(Import::moby_mns_words_mns_names::grab(), "Abbe\n", "[Abbe] name\n", 0, "names");
-        check(Import::moby_mns_words_mns_names::grab(), "Am\x82lie\n", "[Am\xc3\xa9lie] name\n", 0,
+        check(Import::moby_mns_word_mns_names::grab(), "Abbe\n", "[Abbe] name\n", 0, "names");
+        check(Import::moby_mns_word_mns_names::grab(), "Am\x82lie\n", "[Am\xc3\xa9lie] name\n", 0,
               "NAMES.TXT is read as code page 437");
-        check(Import::moby_mns_words_mns_names_mns_f::grab(), "Thea\n", "[Thea] name female_name\n", 0,
+        check(Import::moby_mns_word_mns_female_mns_names::grab(), "Thea\n", "[Thea] name female_name\n", 0,
               "female names");
-        check(Import::moby_mns_words_mns_names_mns_m::grab(), "Theo\n", "[Theo] name male_name\n", 0,
+        check(Import::moby_mns_word_mns_male_mns_names::grab(), "Theo\n", "[Theo] name male_name\n", 0,
               "male names");
-        check(Import::moby_mns_words_mns_places::grab(), "Abu Dhabi\n", "[Abu Dhabi] place\n", 0, "places");
-        check(Import::moby_mns_words_mns_acronyms::grab(), "&c\n", "[&c] acronym\n", 0, "acronyms");
-        for (auto const & plain : {Import::moby_mns_words_mns_common::grab(),
-                                   Import::moby_mns_words_mns_crosswd::grab(),
-                                   Import::moby_mns_words_mns_crswd_mns_d::grab()})
+        check(Import::moby_mns_word_mns_places::grab(), "Abu Dhabi\n", "[Abu Dhabi] place\n", 0, "places");
+        check(Import::moby_mns_word_mns_acronyms::grab(), "&c\n", "[&c] acronym\n", 0, "acronyms");
+        for (auto const & plain : {Import::moby_mns_word_mns_common::grab(),
+                                   Import::moby_mns_word_mns_crosswords::grab(),
+                                   Import::moby_mns_word_mns_crosswords_mns_delta::grab()})
             check(plain, "qua\n", "[qua]\n", 0, "a list with no flag");
 
         dataset::Contributions contributions;
@@ -195,7 +195,7 @@ namespace
 
     void check_parts_of_speech()
     {
-        auto const pos = Import::moby_mns_parts_mns_of_mns_speech::grab();
+        auto const pos = Import::moby_mns_part_mns_of_mns_speech::grab();
         check(pos, "about\\vP\r\nthe\\D\r\n\r\nhello\\!\r\nquux\\Nx\r\nabout\\N\r\nnone\\x\r\nlast\\A",
               "[about] pos=NPv\n[the] pos=D\n[hello] pos=n\n[quux] pos=N\n[none]\n[last] pos=A\n", 0,
               "a word's codes on every line it has; ! is n; a code that is no part of speech adds none");

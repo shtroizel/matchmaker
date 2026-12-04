@@ -1,4 +1,4 @@
-#include <import_moby_parts_of_speech.h>
+#include <import_moby_part_of_speech.h>
 
 #include <cstddef>
 
@@ -8,7 +8,7 @@
 
 
 
-bool import_moby_parts_of_speech(
+bool import_moby_part_of_speech(
     Import::Type,
     std::string const & input,
     dataset::Contributions & contributions,

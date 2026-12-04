@@ -1,6 +1,6 @@
 # matchable text 1
-attribute dataset moby-words-compound
-attribute source Moby Word II by Grady Ward, COMPOUND.TXT (Project Gutenberg etext 3201)
+attribute dataset moby-word-single
+attribute source Moby Word II by Grady Ward, SINGLE.TXT (Project Gutenberg etext 3201)
 attribute license public domain by grant from the author, January 2001
 matchable contributions
   names strings
@@ -14,8 +14,16 @@ matchable contributions
   property int8_t is_phrase
   property contributions::Type syn
   property contributions::Type ant
-Amélie
-ice cream  is_compound=1
-play dÿ  is_compound=1
-P°P
-Châteauneuf-du-Pape  is_compound=1
+&c
+'em
+about
+About
+the
+T
+a-b
+x y
+jig
+saw
+aw
+café
+zz

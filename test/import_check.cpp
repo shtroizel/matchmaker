@@ -25,7 +25,7 @@
 #include <Import.h>
 #include <import_crumbs_keys.h>
 #include <import_fallows.h>
-#include <import_moby_parts_of_speech.h>
+#include <import_moby_part_of_speech.h>
 #include <import_moby_thesaurus.h>
 #include <import_word_list.h>
 #include <SerialTask.h>
@@ -223,27 +223,27 @@ int main(int argc, char ** argv)
 
     std::vector<Pairing> const pairings{
         {{SerialTask::reading_spc_3201_spc__parl_SINGLE_parr_::grab()},
-         {Import::moby_mns_words_mns_single::grab()}},
+         {Import::moby_mns_word_mns_single::grab()}},
         {{SerialTask::reading_spc_3201_spc__parl_COMPOUND_parr_::grab()},
-         {Import::moby_mns_words_mns_compound::grab()}},
+         {Import::moby_mns_word_mns_compound::grab()}},
         {{SerialTask::reading_spc_3201_spc__parl_COMMON_parr_::grab()},
-         {Import::moby_mns_words_mns_common::grab()}},
+         {Import::moby_mns_word_mns_common::grab()}},
         {{SerialTask::reading_spc_3201_spc__parl_NAMES_parr_::grab()},
-         {Import::moby_mns_words_mns_names::grab()}},
+         {Import::moby_mns_word_mns_names::grab()}},
         {{SerialTask::reading_spc_3201_spc__parl_NAMES_mns_F_parr_::grab()},
-         {Import::moby_mns_words_mns_names_mns_f::grab()}},
+         {Import::moby_mns_word_mns_female_mns_names::grab()}},
         {{SerialTask::reading_spc_3201_spc__parl_NAMES_mns_M_parr_::grab()},
-         {Import::moby_mns_words_mns_names_mns_m::grab()}},
+         {Import::moby_mns_word_mns_male_mns_names::grab()}},
         {{SerialTask::reading_spc_3201_spc__parl_PLACES_parr_::grab()},
-         {Import::moby_mns_words_mns_places::grab()}},
+         {Import::moby_mns_word_mns_places::grab()}},
         {{SerialTask::reading_spc_3201_spc__parl_CROSSWD_parr_::grab()},
-         {Import::moby_mns_words_mns_crosswd::grab()}},
+         {Import::moby_mns_word_mns_crosswords::grab()}},
         {{SerialTask::reading_spc_3201_spc__parl_CRSWD_spc_D_parr_::grab()},
-         {Import::moby_mns_words_mns_crswd_mns_d::grab()}},
+         {Import::moby_mns_word_mns_crosswords_mns_delta::grab()}},
         {{SerialTask::reading_spc_3201_spc__parl_ACRONYMS_parr_::grab()},
-         {Import::moby_mns_words_mns_acronyms::grab()}},
+         {Import::moby_mns_word_mns_acronyms::grab()}},
         {{SerialTask::reading_spc_3202::grab()}, {Import::moby_mns_thesaurus::grab()}},
-        {{SerialTask::reading_spc_3203::grab()}, {Import::moby_mns_parts_mns_of_mns_speech::grab()}},
+        {{SerialTask::reading_spc_3203::grab()}, {Import::moby_mns_part_mns_of_mns_speech::grab()}},
         {{SerialTask::reading_spc_Keys::grab()},
          {Import::crumbs_mns_keys::grab(), Import::crumbs_mns_key_mns_definitions::grab()}},
     };

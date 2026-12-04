@@ -1,6 +1,6 @@
 # matchable text 1
-attribute dataset moby-words-compound
-attribute source Moby Word II by Grady Ward, COMPOUND.TXT (Project Gutenberg etext 3201)
+attribute dataset moby-part-of-speech
+attribute source Moby Part-of-Speech II by Grady Ward, mobypos.txt (Project Gutenberg etext 3203)
 attribute license public domain by grant from the author, January 2001
 matchable contributions
   names strings
@@ -14,8 +14,8 @@ matchable contributions
   property int8_t is_phrase
   property contributions::Type syn
   property contributions::Type ant
-$100-a-plate dinner  is_compound=1
-about-face  is_compound=1
-abouts
-ice cream  is_compound=1
-jig-saw  is_compound=1
+apéritifs  pos[]=0,0,0,0,0,0,0,0,0,0,0,1,0,0,0
+about  pos[]=0,0,0,0,0,1,0,0,0,0,0,0,0,0,1
+Curaçao  pos[]=0,0,0,0,1,0,0,0,0,0,0,0,0,0,0
+boîte  pos[]=0,0,0,0,1,0,0,0,0,0,0,0,0,0,0
+qui va là?  pos[]=0,0,0,0,0,0,0,1,0,0,0,0,0,0,0

@@ -1,6 +1,6 @@
 # matchable text 1
-attribute dataset moby-words-places
-attribute source Moby Word II by Grady Ward, PLACES.TXT (Project Gutenberg etext 3201)
+attribute dataset moby-word-crosswords-delta
+attribute source Moby Word II by Grady Ward, CRSWD-D.TXT (Project Gutenberg etext 3201)
 attribute license public domain by grant from the author, January 2001
 matchable contributions
   names strings
@@ -14,5 +14,4 @@ matchable contributions
   property int8_t is_phrase
   property contributions::Type syn
   property contributions::Type ant
-Abu Dhabi  is_place=1
-Quebec  is_place=1
+quux
