@@ -1,6 +1,8 @@
 # matchable text 1
 attribute dataset fallows
-attribute source A Complete Dictionary of Synonyms and Antonyms by Samuel Fallows (Project Gutenberg ebook 51155)
+attribute title A Complete Dictionary of Synonyms and Antonyms
+attribute author Samuel Fallows
+attribute source 51155-0.txt of Project Gutenberg ebook 51155
 attribute license Project Gutenberg License
 matchable contributions
   names strings

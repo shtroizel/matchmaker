@@ -1,6 +1,8 @@
 # matchable text 1
 attribute dataset moby-word-crosswords
-attribute source Moby Word II by Grady Ward, CROSSWD.TXT (Project Gutenberg etext 3201)
+attribute title Moby Word II: Official Crosswords
+attribute author Grady Ward
+attribute source CROSSWD.TXT of Project Gutenberg etext 3201
 attribute license public domain by grant from the author, January 2001
 matchable contributions
   names strings

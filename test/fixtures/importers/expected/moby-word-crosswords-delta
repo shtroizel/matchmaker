@@ -1,6 +1,8 @@
 # matchable text 1
 attribute dataset moby-word-crosswords-delta
-attribute source Moby Word II by Grady Ward, CRSWD-D.TXT (Project Gutenberg etext 3201)
+attribute title Moby Word II: Official Crosswords Delta
+attribute author Grady Ward
+attribute source CRSWD-D.TXT of Project Gutenberg etext 3201
 attribute license public domain by grant from the author, January 2001
 matchable contributions
   names strings

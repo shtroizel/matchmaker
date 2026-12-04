@@ -1,6 +1,8 @@
 # matchable text 1
 attribute dataset moby-word-common
-attribute source Moby Word II by Grady Ward, COMMON.TXT (Project Gutenberg etext 3201)
+attribute title Moby Word II: Common Dictionary Words
+attribute author Grady Ward
+attribute source COMMON.TXT of Project Gutenberg etext 3201
 attribute license public domain by grant from the author, January 2001
 matchable contributions
   names strings

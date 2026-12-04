@@ -9,6 +9,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <dataset.h>
@@ -366,6 +367,34 @@ namespace
     }
 
 
+    void check_attributes()
+    {
+        using Attributes = std::vector<std::pair<std::string, std::string>>;
+        Import::Type import = Import::moby_mns_word_mns_crosswords_mns_delta::grab();
+        std::string const author = import.as_author();
+        std::string const license = import.as_license();
+        expect(dataset_attributes(import) == Attributes{
+                   {"dataset", "moby-word-crosswords-delta"},
+                   {"title", "Moby Word II: Official Crosswords Delta"},
+                   {"author", "Grady Ward"},
+                   {"source", "CRSWD-D.TXT of Project Gutenberg etext 3201"},
+                   {"license", "public domain by grant from the author, January 2001"},
+               },
+               "a dataset's attributes: its name, then its import's title, author, source and license");
+
+        import.set_author("");
+        import.set_license("");
+        expect(dataset_attributes(import) == Attributes{
+                   {"dataset", "moby-word-crosswords-delta"},
+                   {"title", "Moby Word II: Official Crosswords Delta"},
+                   {"source", "CRSWD-D.TXT of Project Gutenberg etext 3201"},
+               },
+               "an attribute its import doesn't state is left out");
+        import.set_author(author);
+        import.set_license(license);
+    }
+
+
     void check_saved(std::filesystem::path const & work)
     {
         dataset::Contributions contributions;
@@ -394,7 +423,7 @@ namespace
         dataset::add_links(word->syn, {"a b", "c,d", "a b"});
         dataset::add_links(word->syn, {"c,d", " f ", "Am\xc3\xa9lie"});
 
-        std::filesystem::path const path = work / "tiny.txt";
+        std::filesystem::path const path = work / "tiny";
         expect(contributions.save(path.string(), {{"dataset", "tiny"}, {"source", "made up, for a test"}}),
                "saving " + path.string());
         std::string const expected =
@@ -440,6 +469,7 @@ int main(int argc, char ** argv)
     {
         expect(nullptr != import.as_run(), import.as_string() + " has no run function");
         expect(!import.as_file().empty(), import.as_string() + " names no file");
+        expect(!import.as_title().empty(), import.as_string() + " states no title");
         expect(!import.as_source().empty(), import.as_string() + " names no source");
     }
 
@@ -449,6 +479,7 @@ int main(int argc, char ** argv)
     check_fallows();
     check_crumbs_keys();
     check_encodings(argv[2]);
+    check_attributes();
     check_saved(work);
 
     std::cout << (failures == 0 ? "ok" : "FAILED") << std::endl;

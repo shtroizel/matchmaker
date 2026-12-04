@@ -3,7 +3,7 @@
 #include <string>
 
 #include <Import.h>
-#include <moby_license.h>
+#include <moby.h>
 
 
 
@@ -15,26 +15,28 @@ bool import_word_list(
     std::string & error
 );
 
-#define MOBY_WORD_LIST(list, name)                                                                         \
+// a list of Moby Word II: its dataset, its file and what the author's readme calls it
+#define MOBY_WORD_LIST(list, name, part)                                                                   \
     GROW_MATCHABLE(Import, moby_mns_word_mns_##list)                                                       \
     MATCHABLE_VARIANT_PROPERTY_VALUE(Import, moby_mns_word_mns_##list, run, &import_word_list)             \
     MATCHABLE_VARIANT_PROPERTY_VALUE(Import, moby_mns_word_mns_##list, file, "3201/files/" name)           \
+    MATCHABLE_VARIANT_PROPERTY_VALUE(Import, moby_mns_word_mns_##list, title, "Moby Word II: " part)       \
+    MATCHABLE_VARIANT_PROPERTY_VALUE(Import, moby_mns_word_mns_##list, author, moby_author)                \
     MATCHABLE_VARIANT_PROPERTY_VALUE(                                                                      \
-        Import, moby_mns_word_mns_##list, source,                                                          \
-        "Moby Word II by Grady Ward, " name " (Project Gutenberg etext 3201)"                              \
+        Import, moby_mns_word_mns_##list, source, name " of Project Gutenberg etext 3201"                  \
     )                                                                                                      \
     MATCHABLE_VARIANT_PROPERTY_VALUE(Import, moby_mns_word_mns_##list, license, moby_license)
 
-MOBY_WORD_LIST(single, "SINGLE.TXT")
-MOBY_WORD_LIST(compound, "COMPOUND.TXT")
-MOBY_WORD_LIST(common, "COMMON.TXT")
-MOBY_WORD_LIST(names, "NAMES.TXT")
-MOBY_WORD_LIST(female_mns_names, "NAMES-F.TXT")
-MOBY_WORD_LIST(male_mns_names, "NAMES-M.TXT")
-MOBY_WORD_LIST(places, "PLACES.TXT")
-MOBY_WORD_LIST(crosswords, "CROSSWD.TXT")
-MOBY_WORD_LIST(crosswords_mns_delta, "CRSWD-D.TXT")
-MOBY_WORD_LIST(acronyms, "ACRONYMS.TXT")
+MOBY_WORD_LIST(single, "SINGLE.TXT", "Single Words")
+MOBY_WORD_LIST(compound, "COMPOUND.TXT", "Compound Words")
+MOBY_WORD_LIST(common, "COMMON.TXT", "Common Dictionary Words")
+MOBY_WORD_LIST(names, "NAMES.TXT", "Names")
+MOBY_WORD_LIST(female_mns_names, "NAMES-F.TXT", "Female Names")
+MOBY_WORD_LIST(male_mns_names, "NAMES-M.TXT", "Male Names")
+MOBY_WORD_LIST(places, "PLACES.TXT", "Places")
+MOBY_WORD_LIST(crosswords, "CROSSWD.TXT", "Official Crosswords")
+MOBY_WORD_LIST(crosswords_mns_delta, "CRSWD-D.TXT", "Official Crosswords Delta")
+MOBY_WORD_LIST(acronyms, "ACRONYMS.TXT", "Acronyms")
 
 #undef MOBY_WORD_LIST
 

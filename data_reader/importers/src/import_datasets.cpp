@@ -4,7 +4,6 @@
 #include <iostream>
 #include <sstream>
 #include <string>
-#include <utility>
 #include <vector>
 
 #include <dataset.h>
@@ -77,15 +76,8 @@ int main(int argc, char ** argv)
             return 1;
         }
 
-        std::vector<std::pair<std::string, std::string>> attributes{
-            {"dataset", import.as_string()},
-            {"source", import.as_source()},
-        };
-        if (!import.as_license().empty())
-            attributes.emplace_back("license", import.as_license());
-
         std::filesystem::path const path = output_dir / import.as_string();
-        if (!contributions.save(path.string(), attributes))
+        if (!contributions.save(path.string(), dataset_attributes(import)))
         {
             std::cout << "cannot write " << path.string() << std::endl;
             return 1;

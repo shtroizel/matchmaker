@@ -84,13 +84,16 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
 - data_reader/importers: import_datasets writes each source file as a dataset, the form the data readers
   are to read in place of the sources, in a file of the dataset's name. A dataset is matchable text with
   one `contributions` matchable: a word per line with its parts of speech, its flags and its synonyms
-  and antonyms by spelling, under attributes that name the dataset, its source and its license. A
-  dataset declares every word it names: each synonym and antonym is a word of the same dataset. There
-  are fifteen: one per 3201 word list, the Moby thesaurus (3202), the Moby parts of speech (3203),
-  Fallows (51155, in lower case), the Crumbs key terms, and the words of their definitions. Each
-  importer's header adds the datasets it writes, so a new importer is its own header and source, and
-  import_datasets writes and lists the datasets in the order of their names. The test suite builds it,
-  and the data readers still read the sources
+  and antonyms by spelling, under attributes that give the dataset's name, its title, its author,
+  where its data came from and its license, each of the last four left out when it isn't stated. A
+  dataset's name is for lists and commands, lower case with hyphens after the work's title
+  (`moby-word-crosswords-delta`), and its title is what people read (`Moby Word II: Official
+  Crosswords Delta`). A dataset declares every word it names: each synonym and antonym is a word of
+  the same dataset. There are fifteen: one per 3201 word list, the Moby thesaurus (3202), the Moby
+  parts of speech (3203), Fallows (51155, in lower case), the Crumbs key terms, and the words of
+  their definitions. Each importer's header adds the datasets it writes, so a new importer is its
+  own header and source, and import_datasets writes and lists the datasets in the order of their
+  names. The test suite builds it, and the data readers still read the sources
 - A dataset is UTF-8 and holds its source's words outside ASCII too. Each source is read as UTF-8 unless
   its importer states an encoding (Mac Roman for COMPOUND.TXT and mobypos.txt, code page 437 for
   NAMES.TXT), and a source with bytes outside its encoding stops the import with the line named. A

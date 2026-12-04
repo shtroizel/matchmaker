@@ -1,6 +1,9 @@
 # matchable text 1
 attribute dataset crumbs-keys
+attribute title Crumbs Keys
+attribute author unknown
 attribute source Crumbs, keys/keys: the key terms with their synonyms and antonyms
+attribute license none stated; published anonymously with requests to save and spread
 matchable contributions
   names strings
   property int8_t pos

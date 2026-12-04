@@ -1,6 +1,8 @@
 # matchable text 1
 attribute dataset moby-thesaurus
-attribute source Moby Thesaurus II by Grady Ward, mthesaur.txt (Project Gutenberg etext 3202)
+attribute title Moby Thesaurus II
+attribute author Grady Ward
+attribute source mthesaur.txt of Project Gutenberg etext 3202
 attribute license public domain by grant from the author, January 2001
 matchable contributions
   names strings

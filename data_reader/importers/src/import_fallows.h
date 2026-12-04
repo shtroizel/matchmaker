@@ -19,8 +19,7 @@ bool import_fallows(
 GROW_MATCHABLE(Import, fallows)
 MATCHABLE_VARIANT_PROPERTY_VALUE(Import, fallows, run, &import_fallows)
 MATCHABLE_VARIANT_PROPERTY_VALUE(Import, fallows, file, "51155/51155-0.txt")
-MATCHABLE_VARIANT_PROPERTY_VALUE(
-    Import, fallows, source,
-    "A Complete Dictionary of Synonyms and Antonyms by Samuel Fallows (Project Gutenberg ebook 51155)"
-)
+MATCHABLE_VARIANT_PROPERTY_VALUE(Import, fallows, title, "A Complete Dictionary of Synonyms and Antonyms")
+MATCHABLE_VARIANT_PROPERTY_VALUE(Import, fallows, author, "Samuel Fallows")
+MATCHABLE_VARIANT_PROPERTY_VALUE(Import, fallows, source, "51155-0.txt of Project Gutenberg ebook 51155")
 MATCHABLE_VARIANT_PROPERTY_VALUE(Import, fallows, license, "Project Gutenberg License")

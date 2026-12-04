@@ -3,7 +3,7 @@
 #include <string>
 
 #include <Import.h>
-#include <moby_license.h>
+#include <moby.h>
 
 
 
@@ -23,8 +23,9 @@ MATCHABLE_VARIANT_PROPERTY_VALUE(Import, moby_mns_part_mns_of_mns_speech, file, 
 MATCHABLE_VARIANT_PROPERTY_VALUE(
     Import, moby_mns_part_mns_of_mns_speech, encoding, Encoding::mac_mns_roman::grab()
 )
+MATCHABLE_VARIANT_PROPERTY_VALUE(Import, moby_mns_part_mns_of_mns_speech, title, "Moby Part-of-Speech II")
+MATCHABLE_VARIANT_PROPERTY_VALUE(Import, moby_mns_part_mns_of_mns_speech, author, moby_author)
 MATCHABLE_VARIANT_PROPERTY_VALUE(
-    Import, moby_mns_part_mns_of_mns_speech, source,
-    "Moby Part-of-Speech II by Grady Ward, mobypos.txt (Project Gutenberg etext 3203)"
+    Import, moby_mns_part_mns_of_mns_speech, source, "mobypos.txt of Project Gutenberg etext 3203"
 )
 MATCHABLE_VARIANT_PROPERTY_VALUE(Import, moby_mns_part_mns_of_mns_speech, license, moby_license)
