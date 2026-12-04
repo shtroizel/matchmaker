@@ -383,12 +383,22 @@ add_test(
 )
 set_tests_properties(importers_rules PROPERTIES LABELS importers)
 
+# <name>_clear: removes the folder import_datasets is to write into, so the tests that follow find in it
+# what this run wrote and nothing an earlier run left
+function(add_import_clear_test name folder label)
+    add_test(NAME ${name}_clear COMMAND ${CMAKE_COMMAND} -E rm -rf ${folder})
+    set_tests_properties(${name}_clear PROPERTIES LABELS ${label} FIXTURES_SETUP ${name}_clear)
+endfunction()
+
 # import_fixture: import_datasets on the reader0 fixture data; import_<dataset>: each dataset it writes,
 # a test for each file of test/fixtures/importers/expected (UPDATE_EXPECTED=1 ctest -R import_ rewrites
 # those files)
 set(IMPORT_FIXTURE ${CMAKE_CURRENT_BINARY_DIR}/import_fixture)
+add_import_clear_test(import_fixture ${IMPORT_FIXTURE} importers)
 add_test(NAME import_fixture COMMAND import_datasets ${READER0_DATA} ${IMPORT_FIXTURE})
-set_tests_properties(import_fixture PROPERTIES LABELS importers FIXTURES_SETUP import_fixture)
+set_tests_properties(import_fixture PROPERTIES
+    LABELS importers FIXTURES_REQUIRED import_fixture_clear FIXTURES_SETUP import_fixture
+)
 file(GLOB expected_datasets CONFIGURE_DEPENDS ${FIXTURES}/importers/expected/*)
 foreach(expected ${expected_datasets})
     get_filename_component(dataset ${expected} NAME)
@@ -413,6 +423,7 @@ set_tests_properties(import_encoded_sources PROPERTIES
     LABELS importers FIXTURES_SETUP import_encoded_sources
 )
 set(IMPORT_ENCODED ${CMAKE_CURRENT_BINARY_DIR}/import_encoded)
+add_import_clear_test(import_encoded ${IMPORT_ENCODED} importers)
 file(GLOB encoded_datasets CONFIGURE_DEPENDS ${IMPORT_ENCODINGS}/expected/*)
 set(encoded_names)
 foreach(expected ${encoded_datasets})
@@ -432,7 +443,9 @@ add_test(
     COMMAND import_datasets ${IMPORT_ENCODED_SOURCES} ${IMPORT_ENCODED} ${encoded_names}
 )
 set_tests_properties(import_encoded PROPERTIES
-    LABELS importers FIXTURES_REQUIRED import_encoded_sources FIXTURES_SETUP import_encoded
+    LABELS importers
+    FIXTURES_REQUIRED "import_encoded_sources;import_encoded_clear"
+    FIXTURES_SETUP import_encoded
 )
 
 # import_refuses_<name>: import_datasets stops at a source it can't take, and says why
@@ -504,9 +517,10 @@ set_tests_properties(import_reader0 PROPERTIES LABELS importers FIXTURES_REQUIRE
 
 # import_full, import_full_reader0: the same over all of data_reader/data
 set(IMPORT_FULL ${CMAKE_CURRENT_BINARY_DIR}/import_full)
+add_import_clear_test(import_full ${IMPORT_FULL} full_data)
 add_test(NAME import_full COMMAND import_datasets ${FULL_DATA} ${IMPORT_FULL})
 set_tests_properties(import_full PROPERTIES
-    LABELS full_data FIXTURES_REQUIRED full_data FIXTURES_SETUP import_full
+    LABELS full_data FIXTURES_REQUIRED "full_data;import_full_clear" FIXTURES_SETUP import_full
 )
 add_test(
     NAME import_full_reader0

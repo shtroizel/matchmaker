@@ -104,7 +104,7 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   parts of speech and flags the stage 0 reader keeps from the same files, once the words outside ASCII
   are set aside, loads and saves each dataset back byte for byte, and finds each dataset's synonyms and
   antonyms among its words. import_full and import_full_reader0 (full_data) do the same over all of
-  data_reader/data
+  data_reader/data. Each folder of datasets is emptied before it is written
 
 ### Changed
 - Builds use the pinned toolchain for matchable, the data readers and both stages unless `-S` is given,
