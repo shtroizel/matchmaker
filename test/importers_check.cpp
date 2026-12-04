@@ -1,7 +1,7 @@
 // importers_check <work dir> <encodings dir>: the importers' rules on small inputs: the words, parts of
 // speech, flags and links each takes from its source, what it skips and what it refuses, how each encoding
-// reads its bytes (<encodings dir>/<encoding>.txt holds the characters of the bytes 128 to 255, 16 to a
-// line), and the text a dataset is saved as
+// reads its bytes (<encodings dir>/<encoding> holds the characters of the bytes 128 to 255, 16 to a line),
+// and the text a dataset is saved as
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
@@ -319,7 +319,7 @@ namespace
             std::string error;
             expect(encoding::to_utf8(encoding, low, text, error) && text == low,
                    encoding.as_string() + ": the bytes below 128 stay as they are");
-            std::string const expected = slurp(fixtures / (encoding.as_string() + ".txt"));
+            std::string const expected = slurp(fixtures / encoding.as_string());
             text = "left over";
             expect(encoding::to_utf8(encoding, high, text, error) && !expected.empty() && text == expected,
                    encoding.as_string() + ": the bytes from 128: got\n" + text + "expected\n" + expected);
