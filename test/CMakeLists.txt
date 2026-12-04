@@ -389,13 +389,13 @@ set_tests_properties(importers_rules PROPERTIES LABELS importers)
 set(IMPORT_FIXTURE ${CMAKE_CURRENT_BINARY_DIR}/import_fixture)
 add_test(NAME import_fixture COMMAND import_datasets ${READER0_DATA} ${IMPORT_FIXTURE})
 set_tests_properties(import_fixture PROPERTIES LABELS importers FIXTURES_SETUP import_fixture)
-file(GLOB expected_datasets CONFIGURE_DEPENDS ${FIXTURES}/importers/expected/*.txt)
+file(GLOB expected_datasets CONFIGURE_DEPENDS ${FIXTURES}/importers/expected/*)
 foreach(expected ${expected_datasets})
-    get_filename_component(dataset ${expected} NAME_WE)
+    get_filename_component(dataset ${expected} NAME)
     add_test(
         NAME import_${dataset}
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
-                ${expected} --file ${IMPORT_FIXTURE}/${dataset}.txt
+                ${expected} --file ${IMPORT_FIXTURE}/${dataset}
     )
     set_tests_properties(import_${dataset} PROPERTIES LABELS importers FIXTURES_REQUIRED import_fixture)
 endforeach()
@@ -413,15 +413,15 @@ set_tests_properties(import_encoded_sources PROPERTIES
     LABELS importers FIXTURES_SETUP import_encoded_sources
 )
 set(IMPORT_ENCODED ${CMAKE_CURRENT_BINARY_DIR}/import_encoded)
-file(GLOB encoded_datasets CONFIGURE_DEPENDS ${IMPORT_ENCODINGS}/expected/*.txt)
+file(GLOB encoded_datasets CONFIGURE_DEPENDS ${IMPORT_ENCODINGS}/expected/*)
 set(encoded_names)
 foreach(expected ${encoded_datasets})
-    get_filename_component(dataset ${expected} NAME_WE)
+    get_filename_component(dataset ${expected} NAME)
     list(APPEND encoded_names ${dataset})
     add_test(
         NAME import_encoded_${dataset}
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
-                ${expected} --file ${IMPORT_ENCODED}/${dataset}.txt
+                ${expected} --file ${IMPORT_ENCODED}/${dataset}
     )
     set_tests_properties(import_encoded_${dataset} PROPERTIES
         LABELS importers FIXTURES_REQUIRED import_encoded

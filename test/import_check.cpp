@@ -257,7 +257,7 @@ int main(int argc, char ** argv)
         for (auto const & import : pairing.imports)
         {
             names += (names.empty() ? "" : " and ") + import.as_string();
-            loaded = held_by_dataset(datasets / (import.as_string() + ".txt"), held) && loaded;
+            loaded = held_by_dataset(datasets / import.as_string(), held) && loaded;
         }
         size_t const in_datasets = held.size();
         for (auto word = held.begin(); word != held.end();)
@@ -294,7 +294,7 @@ int main(int argc, char ** argv)
     size_t links_declared{0};
     for (auto const & import : Import::variants_by_index())
     {
-        std::string const name = import.as_string() + ".txt";
+        std::string const name = import.as_string();
         if (saves_back(datasets / name, work / name))
             ++saved_back;
         else

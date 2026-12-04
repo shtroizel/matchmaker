@@ -84,7 +84,7 @@ int main(int argc, char ** argv)
         if (!import.as_license().empty())
             attributes.emplace_back("license", import.as_license());
 
-        std::filesystem::path const path = output_dir / (import.as_string() + ".txt");
+        std::filesystem::path const path = output_dir / import.as_string();
         if (!contributions.save(path.string(), attributes))
         {
             std::cout << "cannot write " << path.string() << std::endl;
@@ -112,7 +112,7 @@ void print_usage()
 {
     std::cout << "program expects 2 or more arguments:\n"
               << "    [1]  data directory, holding the unpacked sources\n"
-              << "    [2]  output directory, where each dataset is written as <dataset>.txt\n"
+              << "    [2]  output directory, where each dataset is written as a file of its name\n"
               << "    [3]  datasets (optional, defaults to all), any of:";
     for (auto const & import : Import::variants_by_string())
         std::cout << " " << import;
