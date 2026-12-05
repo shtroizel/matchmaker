@@ -3,7 +3,7 @@ attribute dataset fallows
 attribute title A Complete Dictionary of Synonyms and Antonyms
 attribute author Samuel Fallows
 attribute source 51155-0.txt of Project Gutenberg ebook 51155
-attribute license Project Gutenberg License
+attribute license public domain; the author died in 1922
 matchable contributions
   names strings
   property int8_t pos
