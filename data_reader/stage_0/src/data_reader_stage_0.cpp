@@ -126,7 +126,7 @@ void print_usage()
               << "    [1]  data directory\n"
               << "    [2]  book vocabulary directory\n"
               << "    [3]  output directory\n"
-              << "    [4]  parent prefix filename (scripts/parent_prefixes.txt): buckets while reading\n"
+              << "    [4]  parent prefix filename (scripts/parent_prefixes): buckets while reading\n"
               << "    [5]  leaf list filename (written: each leaf's name and first word)\n"
               << "    [6]  dictionary usage (optional, defaults to all), one of:";
     for (auto v : dictionary_usage::variants_by_string())

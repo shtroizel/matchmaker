@@ -12,7 +12,7 @@ import sys
 launcher, compiler, work = sys.argv[1:4]
 shutil.rmtree(work, ignore_errors=True)
 os.makedirs(work)
-log = os.path.join(work, 'compiles.txt')
+log = os.path.join(work, 'compiles')
 good = os.path.join(work, 'good.cpp')
 bad = os.path.join(work, 'bad.cpp')
 with open(good, 'w') as f:

@@ -93,7 +93,7 @@ function(add_routing_test name leaf_list)
     set_tests_properties(routing_${name} PROPERTIES LABELS "generator;reader0")
 endfunction()
 
-add_routing_test(small ${FIXTURES}/leaf_list_small.txt)
+add_routing_test(small ${FIXTURES}/leaf_list_small)
 
 
 # arrays, arrays_binary: the library gives each array the stage 1 reader writes the ints of its own file,
@@ -173,15 +173,15 @@ function(add_generator_refusal_test name expected)
 endfunction()
 
 add_generator_refusal_test(no_list "a leaf list is required")
-add_generator_refusal_test(empty "no leaves" -l ${FIXTURES}/leaf_list_empty.txt)
+add_generator_refusal_test(empty "no leaves" -l ${FIXTURES}/leaf_list_empty)
 add_generator_refusal_test(no_word "line 2: expected a leaf name and its first word"
-    -l ${FIXTURES}/leaf_list_no_word.txt
+    -l ${FIXTURES}/leaf_list_no_word
 )
 add_generator_refusal_test(bad_name "line 2: leaf name \"bad-name\" is not letters, digits and underscores"
-    -l ${FIXTURES}/leaf_list_bad_name.txt
+    -l ${FIXTURES}/leaf_list_bad_name
 )
 add_generator_refusal_test(twice "line 2: leaf name \"l00\" appears twice"
-    -l ${FIXTURES}/leaf_list_twice.txt
+    -l ${FIXTURES}/leaf_list_twice
 )
 
 
@@ -218,8 +218,8 @@ function(add_reader_refusal_test name expected parents)
     )
 endfunction()
 
-add_reader_refusal_test(too_deep "parent prefix deeper than 5" ${FIXTURES}/parents_too_deep.txt)
-add_reader_refusal_test(bad_symbol "invalid symbol 'xyz'" ${FIXTURES}/parents_bad_symbol.txt)
+add_reader_refusal_test(too_deep "parent prefix deeper than 5" ${FIXTURES}/parents_too_deep)
+add_reader_refusal_test(bad_symbol "invalid symbol 'xyz'" ${FIXTURES}/parents_bad_symbol)
 
 
 
@@ -255,13 +255,13 @@ set(READER0_EXPECTED ${FIXTURES}/reader0/expected)
 
 
 # reader0_<name>: the words the stage 0 reader keeps from the fixture data for these tasks, in this
-# dictionary mode, with their leaves and properties (test/fixtures/reader0/expected/<name>.txt)
+# dictionary mode, with their leaves and properties (test/fixtures/reader0/expected/<name>)
 function(add_reader0_test name mode)
     add_test(
         NAME reader0_${name}
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
-                ${READER0_EXPECTED}/${name}.txt
-                $<TARGET_FILE:reader0_fixture> ${READER0_DATA} ${FIXTURES}/parents_small.txt ${mode}
+                ${READER0_EXPECTED}/${name}
+                $<TARGET_FILE:reader0_fixture> ${READER0_DATA} ${FIXTURES}/parents_small ${mode}
                 ${CMAKE_CURRENT_BINARY_DIR}/reader0_${name} ${ARGN}
     )
     set_tests_properties(reader0_${name} PROPERTIES LABELS reader0)
@@ -287,7 +287,7 @@ add_reader0_test(none none ${READ_DICTIONARIES} "reading Crumbs" "reading Keys")
 # property values, and the leaf list
 add_test(
     NAME reader0_saved
-    COMMAND reader0_fixture ${READER0_DATA} ${FIXTURES}/parents_small.txt all
+    COMMAND reader0_fixture ${READER0_DATA} ${FIXTURES}/parents_small all
             ${CMAKE_CURRENT_BINARY_DIR}/reader0_saved ${READ_DICTIONARIES} "reading Crumbs" "reading Keys"
             "saving matchables"
 )
@@ -302,7 +302,7 @@ set_tests_properties(reader0_saved PROPERTIES
 # a full build do
 add_test(
     NAME reader0_saved_grown
-    COMMAND reader0_fixture ${READER0_DATA} ${FIXTURES}/parents_small.txt all
+    COMMAND reader0_fixture ${READER0_DATA} ${FIXTURES}/parents_small all
             ${CMAKE_CURRENT_BINARY_DIR}/reader0_saved_grown ${READ_DICTIONARIES} "reading Crumbs"
             "reading Keys" "saving matchables"
 )
@@ -336,7 +336,7 @@ set_tests_properties(reader0_round_trip_grown PROPERTIES
 
 
 # full_data: the stage 0 reader over all of data_reader/data with the real parent prefixes;
-# reader0_full.py checks how the modes relate and prints counts compared with expected/full.txt
+# reader0_full.py checks how the modes relate and prints counts compared with expected/full
 set(FULL_DATA ${CMAKE_CURRENT_BINARY_DIR}/full_data)
 add_test(
     NAME full_data_unpack
@@ -347,9 +347,9 @@ set_tests_properties(full_data_unpack PROPERTIES LABELS full_data FIXTURES_SETUP
 
 add_test(
     NAME reader0_full
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py ${READER0_EXPECTED}/full.txt
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py ${READER0_EXPECTED}/full
             ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/reader0_full.py $<TARGET_FILE:reader0_fixture>
-            ${FULL_DATA} ${MATCHMAKER_ROOT}/scripts/parent_prefixes.txt
+            ${FULL_DATA} ${MATCHMAKER_ROOT}/scripts/parent_prefixes
             ${CMAKE_CURRENT_BINARY_DIR}/reader0_full
 )
 set_tests_properties(reader0_full PROPERTIES LABELS full_data FIXTURES_REQUIRED full_data)
@@ -519,7 +519,7 @@ add_executable(import_check import_check.cpp)
 target_link_libraries(import_check reader0 importers)
 add_test(
     NAME import_reader0
-    COMMAND import_check ${READER0_DATA} ${FIXTURES}/parents_small.txt ${IMPORT_FIXTURE}
+    COMMAND import_check ${READER0_DATA} ${FIXTURES}/parents_small ${IMPORT_FIXTURE}
             ${CMAKE_CURRENT_BINARY_DIR}/import_reader0
 )
 set_tests_properties(import_reader0 PROPERTIES LABELS importers FIXTURES_REQUIRED import_fixture)
@@ -533,7 +533,7 @@ set_tests_properties(import_full PROPERTIES
 )
 add_test(
     NAME import_full_reader0
-    COMMAND import_check ${FULL_DATA} ${MATCHMAKER_ROOT}/scripts/parent_prefixes.txt ${IMPORT_FULL}
+    COMMAND import_check ${FULL_DATA} ${MATCHMAKER_ROOT}/scripts/parent_prefixes ${IMPORT_FULL}
             ${CMAKE_CURRENT_BINARY_DIR}/import_full_reader0
 )
 set_tests_properties(import_full_reader0 PROPERTIES
@@ -798,27 +798,27 @@ set_tests_properties(options_refuse_memory_usage_limit PROPERTIES
 
 
 
-# order: order.py sorts fixtures/order/words.txt by each rule as fixtures/order/<rule>.txt shows
-# (bytes.txt matches LC_ALL=C sort), check passes only sorted lines, and matchmaker's word order
+# order: order.py sorts fixtures/order/words by each rule as fixtures/order/<rule> shows
+# (bytes matches LC_ALL=C sort), check passes only sorted lines, and matchmaker's word order
 # (word_order.h) sorts the ASCII words as order.py's folded rule does (Unicode folding comes later)
 set(ORDER_FIXTURES ${FIXTURES}/order)
 foreach(rule today bytes folded)
     add_test(
         NAME order_sort_${rule}
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
-                ${ORDER_FIXTURES}/${rule}.txt
+                ${ORDER_FIXTURES}/${rule}
                 ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/order.py
-                sort ${rule} ${ORDER_FIXTURES}/words.txt
+                sort ${rule} ${ORDER_FIXTURES}/words
     )
     add_test(
         NAME order_check_${rule}
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/order.py check ${rule}
-                ${ORDER_FIXTURES}/${rule}.txt
+                ${ORDER_FIXTURES}/${rule}
     )
     add_test(
         NAME order_check_${rule}_refuses
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/order.py check ${rule}
-                ${ORDER_FIXTURES}/words.txt
+                ${ORDER_FIXTURES}/words
     )
     set_tests_properties(order_sort_${rule} order_check_${rule} PROPERTIES LABELS order)
     set_tests_properties(order_check_${rule}_refuses PROPERTIES LABELS order WILL_FAIL TRUE)
@@ -828,7 +828,7 @@ target_compile_options(order_word_check PRIVATE -Wall -Werror -Wextra)
 add_test(
     NAME order_word_matches_folded
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
-            ${ORDER_FIXTURES}/folded_ascii.txt $<TARGET_FILE:order_word_check> ${ORDER_FIXTURES}/words.txt
+            ${ORDER_FIXTURES}/folded_ascii $<TARGET_FILE:order_word_check> ${ORDER_FIXTURES}/words
 )
 set_tests_properties(order_word_matches_folded PROPERTIES LABELS order)
 
@@ -836,7 +836,7 @@ set_tests_properties(order_word_matches_folded PROPERTIES LABELS order)
 
 # mini_build: the whole matchmaker build (build_and_install.py, both stages, without these tests) from the
 # fixture data, about 4 minutes; mini_library checks the library it installs and compares a dump of it with
-# expected/mini_library.txt; mini_build_compiles checks the --time_compiles log it writes
+# expected/mini_library; mini_build_compiles checks the --time_compiles log it writes
 set(MINI_BUILD ${CMAKE_CURRENT_BINARY_DIR}/mini_build)
 # the pinned toolchain builds every mini build: the one MM_TOOLCHAIN names, else build_toolchain.py's,
 # which mini_toolchain_ready builds first when it isn't there yet
@@ -861,7 +861,7 @@ set(MINI_LEAF_BUDGET 10)
 # so few ints per compiled file of the generated arrays that the fixture's are cut as finely as they can
 # be: units of 2 entries, a block of locations per term and a group per chapter
 set(MINI_ARRAY_BUDGET 3)
-set(MINI_BUILD_COMPILES ${CMAKE_CURRENT_BINARY_DIR}/mini_build_compiles.txt)
+set(MINI_BUILD_COMPILES ${CMAKE_CURRENT_BINARY_DIR}/mini_build_compiles)
 include(ProcessorCount)
 ProcessorCount(processor_count)
 if (processor_count EQUAL 0)
@@ -900,14 +900,14 @@ target_link_libraries(mini_library_check ${CMAKE_DL_LIBS})
 add_test(
     NAME mini_library
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
-            ${READER0_EXPECTED}/mini_library.txt
+            ${READER0_EXPECTED}/mini_library
             $<TARGET_FILE:mini_library_check> ${MINI_BUILD}/install/lib/matchmaker/libmatchmaker.so
 )
 set_tests_properties(mini_library PROPERTIES LABELS mini_build FIXTURES_REQUIRED mini_library)
 add_test(
     NAME mini_library_by_spelling
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
-            ${READER0_EXPECTED}/mini_library_by_spelling.txt
+            ${READER0_EXPECTED}/mini_library_by_spelling
             $<TARGET_FILE:mini_library_check> --by-spelling
             ${MINI_BUILD}/install/lib/matchmaker/libmatchmaker.so
 )
@@ -937,10 +937,10 @@ set_tests_properties(mini_library_unknown_check PROPERTIES
 )
 
 # mini_api: the functions the matchmaker.h of mini_build's install declares are the ones its library
-# exports, and the ones fixtures/api.txt lists
+# exports, and the ones fixtures/api lists
 add_test(
     NAME mini_api
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py ${FIXTURES}/api.txt
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py ${FIXTURES}/api
             ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_api_check.py
             ${MINI_BUILD}/install/include/matchmaker/matchmaker.h
             ${MINI_BUILD}/install/lib/matchmaker/libmatchmaker.so
@@ -999,7 +999,7 @@ set_tests_properties(mini_toolchain PROPERTIES
 # mini_rerun: stage 1 again (-r -f) on mini_build's build with the same data, which compiles nothing in the
 # workspace, then mini_rerun_library checks what it installs; it rewrites the install that mini_library
 # reads, so those tests take turns with it
-set(MINI_RERUN_COMPILES ${CMAKE_CURRENT_BINARY_DIR}/mini_rerun_compiles.txt)
+set(MINI_RERUN_COMPILES ${CMAKE_CURRENT_BINARY_DIR}/mini_rerun_compiles)
 add_test(NAME mini_rerun_compiles_clear COMMAND ${CMAKE_COMMAND} -E rm -f ${MINI_RERUN_COMPILES})
 set_tests_properties(mini_rerun_compiles_clear PROPERTIES LABELS mini_build FIXTURES_SETUP mini_rerun_start)
 add_test(
@@ -1025,7 +1025,7 @@ set_tests_properties(mini_rerun_compiles PROPERTIES LABELS mini_build FIXTURES_R
 add_test(
     NAME mini_rerun_library
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
-            ${READER0_EXPECTED}/mini_library.txt
+            ${READER0_EXPECTED}/mini_library
             $<TARGET_FILE:mini_library_check> ${MINI_BUILD}/install/lib/matchmaker/libmatchmaker.so
 )
 set_tests_properties(mini_rerun_library PROPERTIES LABELS mini_build FIXTURES_REQUIRED mini_rerun)
@@ -1040,7 +1040,7 @@ set_tests_properties(mini_library mini_library_by_spelling mini_rerun mini_rerun
 # compile commands) and mini_moved_back_library checks that the first library is back; the tests that read
 # the install run before all of these
 set(MINI_MOVED_DATA ${CMAKE_CURRENT_BINARY_DIR}/mini_moved_data)
-set(MINI_MOVED_COMPILES ${CMAKE_CURRENT_BINARY_DIR}/mini_moved_compiles.txt)
+set(MINI_MOVED_COMPILES ${CMAKE_CURRENT_BINARY_DIR}/mini_moved_compiles)
 add_test(
     NAME mini_moved_data
     COMMAND ${CMAKE_COMMAND} -DDATA=${READER0_DATA} -DOUT=${MINI_MOVED_DATA}
@@ -1073,7 +1073,7 @@ add_test(
 add_test(
     NAME mini_moved_library
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
-            ${READER0_EXPECTED}/mini_library_moved_text.txt
+            ${READER0_EXPECTED}/mini_library_moved_text
             $<TARGET_FILE:mini_library_check> ${MINI_BUILD}/install/lib/matchmaker/libmatchmaker.so
 )
 set_tests_properties(mini_moved_compiles mini_moved_library PROPERTIES
@@ -1093,7 +1093,7 @@ set_tests_properties(mini_moved_back PROPERTIES
 add_test(
     NAME mini_moved_back_library
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
-            ${READER0_EXPECTED}/mini_library.txt
+            ${READER0_EXPECTED}/mini_library
             $<TARGET_FILE:mini_library_check> ${MINI_BUILD}/install/lib/matchmaker/libmatchmaker.so
 )
 set_tests_properties(mini_moved_back_library PROPERTIES LABELS mini_build FIXTURES_REQUIRED mini_moved_back)
@@ -1136,7 +1136,7 @@ set_tests_properties(mini_added_leaves PROPERTIES
 add_test(
     NAME mini_added_library
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
-            ${READER0_EXPECTED}/mini_library_added_word.txt
+            ${READER0_EXPECTED}/mini_library_added_word
             $<TARGET_FILE:mini_library_check> ${MINI_ADDED}/install/lib/matchmaker/libmatchmaker.so
 )
 set_tests_properties(mini_added_library PROPERTIES LABELS mini_build FIXTURES_REQUIRED mini_added)
@@ -1147,7 +1147,7 @@ set_tests_properties(mini_added_library PROPERTIES LABELS mini_build FIXTURES_RE
 # again and no leaf, and mini_recut_library that the library answers as before. It runs after every test
 # of the first cut and leaves the build cut this way
 set(MINI_RECUT_BUDGET 350)
-set(MINI_RECUT_COMPILES ${CMAKE_CURRENT_BINARY_DIR}/mini_recut_compiles.txt)
+set(MINI_RECUT_COMPILES ${CMAKE_CURRENT_BINARY_DIR}/mini_recut_compiles)
 add_test(NAME mini_recut_compiles_clear COMMAND ${CMAKE_COMMAND} -E rm -f ${MINI_RECUT_COMPILES})
 set_tests_properties(mini_recut_compiles_clear PROPERTIES LABELS mini_build FIXTURES_SETUP mini_recut_start)
 add_test(
@@ -1185,7 +1185,7 @@ add_test(
 add_test(
     NAME mini_recut_library
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
-            ${READER0_EXPECTED}/mini_library.txt
+            ${READER0_EXPECTED}/mini_library
             $<TARGET_FILE:mini_library_check> ${MINI_BUILD}/install/lib/matchmaker/libmatchmaker.so
 )
 set_tests_properties(mini_recut_units mini_recut_compiles mini_recut_library PROPERTIES
@@ -1198,7 +1198,7 @@ set_tests_properties(mini_recut mini_recut_units mini_recut_library PROPERTIES R
 # records it, mini_text_units that the cut is the one mini_array_units found, mini_text_compiles that
 # every array source and the tables were compiled again and no leaf, and mini_text_library that the
 # library answers as before. It leaves the build in the text form
-set(MINI_TEXT_COMPILES ${CMAKE_CURRENT_BINARY_DIR}/mini_text_compiles.txt)
+set(MINI_TEXT_COMPILES ${CMAKE_CURRENT_BINARY_DIR}/mini_text_compiles)
 add_test(NAME mini_text_compiles_clear COMMAND ${CMAKE_COMMAND} -E rm -f ${MINI_TEXT_COMPILES})
 set_tests_properties(mini_text_compiles_clear PROPERTIES LABELS mini_build FIXTURES_SETUP mini_text_start)
 add_test(
@@ -1236,7 +1236,7 @@ add_test(
 add_test(
     NAME mini_text_library
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
-            ${READER0_EXPECTED}/mini_library.txt
+            ${READER0_EXPECTED}/mini_library
             $<TARGET_FILE:mini_library_check> ${MINI_BUILD}/install/lib/matchmaker/libmatchmaker.so
 )
 set_tests_properties(mini_text_form mini_text_units mini_text_compiles mini_text_library PROPERTIES
@@ -1281,7 +1281,7 @@ set_tests_properties(mini_system PROPERTIES LABELS mini_build FIXTURES_SETUP min
 add_test(
     NAME mini_system_library
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
-            ${READER0_EXPECTED}/mini_library.txt
+            ${READER0_EXPECTED}/mini_library
             $<TARGET_FILE:mini_library_check> ${MINI_SYSTEM}/install/lib/matchmaker/libmatchmaker.so
 )
 add_test(
@@ -1321,7 +1321,7 @@ add_test(
 add_test(
     NAME mini_system_text_library
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
-            ${READER0_EXPECTED}/mini_library.txt
+            ${READER0_EXPECTED}/mini_library
             $<TARGET_FILE:mini_library_check> ${MINI_SYSTEM}/install/lib/matchmaker/libmatchmaker.so
 )
 set_tests_properties(mini_system_text_form mini_system_text_library PROPERTIES
