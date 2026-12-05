@@ -1,7 +1,7 @@
 // importers_check <work dir> <encodings dir>: the importers' rules on small inputs: the words, parts of
-// speech, flags and links each takes from its source, what it skips and what it refuses, how each encoding
-// reads its bytes (<encodings dir>/<encoding> holds the characters of the bytes 128 to 255, 16 to a line),
-// and the text a dataset is saved as
+// speech, flags and links each takes from its source, what it passes over and what stops it, how each
+// encoding reads its bytes (<encodings dir>/<encoding> holds the characters of the bytes 128 to 255, 16 to
+// a line), and the text a dataset is saved as
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
@@ -85,10 +85,10 @@ namespace
     }
 
 
-    // reads the input as the import's encoding, runs the import on it and expects these words, this many
-    // skipped spellings and every link to name one of the words
+    // reads the input as the import's encoding, runs the import on it and expects these words, no spelling
+    // refused and every link to name one of the words
     void check(Import::Type import, std::string const & input, std::string const & expected,
-               size_t skipped, std::string const & what)
+               std::string const & what)
     {
         dataset::Contributions contributions;
         std::string text;
@@ -99,10 +99,7 @@ namespace
                where + "failed with: " + error);
         std::string const got = described(contributions);
         expect(got == expected, where + "got\n" + got + "expected\n" + expected);
-        expect(contributions.skipped() == skipped,
-               where + std::to_string(contributions.skipped()) + " skipped, expected " +
-               std::to_string(skipped));
-        expect(contributions.refused().empty(), where + "refused '" + contributions.refused() + "'");
+        expect(contributions.refusal().empty(), where + "refused with: " + contributions.refusal());
         expect(undeclared_links(contributions).empty(),
                where + "links words it doesn't hold: " + undeclared_links(contributions));
     }
@@ -124,6 +121,29 @@ namespace
     }
 
 
+    // the refusal of a spelling with a control code that stands on this line
+    std::string control_code(size_t line)
+    {
+        return "line " + std::to_string(line) + ": a spelling with a control code can't be a word";
+    }
+
+
+    // runs the import on input that has a spelling which can't be a word and expects this refusal
+    void check_refusal(Import::Type import, std::string const & input, std::string const & refusal,
+                       std::string const & what)
+    {
+        dataset::Contributions contributions;
+        std::string text;
+        std::string error;
+        std::string const where = import.as_string() + ": " + what + ": ";
+        expect(encoding::to_utf8(import.as_encoding(), input, text, error) &&
+                   import.as_run()(import, text, contributions, error),
+               where + "failed with: " + error);
+        expect(contributions.refusal() == refusal,
+               where + "got '" + contributions.refusal() + "', expected '" + refusal + "'");
+    }
+
+
     std::string slurp(std::filesystem::path const & path)
     {
         std::ifstream f{path, std::ios::binary};
@@ -136,39 +156,36 @@ namespace
     void check_word_lists()
     {
         auto const single = Import::moby_mns_word_mns_single::grab();
-        check(single, "b\r\na\r\n\r\nb\r\nc", "[b]\n[a]\n[c]\n", 0,
+        check(single, "b\r\na\r\n\r\nb\r\nc", "[b]\n[a]\n[c]\n",
               "a word per line once, in the order of the lines, the last with or without a line end");
-        check(single, "caf\xc3\xa9\nzz\ntab\there\ndel\x7f\n", "[caf\xc3\xa9]\n[zz]\n", 2,
-              "a word outside ASCII is a word; one with a control code is skipped");
+        check(single, "caf\xc3\xa9\nzz\n", "[caf\xc3\xa9]\n[zz]\n", "a word outside ASCII is a word");
+        check_refusal(single, "fine\r\n\r\ntab\there\r\ndel\x7f\r\n", control_code(3),
+                      "a word with a control code is refused, and the first such line is the one named");
         check_error(single, "fine\r\n\r\ncaf\xc3\xa9\r\nAm\x8elie\r\n", "line 4 isn't UTF-8",
                     "a byte that isn't UTF-8 in a source that states no encoding");
-        check(single, "BEA \n lead\n \n", "[BEA ]\n[ lead]\n[ ]\n", 0, "spaces are part of a word");
+        check(single, "BEA \n lead\n \n", "[BEA ]\n[ lead]\n[ ]\n", "spaces are part of a word");
         check(Import::moby_mns_word_mns_compound::grab(), "ice cream\njig-saw\nabouts\n",
-              "[ice cream] compound\n[jig-saw] compound\n[abouts]\n", 0,
+              "[ice cream] compound\n[jig-saw] compound\n[abouts]\n",
               "compound takes a hyphen or a space");
         check(Import::moby_mns_word_mns_compound::grab(), "Am\x8elie\nP\xa1P\nplay d\xd8\n",
-              "[Am\xc3\xa9lie]\n[P\xc2\xb0P]\n[play d\xc3\xbf] compound\n", 0,
+              "[Am\xc3\xa9lie]\n[P\xc2\xb0P]\n[play d\xc3\xbf] compound\n",
               "COMPOUND.TXT is read as Mac Roman");
-        check(Import::moby_mns_word_mns_names::grab(), "Abbe\n", "[Abbe] name\n", 0, "names");
-        check(Import::moby_mns_word_mns_names::grab(), "Am\x82lie\n", "[Am\xc3\xa9lie] name\n", 0,
+        check(Import::moby_mns_word_mns_names::grab(), "Abbe\n", "[Abbe] name\n", "names");
+        check(Import::moby_mns_word_mns_names::grab(), "Am\x82lie\n", "[Am\xc3\xa9lie] name\n",
               "NAMES.TXT is read as code page 437");
-        check(Import::moby_mns_word_mns_female_mns_names::grab(), "Thea\n", "[Thea] name female_name\n", 0,
+        check(Import::moby_mns_word_mns_female_mns_names::grab(), "Thea\n", "[Thea] name female_name\n",
               "female names");
-        check(Import::moby_mns_word_mns_male_mns_names::grab(), "Theo\n", "[Theo] name male_name\n", 0,
+        check(Import::moby_mns_word_mns_male_mns_names::grab(), "Theo\n", "[Theo] name male_name\n",
               "male names");
-        check(Import::moby_mns_word_mns_places::grab(), "Abu Dhabi\n", "[Abu Dhabi] place\n", 0, "places");
-        check(Import::moby_mns_word_mns_acronyms::grab(), "&c\n", "[&c] acronym\n", 0, "acronyms");
+        check(Import::moby_mns_word_mns_places::grab(), "Abu Dhabi\n", "[Abu Dhabi] place\n", "places");
+        check(Import::moby_mns_word_mns_acronyms::grab(), "&c\n", "[&c] acronym\n", "acronyms");
         for (auto const & plain : {Import::moby_mns_word_mns_common::grab(),
                                    Import::moby_mns_word_mns_crosswords::grab(),
                                    Import::moby_mns_word_mns_crosswords_mns_delta::grab()})
-            check(plain, "qua\n", "[qua]\n", 0, "a list with no flag");
-
-        dataset::Contributions contributions;
-        std::string error;
-        single.as_run()(single, "fine\n_spc_\nalso fine\n", contributions, error);
-        expect(contributions.refused() == "_spc_",
-               "a spelling that its variant name doesn't spell back is refused, got '" +
-               contributions.refused() + "'");
+            check(plain, "qua\n", "[qua]\n", "a list with no flag");
+        check_refusal(single, "fine\n_spc_\nalso fine\n",
+                      "line 2: '_spc_' can't be a word, since its variant name doesn't spell it back",
+                      "a spelling that its variant name doesn't spell back is refused");
     }
 
 
@@ -177,19 +194,21 @@ namespace
         auto const thesaurus = Import::moby_mns_thesaurus::grab();
         check(thesaurus, "about,around,approximately\r\nshtroizel,crumbles\r\nzebra,quagga",
               "[about] syn=around,approximately\n[around]\n[approximately]\n[shtroizel] syn=crumbles\n"
-              "[crumbles]\n[zebra] syn=quagga\n[quagga]\n", 0,
+              "[crumbles]\n[zebra] syn=quagga\n[quagga]\n",
               "every field is a word, and a line's first word gets the others as synonyms");
         check(thesaurus, "cackle,a,b,a\ncackle,b,c,cackle\n", "[cackle] syn=a,b,c,cackle\n[a]\n[b]\n[c]\n",
-              0, "a key on two lines keeps one list with each synonym once, itself included");
+              "a key on two lines keeps one list with each synonym once, itself included");
         check(thesaurus, "flabby,,soft,\nalone\n,x,y\n",
-              "[flabby] syn=soft\n[soft]\n[alone]\n[x]\n[y]\n", 0,
+              "[flabby] syn=soft\n[soft]\n[alone]\n[x]\n[y]\n",
               "empty fields are passed over, and a line with no key links nothing");
         check(thesaurus, "key,caf\xc3\xa9,ok\ncaf\xc3\xa9,a,b\n",
-              "[key] syn=caf\xc3\xa9,ok\n[caf\xc3\xa9] syn=a,b\n[ok]\n[a]\n[b]\n", 0,
+              "[key] syn=caf\xc3\xa9,ok\n[caf\xc3\xa9] syn=a,b\n[ok]\n[a]\n[b]\n",
               "a field outside ASCII is a word and a link");
-        check(thesaurus, "key,ta\tb,ok\nta\tb,a,b\n", "[key] syn=ok\n[ok]\n[a]\n[b]\n", 2,
-              "a field with a control code is no word and no link");
-        check(thesaurus, "Hell,hell,Hades\n", "[Hell] syn=hell,Hades\n[hell]\n[Hades]\n", 0,
+        check_refusal(thesaurus, "key,fine\nother,ta\tb,ok\n", control_code(2),
+                      "a synonym with a control code is refused");
+        check_refusal(thesaurus, "key,fine\n\nde\x7fl,a,b\n", control_code(3),
+                      "a key with a control code is refused");
+        check(thesaurus, "Hell,hell,Hades\n", "[Hell] syn=hell,Hades\n[hell]\n[Hades]\n",
               "spellings keep their case");
     }
 
@@ -198,14 +217,18 @@ namespace
     {
         auto const pos = Import::moby_mns_part_mns_of_mns_speech::grab();
         check(pos, "about\\vP\r\nthe\\D\r\n\r\nhello\\!\r\nquux\\Nx\r\nabout\\N\r\nnone\\x\r\nlast\\A",
-              "[about] pos=NPv\n[the] pos=D\n[hello] pos=n\n[quux] pos=N\n[none]\n[last] pos=A\n", 0,
+              "[about] pos=NPv\n[the] pos=D\n[hello] pos=n\n[quux] pos=N\n[none]\n[last] pos=A\n",
               "a word's codes on every line it has; ! is n; a code that is no part of speech adds none");
-        check(pos,
-              "Ab\x8elard\\N\r\nbad\\N\x8e\r\n\\N\x8e\r\n\\N\r\nok\\Vti\r\nta\tb\\N\r\nctl\\N\x01\r\n",
-              "[Ab\xc3\xa9lard] pos=N\n[ok] pos=Vit\n", 3,
-              "mobypos.txt is read as Mac Roman; a line whose codes aren't printable ASCII is skipped, for "
-              "a letter outside ASCII or a control code, and so is a word with a control code; a line with "
-              "no word is no line");
+        check(pos, "Ab\x8elard\\N\r\n\\N\x8e\r\n\\N\r\nok\\Vti\r\nedge\\ ~\r\n",
+              "[Ab\xc3\xa9lard] pos=N\n[ok] pos=Vit\n[edge]\n",
+              "mobypos.txt is read as Mac Roman; a line with no word is no line, whatever its codes; a "
+              "space and a tilde are printable codes, and no parts of speech");
+        for (std::string const codes : {"N\x8e", "N\x01", "\x1fN", "N\x7f"})
+            check_error(pos, "fine\\N\r\n\r\nbad\\" + codes + "\r\n",
+                        "line 3 has parts of speech outside printable ASCII",
+                        "codes with a letter outside ASCII or a control code stop the import");
+        check_refusal(pos, "fine\\N\r\nta\tb\\N\r\n", control_code(2),
+                      "a word with a control code is refused");
         check_error(pos, "fine\\N\r\noops\r\n", "line 2", "a line without a backslash");
     }
 
@@ -238,21 +261,23 @@ namespace
               "[tail] syn=end,well-known,give,up,rear ant=head,the\n"
               "[end]\n[well-known]\n[give]\n[up]\n[head]\n[the]\n[rear]\n"
               "[paris] ant=rome\n"
-              "[rome]\n", 0,
+              "[rome]\n",
               "keys with their lists in lower case, a word at a time up to the first period, each word "
               "of a list a word of the dataset from where it first comes; a word with a symbol is "
               "dropped, and so is a key with one, with its lists");
         check(fallows, "SYN: Orphan.\nKEY: A.\nSYN: A, b - c.\nKEY:B.\nSYN: d.\nKEY: .\nANT: e.\n",
-              "[a] syn=a,b,-,c,d\n[b]\n[-]\n[c]\n[d]\n", 0,
+              "[a] syn=a,b,-,c,d\n[b]\n[-]\n[c]\n[d]\n",
               "a list goes to the key above it; KEY: needs its space, and an empty key is no key");
         check(fallows, "KEY: A.\nSYN: b.\nKEY: Bad,key.\nSYN: c.\nKEY: Well-known.\nANT: obscure.\nKEY: Z",
-              "[a] syn=b\n[b]\n[well-known] ant=obscure\n[obscure]\n[z]\n", 0,
+              "[a] syn=b\n[b]\n[well-known] ant=obscure\n[obscure]\n[z]\n",
               "the lists under a dropped key go nowhere, and their words are no words of the dataset");
         check(fallows, "KEY: A.\nSYN: b, c\nANT: d.\nKEY: E.\nSYN: f.\n",
-              "[a] syn=b,c,d\n[b]\n[c]\n[d]\n[e] syn=f\n[f]\n", 0,
+              "[a] syn=b,c,d\n[b]\n[c]\n[d]\n[e] syn=f\n[f]\n",
               "a list with no period runs on through the next line to the first period");
-        check(fallows, "KEY: A.\nSYN: b.\nKEY: B.\nANT: c, a.\n", "[a] syn=b\n[b] ant=c,a\n[c]\n", 0,
+        check(fallows, "KEY: A.\nSYN: b.\nKEY: B.\nANT: c, a.\n", "[a] syn=b\n[b] ant=c,a\n[c]\n",
               "a word of a list that is a key further down is one word");
+        check(fallows, "KEY: A.\nSYN: b, ta\tb, c.\nKEY: De\x7fl.\nSYN: d.\n", "[a] syn=b,c\n[b]\n[c]\n",
+              "a control code is a symbol like any other: its word is dropped, and so is a key with one");
         check_error(fallows, "KEY: A.\nSYN: b, c\n", "period", "a list that the file ends before a period");
     }
 
@@ -265,17 +290,21 @@ namespace
             "~][~Def\nfighting\n~][~Term\n_spc_\r\n~][~Syn\r\nlast";
         check(Import::crumbs_mns_keys::grab(), keys,
               "[Presidency] syn=Presidecy\n[Presidecy]\n[shtroizel]\n[about]\n[Q]\n"
-              "[war] syn=conflict ant=peace\n[peace]\n[conflict]\n[ ] syn=last\n[last]\n", 0,
+              "[war] syn=conflict ant=peace\n[peace]\n[conflict]\n[ ] syn=last\n[last]\n",
               "terms with their synonyms and antonyms, each of them a word; _spc_ is a space");
-        check(Import::crumbs_mns_key_mns_definitions::grab(), keys, "[A]\n[spot]\n[fighting]\n", 0,
+        check(Import::crumbs_mns_key_mns_definitions::grab(), keys, "[A]\n[spot]\n[fighting]\n",
               "the definition lines, but for _spc_");
-        check(Import::crumbs_mns_keys::grab(), "~][~Syn\nloose\n~][~Term\nkey\n", "[loose]\n[key]\n", 0,
+        check(Import::crumbs_mns_keys::grab(), "~][~Syn\nloose\n~][~Term\nkey\n", "[loose]\n[key]\n",
               "a synonym with no term above it is a word with no link");
         check(Import::crumbs_mns_keys::grab(), "~][~Term\nfirst\n~][~Term\ncaf\xc3\xa9\n~][~Syn\nbar\n",
-              "[first]\n[caf\xc3\xa9] syn=bar\n[bar]\n", 0, "a term outside ASCII is a term");
-        check(Import::crumbs_mns_keys::grab(), "~][~Term\nfirst\n~][~Term\nta\tb\n~][~Syn\nbar\n",
-              "[first]\n[bar]\n", 1,
-              "a term with a control code is skipped, and its synonyms link nothing");
+              "[first]\n[caf\xc3\xa9] syn=bar\n[bar]\n", "a term outside ASCII is a term");
+        check_refusal(Import::crumbs_mns_keys::grab(), "~][~Term\nfirst\n~][~Term\nta\tb\n~][~Syn\nbar\n",
+                      control_code(4), "a term with a control code is refused");
+        check_refusal(Import::crumbs_mns_keys::grab(), "~][~Term\nfirst\n~][~Ant\nfine\nde\x7fl\n",
+                      control_code(5), "an antonym with a control code is refused");
+        check_refusal(Import::crumbs_mns_key_mns_definitions::grab(),
+                      "~][~Term\nkey\n~][~Def\nfine\n\nta\tb\n", control_code(6),
+                      "a definition line with a control code is refused");
         for (auto const & import : {Import::crumbs_mns_keys::grab(),
                                     Import::crumbs_mns_key_mns_definitions::grab()})
         {
@@ -395,24 +424,48 @@ namespace
     }
 
 
+    void check_refusals()
+    {
+        std::string const nul(1, '\0');
+        for (std::string const & code :
+             {std::string{"\t"}, nul, std::string{"\x1f"}, std::string{"\x7f"}})
+        {
+            dataset::Contributions contributions;
+            expect(nullptr == contributions.add("a" + code + "b", 7) && contributions.words().empty() &&
+                       contributions.refusal() == control_code(7),
+                   "a spelling with a control code, 0 to 31 or 127, is no word and is refused");
+        }
+
+        dataset::Contributions contributions;
+        contributions.add("fine", 1);
+        expect(nullptr == contributions.add("_mns_", 2) && nullptr == contributions.add("ta\tb", 3) &&
+                   contributions.words().size() == 1 &&
+                   contributions.refusal() ==
+                       "line 2: '_mns_' can't be a word, since its variant name doesn't spell it back",
+               "the first refusal is the one kept, got '" + contributions.refusal() + "'");
+
+        dataset::Contributions unnumbered;
+        expect(nullptr == unnumbered.add("ta\tb") &&
+                   unnumbered.refusal() == "a spelling with a control code can't be a word",
+               "a refusal names no line for a spelling that came with none, got '" +
+               unnumbered.refusal() + "'");
+    }
+
+
     void check_saved(std::filesystem::path const & work)
     {
         dataset::Contributions contributions;
         contributions.add("plain");
         expect(nullptr != contributions.add("Am\xc3\xa9lie"), "a spelling outside ASCII is a word");
-        std::string const nul(1, '\0');
-        expect(nullptr == contributions.add("ta\tb") && nullptr == contributions.add(nul) &&
-                   nullptr == contributions.add("\x1f") && nullptr == contributions.add("\x7f") &&
-                   contributions.skipped() == 4,
-               "a spelling with a control code, 0 to 31 or 127, is no word and is counted");
         expect(nullptr != contributions.add(" ~") && contributions.words().size() == 3,
                "a space and a tilde are no control codes");
         dataset::Word * word = contributions.add("gaff sail");
         expect(nullptr != word, "a printable spelling is a word");
         expect(contributions.add("gaff sail") == word && contributions.words().size() == 4,
                "a spelling added again is the same word");
-        expect(nullptr == contributions.add("") && contributions.skipped() == 4,
-               "an empty spelling is no word and isn't counted");
+        expect(nullptr == contributions.add("") && contributions.words().size() == 4 &&
+                   contributions.refusal().empty(),
+               "an empty spelling is no word and no refusal");
         if (nullptr == word)
             return;
         word->pos.set(parts_of_speech::v::grab());
@@ -480,6 +533,7 @@ int main(int argc, char ** argv)
     check_crumbs_keys();
     check_encodings(argv[2]);
     check_attributes();
+    check_refusals();
     check_saved(work);
 
     std::cout << (failures == 0 ? "ok" : "FAILED") << std::endl;

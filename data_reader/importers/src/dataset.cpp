@@ -7,6 +7,19 @@
 
 
 
+namespace
+{
+    bool has_control_code(std::string const & spelling)
+    {
+        for (unsigned char const byte : spelling)
+            if (byte < 32 || byte == 127)
+                return true;
+        return false;
+    }
+}
+
+
+
 namespace dataset
 {
     bool printable(std::string const & text)
@@ -15,16 +28,6 @@ namespace dataset
             if (byte < 32 || byte > 126)
                 return false;
         return true;
-    }
-
-
-
-    bool visible(std::string const & spelling)
-    {
-        for (unsigned char const byte : spelling)
-            if (byte < 32 || byte == 127)
-                return false;
-        return !spelling.empty();
     }
 
 
@@ -39,24 +42,24 @@ namespace dataset
 
 
 
-    Word * Contributions::add(std::string const & spelling)
+    Word * Contributions::add(std::string const & spelling, size_t line)
     {
         auto const found = positions.find(spelling);
         if (found != positions.end())
             return &word_list[found->second];
-
-        if (!visible(spelling))
-        {
-            if (!spelling.empty())
-                ++skipped_count;
+        if (spelling.empty())
             return nullptr;
-        }
 
         std::string const name = "esc_" + matchable::escapable::escape_all(spelling);
-        if (matchable::escapable::unescape_all(name) != spelling)
+        std::string reason;
+        if (has_control_code(spelling))
+            reason = "a spelling with a control code can't be a word";
+        else if (matchable::escapable::unescape_all(name) != spelling)
+            reason = "'" + spelling + "' can't be a word, since its variant name doesn't spell it back";
+        if (!reason.empty())
         {
-            if (refused_spelling.empty())
-                refused_spelling = spelling;
+            if (first_refusal.empty())
+                first_refusal = (line == 0 ? "" : "line " + std::to_string(line) + ": ") + reason;
             return nullptr;
         }
 
@@ -68,13 +71,6 @@ namespace dataset
 
 
 
-    void Contributions::skip()
-    {
-        ++skipped_count;
-    }
-
-
-
     std::deque<Word> const & Contributions::words() const
     {
         return word_list;
@@ -82,16 +78,9 @@ namespace dataset
 
 
 
-    size_t Contributions::skipped() const
+    std::string const & Contributions::refusal() const
     {
-        return skipped_count;
-    }
-
-
-
-    std::string const & Contributions::refused() const
-    {
-        return refused_spelling;
+        return first_refusal;
     }
 
 

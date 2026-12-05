@@ -32,10 +32,10 @@ bool import_moby_part_of_speech(
         std::string const codes = line.substr(backslash + 1);
         if (!dataset::printable(codes))
         {
-            contributions.skip();
-            continue;
+            error = "line " + std::to_string(number) + " has parts of speech outside printable ASCII";
+            return false;
         }
-        dataset::Word * const word = contributions.add(line.substr(0, backslash));
+        dataset::Word * const word = contributions.add(line.substr(0, backslash), number);
         if (nullptr == word)
             continue;
 

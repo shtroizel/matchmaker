@@ -31,9 +31,6 @@ namespace dataset
     // whether all of the text's bytes are printable ASCII, 32 to 126
     bool printable(std::string const & text);
 
-    // whether the spelling has a byte and none of its bytes is a control code, 0 to 31 or 127
-    bool visible(std::string const & spelling);
-
     // appends each target the list lacks, in the order given
     void add_links(std::vector<std::string> & list, std::vector<std::string> const & targets);
 
@@ -43,16 +40,15 @@ namespace dataset
     class Contributions
     {
     public:
-        // the word of that spelling, added when new; nullptr for a spelling that isn't visible, counted by
-        // skipped() unless empty, and for one that its variant name doesn't spell back, kept by refused()
-        Word * add(std::string const & spelling);
-
-        // counts a spelling an importer passed over without adding it
-        void skip();
+        // the word of that spelling, added when new; nullptr for an empty spelling, and for one that can't
+        // be a word: one with a control code, 0 to 31 or 127, or one that its variant name doesn't spell
+        // back. The line is the one the spelling stands on in its source, 0 for a source not read by lines
+        Word * add(std::string const & spelling, size_t line = 0);
 
         std::deque<Word> const & words() const;
-        size_t skipped() const;
-        std::string const & refused() const;
+
+        // why the first spelling that can't be a word can't, after its line; empty when none was refused
+        std::string const & refusal() const;
 
         // writes matchable text: the attributes, then the contributions matchable with a word per line
         bool save(
@@ -63,7 +59,6 @@ namespace dataset
     private:
         std::deque<Word> word_list;
         std::unordered_map<std::string, size_t> positions;
-        size_t skipped_count{0};
-        std::string refused_spelling;
+        std::string first_refusal;
     };
 }

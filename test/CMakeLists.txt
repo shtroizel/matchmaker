@@ -461,7 +461,16 @@ function(add_import_refusal_test name expected data dataset)
 endfunction()
 
 set(IMPORT_REFUSED ${FIXTURES}/importers/refused)
-add_import_refusal_test(word "'_spc_' can't be a word" ${IMPORT_REFUSED}/word moby-word-single)
+add_import_refusal_test(
+    word "SINGLE.TXT: line 2: '_spc_' can't be a word" ${IMPORT_REFUSED}/word moby-word-single
+)
+# a spelling with a control code; its source is written here, so that no file of the repository holds one
+set(IMPORT_CONTROL_CODE ${CMAKE_CURRENT_BINARY_DIR}/import_control_code_source)
+file(WRITE ${IMPORT_CONTROL_CODE}/3201/files/SINGLE.TXT "fine\nta\tb\n")
+add_import_refusal_test(
+    control_code "SINGLE.TXT: line 2: a spelling with a control code can't be a word"
+    ${IMPORT_CONTROL_CODE} moby-word-single
+)
 add_import_refusal_test(line "line 2 has no backslash" ${IMPORT_REFUSED}/line moby-part-of-speech)
 # the encoded sources hold a SINGLE.TXT in Mac Roman, and its importer states no encoding
 add_import_refusal_test(

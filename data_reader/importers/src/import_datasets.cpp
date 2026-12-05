@@ -69,10 +69,9 @@ int main(int argc, char ** argv)
             std::cout << source.string() << ": " << error << std::endl;
             return 1;
         }
-        if (!contributions.refused().empty())
+        if (!contributions.refusal().empty())
         {
-            std::cout << source.string() << ": '" << contributions.refused()
-                      << "' can't be a word, since its variant name doesn't spell it back" << std::endl;
+            std::cout << source.string() << ": " << contributions.refusal() << std::endl;
             return 1;
         }
 
@@ -91,8 +90,7 @@ int main(int argc, char ** argv)
             antonyms += word.ant.size();
         }
         std::cout << import << ": " << contributions.words().size() << " words, " << synonyms
-                  << " synonyms, " << antonyms << " antonyms, " << contributions.skipped()
-                  << " spellings skipped" << std::endl;
+                  << " synonyms, " << antonyms << " antonyms" << std::endl;
     }
 
     return 0;

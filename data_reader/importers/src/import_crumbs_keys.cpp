@@ -15,10 +15,10 @@ namespace
     std::string const space_line{"_spc_"};
 
 
-    // calls each with every line that stands under a mode line and with that mode
+    // calls each with every line that stands under a mode line, with that mode and the line's number
     bool read(
         std::string const & input,
-        std::function<void (Mode::Type, std::string const &)> const & each,
+        std::function<void (Mode::Type, std::string const &, size_t)> const & each,
         std::string & error
     )
     {
@@ -46,7 +46,7 @@ namespace
             }
             else
             {
-                each(mode, line);
+                each(mode, line, number);
             }
         }
         return true;
@@ -65,12 +65,12 @@ bool import_crumbs_keys(
     dataset::Word * term{nullptr};
     return read(
         input,
-        [&](Mode::Type mode, std::string const & line)
+        [&](Mode::Type mode, std::string const & line, size_t number)
         {
             if (mode == Mode::Def::grab())
                 return;
 
-            dataset::Word * const word = contributions.add(line == space_line ? " " : line);
+            dataset::Word * const word = contributions.add(line == space_line ? " " : line, number);
             if (mode == Mode::Term::grab())
                 term = word;
             else if (nullptr != term && nullptr != word)
@@ -91,10 +91,10 @@ bool import_crumbs_key_definitions(
 {
     return read(
         input,
-        [&](Mode::Type mode, std::string const & line)
+        [&](Mode::Type mode, std::string const & line, size_t number)
         {
             if (mode == Mode::Def::grab() && line != space_line)
-                contributions.add(line);
+                contributions.add(line, number);
         },
         error
     );

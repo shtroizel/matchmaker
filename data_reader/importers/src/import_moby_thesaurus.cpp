@@ -26,7 +26,7 @@ bool import_moby_thesaurus(
         {
             size_t const comma = std::min(line.find(',', start), line.size());
             std::string const field = line.substr(start, comma - start);
-            dataset::Word * const word = contributions.add(field);
+            dataset::Word * const word = contributions.add(field, number);
             if (start == 0)
                 key = word;
             else if (nullptr != word)

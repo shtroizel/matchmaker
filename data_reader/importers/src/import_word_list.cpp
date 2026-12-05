@@ -18,7 +18,7 @@ bool import_word_list(
     size_t number{0};
     while (lines.next(line, number))
     {
-        dataset::Word * const word = contributions.add(line);
+        dataset::Word * const word = contributions.add(line, number);
         if (nullptr == word)
             continue;
 

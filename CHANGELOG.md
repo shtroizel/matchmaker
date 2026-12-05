@@ -96,9 +96,10 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   names. The test suite builds it, and the data readers still read the sources
 - A dataset is UTF-8 and holds its source's words outside ASCII too. Each source is read as UTF-8 unless
   its importer states an encoding (Mac Roman for COMPOUND.TXT and mobypos.txt, code page 437 for
-  NAMES.TXT), and a source with bytes outside its encoding stops the import with the line named. A
-  spelling with a control code is passed over and counted. The data readers keep to printable ASCII as
-  before, so the library holds the same words
+  NAMES.TXT), and a source with bytes outside its encoding stops the import with the line named. So
+  does a spelling with a control code, and a line of mobypos.txt whose codes for the parts of speech
+  aren't printable ASCII. The data readers keep to printable ASCII as before, so the library holds the
+  same words
 - importers tests: each importer's rules on small inputs, every character of each encoding, the datasets
   written from the reader0 fixture data (a test for each file of test/fixtures/importers/expected) and
   from sources in Mac Roman and code page 437 (test/fixtures/importers/encodings, where they are kept
