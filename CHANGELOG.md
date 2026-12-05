@@ -89,10 +89,11 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   dataset's name is for lists and commands, lower case with hyphens after the work's title
   (`moby-word-crosswords-delta`), and its title is what people read (`Moby Word II: Official
   Crosswords Delta`). A dataset declares every word it names: each synonym and antonym is a word of
-  the same dataset. There are fifteen: one per 3201 word list, the Moby thesaurus (3202), the Moby
-  parts of speech (3203), Fallows (51155, in lower case), the Crumbs key terms, and the words of
-  their definitions. Each importer's header adds the datasets it writes, so a new importer is its
-  own header and source, and import_datasets writes and lists the datasets in the order of their
+  the same dataset, held by MatchableMaker as the name of that word's variant, so a dataset saved as a
+  header links its words with grab(). There are fifteen: one per 3201 word list, the Moby thesaurus
+  (3202), the Moby parts of speech (3203), Fallows (51155, in lower case), the Crumbs key terms, and the
+  words of their definitions. Each importer's header adds the datasets it writes, so a new importer is
+  its own header and source, and import_datasets writes and lists the datasets in the order of their
   names. The test suite builds it, and the data readers still read the sources
 - A dataset is UTF-8 and holds its source's words outside ASCII too. Each source is read as UTF-8 unless
   its importer states an encoding (Mac Roman for COMPOUND.TXT and mobypos.txt, code page 437 for
@@ -106,9 +107,10 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   as UTF-8; test/encode_fixtures.py writes them in their encoding when the tests run), what import_datasets
   refuses, the order it writes and lists in, and import_reader0, which finds in the datasets the words,
   parts of speech and flags the stage 0 reader keeps from the same files, once the words outside ASCII
-  are set aside, loads and saves each dataset back byte for byte, and finds each dataset's synonyms and
-  antonyms among its words. import_full and import_full_reader0 (full_data) do the same over all of
-  data_reader/data. Each folder of datasets is emptied before it is written
+  are set aside, loads and saves each dataset back byte for byte, in its text and through a header, and
+  finds each dataset's synonyms and antonyms among its words. import_full and import_full_reader0
+  (full_data) do the same over all of data_reader/data. Each folder of datasets is emptied before it is
+  written
 
 ### Changed
 - Builds use the pinned toolchain for matchable, the data readers and both stages unless `-S` is given,
@@ -120,7 +122,7 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   writes with the same content keep their earlier modification times
 - `--time_compiles=<file>` works with `-r` and `-l`: a kept build logs to the file given, and changing the
   file no longer compiles everything again
-- Requires matchable 16.0.0 (unreleased: matchable's dev branch at 2fc913b), which compares
+- Requires matchable 16.0.0 (unreleased: matchable's dev branch at 852c80c), which compares
   names as unsigned bytes, lets each leaf declare its sort key, lets matchmaker search a leaf's names
   with its own comparison and finds a MatchableMaker variant by name in constant time, so the stage 0
   reader no longer searches a bucket's words for each word it adds or annotates

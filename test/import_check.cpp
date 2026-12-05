@@ -2,7 +2,8 @@
 // Compares the datasets the importers wrote from a data directory with what the stage 0 reader keeps from
 // the same files: source by source, the same words with the same parts of speech and flags, once the
 // datasets' words outside printable ASCII are set aside, which the reader skips. Each dataset must also
-// load and save back byte for byte, and each of its synonyms and antonyms must be one of its words.
+// load and save back byte for byte, in its text and through a header, and each of its synonyms and antonyms
+// must be one of its words.
 #include <algorithm>
 #include <cstddef>
 #include <filesystem>
@@ -156,6 +157,34 @@ namespace
     }
 
 
+    // whether the dataset saves as a header that loads and saves back as the dataset
+    bool saves_through_header(std::filesystem::path const & path, std::filesystem::path const & header)
+    {
+        std::filesystem::path const again = header.string() + "_as_text";
+        matchable::MatchableMaker from_text;
+        matchable::MatchableMaker from_header;
+        if (from_text.load(path.string()) != matchable::load__status::success::grab() ||
+                from_text.save_as(header.string(), {matchable::save__content::matchables::grab()},
+                                  matchable::save__grow_mode::wrap::grab()) !=
+                    matchable::save__status::success::grab() ||
+                from_header.load(header.string()) != matchable::load__status::success::grab() ||
+                from_header.save_as_text(again.string()) != matchable::save__status::success::grab())
+        {
+            std::cout << "FAIL: saving " << path << " as " << header << " and that as " << again
+                      << std::endl;
+            return false;
+        }
+        std::string const first = slurp(path);
+        if (first.empty() || first != slurp(again))
+        {
+            std::cout << "FAIL: " << path << " differs when saved as " << header << " and that as " << again
+                      << std::endl;
+            return false;
+        }
+        return true;
+    }
+
+
     // whether each synonym and antonym in the dataset is a word the dataset declares
     bool declares_its_links(std::filesystem::path const & path)
     {
@@ -176,13 +205,13 @@ namespace
                     continue;
                 for (auto const & link : values)
                 {
-                    if (contributions->has_variant("esc_" + matchable::escapable::escape_all(link)))
+                    if (contributions->has_variant(link))
                         continue;
                     if (++undeclared <= 5)
                         std::cout << "FAIL: " << path.filename().string() << ": '"
                                   << matchable::escapable::unescape_all(variant.variant_name)
-                                  << "' links '" << link << "', which the dataset doesn't declare"
-                                  << std::endl;
+                                  << "' links '" << matchable::escapable::unescape_all(link)
+                                  << "', which the dataset doesn't declare" << std::endl;
                 }
             }
         }
@@ -291,12 +320,17 @@ int main(int argc, char ** argv)
     }
 
     size_t saved_back{0};
+    size_t through_header{0};
     size_t links_declared{0};
     for (auto const & import : Import::variants_by_index())
     {
         std::string const name = import.as_string();
         if (saves_back(datasets / name, work / name))
             ++saved_back;
+        else
+            ++failures;
+        if (saves_through_header(datasets / name, work / (name + ".h")))
+            ++through_header;
         else
             ++failures;
         if (declares_its_links(datasets / name))
@@ -306,6 +340,8 @@ int main(int argc, char ** argv)
     }
     std::cout << saved_back << " of " << Import::variants_by_index().size()
               << " datasets load and save back byte for byte" << std::endl;
+    std::cout << through_header << " of " << Import::variants_by_index().size()
+              << " datasets save as a header that saves back as the dataset" << std::endl;
     std::cout << links_declared << " of " << Import::variants_by_index().size()
               << " datasets declare every word they link" << std::endl;
 

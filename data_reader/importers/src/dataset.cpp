@@ -16,6 +16,24 @@ namespace
                 return true;
         return false;
     }
+
+
+
+    std::string name_of(std::string const & spelling)
+    {
+        return "esc_" + matchable::escapable::escape_all(spelling);
+    }
+
+
+
+    std::vector<std::string> names_of(std::vector<std::string> const & spellings)
+    {
+        std::vector<std::string> names;
+        names.reserve(spellings.size());
+        for (auto const & spelling : spellings)
+            names.push_back(name_of(spelling));
+        return names;
+    }
 }
 
 
@@ -50,7 +68,7 @@ namespace dataset
         if (spelling.empty())
             return nullptr;
 
-        std::string const name = "esc_" + matchable::escapable::escape_all(spelling);
+        std::string const name = name_of(spelling);
         std::string reason;
         if (has_control_code(spelling))
             reason = "a spelling with a control code can't be a word";
@@ -104,7 +122,7 @@ namespace dataset
         for (auto const & word : word_list)
         {
             matchable::MatchableVariant variant;
-            variant.variant_name = "esc_" + matchable::escapable::escape_all(word.spelling);
+            variant.variant_name = name_of(word.spelling);
 
             std::vector<std::string> pos;
             for (auto const & part : parts_of_speech::variants_by_string())
@@ -115,9 +133,9 @@ namespace dataset
                 if (word.flags.is_set(flag))
                     variant.properties.emplace_back("is_" + flag.as_string(), "1", no_values);
             if (!word.syn.empty())
-                variant.properties.emplace_back("syn", "", word.syn);
+                variant.properties.emplace_back("syn", "", names_of(word.syn));
             if (!word.ant.empty())
-                variant.properties.emplace_back("ant", "", word.ant);
+                variant.properties.emplace_back("ant", "", names_of(word.ant));
 
             contributions->add_variant(variant);
         }

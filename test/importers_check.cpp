@@ -12,6 +12,8 @@
 #include <utility>
 #include <vector>
 
+#include <matchable/MatchableMaker.h>
+
 #include <dataset.h>
 #include <encoding.h>
 #include <Import.h>
@@ -477,8 +479,14 @@ namespace
         dataset::add_links(word->syn, {"c,d", " f ", "Am\xc3\xa9lie"});
 
         std::filesystem::path const path = work / "tiny";
-        expect(contributions.save(path.string(), {{"dataset", "tiny"}, {"source", "made up, for a test"}}),
-               "saving " + path.string());
+        std::vector<std::pair<std::string, std::string>> const attributes{
+            {"dataset", "tiny"}, {"source", "made up, for a test"}};
+        for (std::string const linked : {"e", "a b", "c,d"})
+            contributions.add(linked);
+        expect(!contributions.save(path.string(), attributes) && !std::filesystem::exists(path),
+               "a dataset that links a word it doesn't hold isn't saved");
+        contributions.add(" f ");
+        expect(contributions.save(path.string(), attributes), "saving " + path.string());
         std::string const expected =
             "# matchable text 1\n"
             "attribute dataset tiny\n"
@@ -499,9 +507,28 @@ namespace
             "Am\xc3\xa9lie\n"
             "\\s~\n"
             "gaff sail  pos[]=0,0,0,0,1,0,0,0,0,0,0,0,0,0,1  is_name=1  is_acronym=1"
-            "  syn[]=a b,c\\,d,\\sf\\s,Am\xc3\xa9lie  ant[]=e\n";
+            "  syn[]=a b,c\\,d,\\sf\\s,Am\xc3\xa9lie  ant[]=e\n"
+            "e\n"
+            "a b\n"
+            "c,d\n"
+            "\\sf\\s\n";
         std::string const got = slurp(path);
         expect(got == expected, "a saved dataset: got\n" + got + "expected\n" + expected);
+
+        matchable::MatchableMaker maker;
+        std::filesystem::path const header = work / "tiny.h";
+        expect(maker.load(path.string()) == matchable::load__status::success::grab() &&
+                   maker.save_as(header.string(), {matchable::save__content::matchables::grab()},
+                                 matchable::save__grow_mode::wrap::grab()) ==
+                       matchable::save__status::success::grab(),
+               "a saved dataset loads and saves as a header");
+        std::string const links =
+            "syn, contributions::esc_a_spc_b::grab(), contributions::esc_c_cma_d::grab(), "
+            "contributions::esc__spc_f_spc_::grab(), contributions::esc_Am";
+        std::string const as_header = slurp(header);
+        expect(as_header.find(links) != std::string::npos &&
+                   as_header.find("ant, contributions::esc_e::grab())") != std::string::npos,
+               "in a header each link is a variant of contributions: got\n" + as_header);
     }
 }
 
