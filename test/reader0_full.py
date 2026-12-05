@@ -38,7 +38,7 @@ os.makedirs(work, exist_ok=True)
 processes = {}
 for name, (mode, tasks) in runs.items():
     output = os.path.join(work, name)
-    with open(output + '.txt', 'wb') as out, open(output + '.err', 'wb') as err:
+    with open(output + '.out', 'wb') as out, open(output + '.err', 'wb') as err:
         processes[name] = subprocess.Popen([fixture, data, parents, mode, output] + tasks, env=env,
                                            stdout=out, stderr=err)
 
@@ -56,7 +56,7 @@ def load(name):
     vocabulary = []
     saved = ''
     in_vocabulary = False
-    with open(os.path.join(work, name + '.txt'), encoding='latin-1') as f:
+    with open(os.path.join(work, name + '.out'), encoding='latin-1') as f:
         for line in f:
             line = line.rstrip('\n')
             if line.startswith('saved '):
