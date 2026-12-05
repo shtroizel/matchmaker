@@ -1,0 +1,541 @@
+// importers_check <work dir> <encodings dir>: the importers' rules on small inputs: the words, parts of
+// speech, flags and links each takes from its source, what it passes over and what stops it, how each
+// encoding reads its bytes (<encodings dir>/<encoding> holds the characters of the bytes 128 to 255, 16 to
+// a line), and the text a dataset is saved as
+#include <cstddef>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <set>
+#include <sstream>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include <dataset.h>
+#include <encoding.h>
+#include <Import.h>
+#include <import_crumbs_keys.h>
+#include <import_fallows.h>
+#include <import_moby_part_of_speech.h>
+#include <import_moby_thesaurus.h>
+#include <import_word_list.h>
+
+
+
+namespace
+{
+    int failures{0};
+
+    void expect(bool ok, std::string const & what)
+    {
+        if (!ok && ++failures <= 40)
+            std::cout << "FAIL: " << what << std::endl;
+    }
+
+
+    std::string joined(std::vector<std::string> const & list)
+    {
+        std::string text;
+        for (size_t i = 0; i < list.size(); ++i)
+            text += (i == 0 ? "" : ",") + list[i];
+        return text;
+    }
+
+
+    // a line per word: its spelling, then its parts of speech, flags, synonyms and antonyms
+    std::string described(dataset::Contributions const & contributions)
+    {
+        std::string text;
+        for (auto const & word : contributions.words())
+        {
+            text += "[" + word.spelling + "]";
+            std::string pos;
+            for (auto const & part : parts_of_speech::variants_by_string())
+                if (word.pos.is_set(part))
+                    pos += part.as_string();
+            if (!pos.empty())
+                text += " pos=" + pos;
+            for (auto const & flag : word_flag::variants_by_index())
+                if (word.flags.is_set(flag))
+                    text += " " + flag.as_string();
+            if (!word.syn.empty())
+                text += " syn=" + joined(word.syn);
+            if (!word.ant.empty())
+                text += " ant=" + joined(word.ant);
+            text += "\n";
+        }
+        return text;
+    }
+
+
+    // the links that name a word the contributions don't hold
+    std::string undeclared_links(dataset::Contributions const & contributions)
+    {
+        std::set<std::string> declared;
+        for (auto const & word : contributions.words())
+            declared.insert(word.spelling);
+        std::vector<std::string> undeclared;
+        for (auto const & word : contributions.words())
+            for (auto const * list : {&word.syn, &word.ant})
+                for (auto const & target : *list)
+                    if (declared.count(target) == 0)
+                        undeclared.push_back(target);
+        return joined(undeclared);
+    }
+
+
+    // reads the input as the import's encoding, runs the import on it and expects these words, no spelling
+    // refused and every link to name one of the words
+    void check(Import::Type import, std::string const & input, std::string const & expected,
+               std::string const & what)
+    {
+        dataset::Contributions contributions;
+        std::string text;
+        std::string error;
+        std::string const where = import.as_string() + ": " + what + ": ";
+        expect(encoding::to_utf8(import.as_encoding(), input, text, error) &&
+                   import.as_run()(import, text, contributions, error),
+               where + "failed with: " + error);
+        std::string const got = described(contributions);
+        expect(got == expected, where + "got\n" + got + "expected\n" + expected);
+        expect(contributions.refusal().empty(), where + "refused with: " + contributions.refusal());
+        expect(undeclared_links(contributions).empty(),
+               where + "links words it doesn't hold: " + undeclared_links(contributions));
+    }
+
+
+    // runs the import on input it can't read and expects an error that holds this text
+    void check_error(Import::Type import, std::string const & input, std::string const & error_part,
+                     std::string const & what)
+    {
+        dataset::Contributions contributions;
+        std::string text;
+        std::string error;
+        std::string const where = import.as_string() + ": " + what + ": ";
+        expect(!(encoding::to_utf8(import.as_encoding(), input, text, error) &&
+                     import.as_run()(import, text, contributions, error)),
+               where + "read without an error");
+        expect(error.find(error_part) != std::string::npos,
+               where + "error '" + error + "' lacks '" + error_part + "'");
+    }
+
+
+    // the refusal of a spelling with a control code that stands on this line
+    std::string control_code(size_t line)
+    {
+        return "line " + std::to_string(line) + ": a spelling with a control code can't be a word";
+    }
+
+
+    // runs the import on input that has a spelling which can't be a word and expects this refusal
+    void check_refusal(Import::Type import, std::string const & input, std::string const & refusal,
+                       std::string const & what)
+    {
+        dataset::Contributions contributions;
+        std::string text;
+        std::string error;
+        std::string const where = import.as_string() + ": " + what + ": ";
+        expect(encoding::to_utf8(import.as_encoding(), input, text, error) &&
+                   import.as_run()(import, text, contributions, error),
+               where + "failed with: " + error);
+        expect(contributions.refusal() == refusal,
+               where + "got '" + contributions.refusal() + "', expected '" + refusal + "'");
+    }
+
+
+    std::string slurp(std::filesystem::path const & path)
+    {
+        std::ifstream f{path, std::ios::binary};
+        std::stringstream s;
+        s << f.rdbuf();
+        return s.str();
+    }
+
+
+    void check_word_lists()
+    {
+        auto const single = Import::moby_mns_word_mns_single::grab();
+        check(single, "b\r\na\r\n\r\nb\r\nc", "[b]\n[a]\n[c]\n",
+              "a word per line once, in the order of the lines, the last with or without a line end");
+        check(single, "caf\xc3\xa9\nzz\n", "[caf\xc3\xa9]\n[zz]\n", "a word outside ASCII is a word");
+        check_refusal(single, "fine\r\n\r\ntab\there\r\ndel\x7f\r\n", control_code(3),
+                      "a word with a control code is refused, and the first such line is the one named");
+        check_error(single, "fine\r\n\r\ncaf\xc3\xa9\r\nAm\x8elie\r\n", "line 4 isn't UTF-8",
+                    "a byte that isn't UTF-8 in a source that states no encoding");
+        check(single, "BEA \n lead\n \n", "[BEA ]\n[ lead]\n[ ]\n", "spaces are part of a word");
+        check(Import::moby_mns_word_mns_compound::grab(), "ice cream\njig-saw\nabouts\n",
+              "[ice cream] compound\n[jig-saw] compound\n[abouts]\n",
+              "compound takes a hyphen or a space");
+        check(Import::moby_mns_word_mns_compound::grab(), "Am\x8elie\nP\xa1P\nplay d\xd8\n",
+              "[Am\xc3\xa9lie]\n[P\xc2\xb0P]\n[play d\xc3\xbf] compound\n",
+              "COMPOUND.TXT is read as Mac Roman");
+        check(Import::moby_mns_word_mns_names::grab(), "Abbe\n", "[Abbe] name\n", "names");
+        check(Import::moby_mns_word_mns_names::grab(), "Am\x82lie\n", "[Am\xc3\xa9lie] name\n",
+              "NAMES.TXT is read as code page 437");
+        check(Import::moby_mns_word_mns_female_mns_names::grab(), "Thea\n", "[Thea] name female_name\n",
+              "female names");
+        check(Import::moby_mns_word_mns_male_mns_names::grab(), "Theo\n", "[Theo] name male_name\n",
+              "male names");
+        check(Import::moby_mns_word_mns_places::grab(), "Abu Dhabi\n", "[Abu Dhabi] place\n", "places");
+        check(Import::moby_mns_word_mns_acronyms::grab(), "&c\n", "[&c] acronym\n", "acronyms");
+        for (auto const & plain : {Import::moby_mns_word_mns_common::grab(),
+                                   Import::moby_mns_word_mns_crosswords::grab(),
+                                   Import::moby_mns_word_mns_crosswords_mns_delta::grab()})
+            check(plain, "qua\n", "[qua]\n", "a list with no flag");
+        check_refusal(single, "fine\n_spc_\nalso fine\n",
+                      "line 2: '_spc_' can't be a word, since its variant name doesn't spell it back",
+                      "a spelling that its variant name doesn't spell back is refused");
+    }
+
+
+    void check_thesaurus()
+    {
+        auto const thesaurus = Import::moby_mns_thesaurus::grab();
+        check(thesaurus, "about,around,approximately\r\nshtroizel,crumbles\r\nzebra,quagga",
+              "[about] syn=around,approximately\n[around]\n[approximately]\n[shtroizel] syn=crumbles\n"
+              "[crumbles]\n[zebra] syn=quagga\n[quagga]\n",
+              "every field is a word, and a line's first word gets the others as synonyms");
+        check(thesaurus, "cackle,a,b,a\ncackle,b,c,cackle\n", "[cackle] syn=a,b,c,cackle\n[a]\n[b]\n[c]\n",
+              "a key on two lines keeps one list with each synonym once, itself included");
+        check(thesaurus, "flabby,,soft,\nalone\n,x,y\n",
+              "[flabby] syn=soft\n[soft]\n[alone]\n[x]\n[y]\n",
+              "empty fields are passed over, and a line with no key links nothing");
+        check(thesaurus, "key,caf\xc3\xa9,ok\ncaf\xc3\xa9,a,b\n",
+              "[key] syn=caf\xc3\xa9,ok\n[caf\xc3\xa9] syn=a,b\n[ok]\n[a]\n[b]\n",
+              "a field outside ASCII is a word and a link");
+        check_refusal(thesaurus, "key,fine\nother,ta\tb,ok\n", control_code(2),
+                      "a synonym with a control code is refused");
+        check_refusal(thesaurus, "key,fine\n\nde\x7fl,a,b\n", control_code(3),
+                      "a key with a control code is refused");
+        check(thesaurus, "Hell,hell,Hades\n", "[Hell] syn=hell,Hades\n[hell]\n[Hades]\n",
+              "spellings keep their case");
+    }
+
+
+    void check_parts_of_speech()
+    {
+        auto const pos = Import::moby_mns_part_mns_of_mns_speech::grab();
+        check(pos, "about\\vP\r\nthe\\D\r\n\r\nhello\\!\r\nquux\\Nx\r\nabout\\N\r\nnone\\x\r\nlast\\A",
+              "[about] pos=NPv\n[the] pos=D\n[hello] pos=n\n[quux] pos=N\n[none]\n[last] pos=A\n",
+              "a word's codes on every line it has; ! is n; a code that is no part of speech adds none");
+        check(pos, "Ab\x8elard\\N\r\n\\N\x8e\r\n\\N\r\nok\\Vti\r\nedge\\ ~\r\n",
+              "[Ab\xc3\xa9lard] pos=N\n[ok] pos=Vit\n[edge]\n",
+              "mobypos.txt is read as Mac Roman; a line with no word is no line, whatever its codes; a "
+              "space and a tilde are printable codes, and no parts of speech");
+        for (std::string const codes : {"N\x8e", "N\x01", "\x1fN", "N\x7f"})
+            check_error(pos, "fine\\N\r\n\r\nbad\\" + codes + "\r\n",
+                        "line 3 has parts of speech outside printable ASCII",
+                        "codes with a letter outside ASCII or a control code stop the import");
+        check_refusal(pos, "fine\\N\r\nta\tb\\N\r\n", control_code(2),
+                      "a word with a control code is refused");
+        check_error(pos, "fine\\N\r\noops\r\n", "line 2", "a line without a backslash");
+    }
+
+
+    void check_fallows()
+    {
+        auto const fallows = Import::fallows::grab();
+        check(fallows,
+              "Preface text. KEY: not at the start of a line.\r\n"
+              "\r\n"
+              "KEY: About.\r\n"
+              "SYN: Around, nearly,\r\n"
+              "approximately.\r\n"
+              "ANT: Exactly.\r\n"
+              "=\r\n"
+              "KEY: Tail.\r\n"
+              "SYN: Back_end, end, Well-known, give up. Not this.\r\n"
+              "ANT: Head, the.\r\n"
+              "=\r\n"
+              "KEY: Tail_\\A.\\\r\n"
+              "SYN: End, rear.\r\n"
+              "=\r\n"
+              "KEY: Bad,key.\r\n"
+              "SYN: Lost.\r\n"
+              "=\r\n"
+              "KEY: Paris (city).\r\n"
+              "ANT: Rome, 2nd, Caf\xc3\xa9.\r\n",
+              "[about] syn=around,nearly,approximately ant=exactly\n"
+              "[around]\n[nearly]\n[approximately]\n[exactly]\n"
+              "[tail] syn=end,well-known,give,up,rear ant=head,the\n"
+              "[end]\n[well-known]\n[give]\n[up]\n[head]\n[the]\n[rear]\n"
+              "[paris] ant=rome\n"
+              "[rome]\n",
+              "keys with their lists in lower case, a word at a time up to the first period, each word "
+              "of a list a word of the dataset from where it first comes; a word with a symbol is "
+              "dropped, and so is a key with one, with its lists");
+        check(fallows, "SYN: Orphan.\nKEY: A.\nSYN: A, b - c.\nKEY:B.\nSYN: d.\nKEY: .\nANT: e.\n",
+              "[a] syn=a,b,-,c,d\n[b]\n[-]\n[c]\n[d]\n",
+              "a list goes to the key above it; KEY: needs its space, and an empty key is no key");
+        check(fallows, "KEY: A.\nSYN: b.\nKEY: Bad,key.\nSYN: c.\nKEY: Well-known.\nANT: obscure.\nKEY: Z",
+              "[a] syn=b\n[b]\n[well-known] ant=obscure\n[obscure]\n[z]\n",
+              "the lists under a dropped key go nowhere, and their words are no words of the dataset");
+        check(fallows, "KEY: A.\nSYN: b, c\nANT: d.\nKEY: E.\nSYN: f.\n",
+              "[a] syn=b,c,d\n[b]\n[c]\n[d]\n[e] syn=f\n[f]\n",
+              "a list with no period runs on through the next line to the first period");
+        check(fallows, "KEY: A.\nSYN: b.\nKEY: B.\nANT: c, a.\n", "[a] syn=b\n[b] ant=c,a\n[c]\n",
+              "a word of a list that is a key further down is one word");
+        check(fallows, "KEY: A.\nSYN: b, ta\tb, c.\nKEY: De\x7fl.\nSYN: d.\n", "[a] syn=b,c\n[b]\n[c]\n",
+              "a control code is a symbol like any other: its word is dropped, and so is a key with one");
+        check_error(fallows, "KEY: A.\nSYN: b, c\n", "period", "a list that the file ends before a period");
+    }
+
+
+    void check_crumbs_keys()
+    {
+        std::string const keys =
+            "~][~Term\nPresidency\n~][~Syn\nPresidecy\n\n~][~Term\nshtroizel\nabout\n\n~][~Term\nQ\n"
+            "~][~Def\nA\n_spc_\nspot\n\n~][~Term\nwar\n~][~Ant\npeace\n~][~Syn\nconflict\nconflict\n"
+            "~][~Def\nfighting\n~][~Term\n_spc_\r\n~][~Syn\r\nlast";
+        check(Import::crumbs_mns_keys::grab(), keys,
+              "[Presidency] syn=Presidecy\n[Presidecy]\n[shtroizel]\n[about]\n[Q]\n"
+              "[war] syn=conflict ant=peace\n[peace]\n[conflict]\n[ ] syn=last\n[last]\n",
+              "terms with their synonyms and antonyms, each of them a word; _spc_ is a space");
+        check(Import::crumbs_mns_key_mns_definitions::grab(), keys, "[A]\n[spot]\n[fighting]\n",
+              "the definition lines, but for _spc_");
+        check(Import::crumbs_mns_keys::grab(), "~][~Syn\nloose\n~][~Term\nkey\n", "[loose]\n[key]\n",
+              "a synonym with no term above it is a word with no link");
+        check(Import::crumbs_mns_keys::grab(), "~][~Term\nfirst\n~][~Term\ncaf\xc3\xa9\n~][~Syn\nbar\n",
+              "[first]\n[caf\xc3\xa9] syn=bar\n[bar]\n", "a term outside ASCII is a term");
+        check_refusal(Import::crumbs_mns_keys::grab(), "~][~Term\nfirst\n~][~Term\nta\tb\n~][~Syn\nbar\n",
+                      control_code(4), "a term with a control code is refused");
+        check_refusal(Import::crumbs_mns_keys::grab(), "~][~Term\nfirst\n~][~Ant\nfine\nde\x7fl\n",
+                      control_code(5), "an antonym with a control code is refused");
+        check_refusal(Import::crumbs_mns_key_mns_definitions::grab(),
+                      "~][~Term\nkey\n~][~Def\nfine\n\nta\tb\n", control_code(6),
+                      "a definition line with a control code is refused");
+        for (auto const & import : {Import::crumbs_mns_keys::grab(),
+                                    Import::crumbs_mns_key_mns_definitions::grab()})
+        {
+            check_error(import, "~][~Term\nkey\n~][~Nope\nx\n", "line 3", "a mode it doesn't know");
+            check_error(import, "stray\n~][~Term\nkey\n", "line 1", "a line above the first mode");
+        }
+    }
+
+
+    // reads the bytes as UTF-8 and expects them back unchanged, or an error that names this line
+    void check_utf8(std::string const & bytes, size_t bad_line, std::string const & what)
+    {
+        std::string text;
+        std::string error;
+        bool const read = encoding::to_utf8(Encoding::Type{}, bytes, text, error);
+        if (bad_line == 0)
+            expect(read && text == bytes, "UTF-8: " + what + ": refused with: " + error);
+        else
+            expect(!read && error == "line " + std::to_string(bad_line) + " isn't UTF-8",
+                   "UTF-8: " + what + ": " + (read ? "read without an error" : "got '" + error + "'"));
+    }
+
+
+    void check_encodings(std::filesystem::path const & fixtures)
+    {
+        std::string low;
+        for (int byte = 0; byte < 128; ++byte)
+            low += static_cast<char>(byte);
+        std::string high;
+        for (int byte = 128; byte < 256; ++byte)
+        {
+            high += static_cast<char>(byte);
+            if (byte % 16 == 15)
+                high += '\n';
+        }
+
+        expect(Encoding::variants_by_index().size() == 2, "the encodings are Mac Roman and code page 437");
+        for (auto const & encoding : Encoding::variants_by_index())
+        {
+            std::string text;
+            std::string error;
+            expect(encoding::to_utf8(encoding, low, text, error) && text == low,
+                   encoding.as_string() + ": the bytes below 128 stay as they are");
+            std::string const expected = slurp(fixtures / encoding.as_string());
+            text = "left over";
+            expect(encoding::to_utf8(encoding, high, text, error) && !expected.empty() && text == expected,
+                   encoding.as_string() + ": the bytes from 128: got\n" + text + "expected\n" + expected);
+        }
+
+        check_utf8(low, 0, "the bytes below 128");
+        check_utf8("", 0, "no byte");
+        check_utf8("a\xc2\x80 \xdf\xbf\n\xe0\xa0\x80 \xe1\x80\xbf \xec\xbf\x80\r\n"
+                   "\xed\x9f\xbf \xee\x80\x80 \xef\xbf\xbf\r"
+                   "\xf0\x90\x80\x80 \xf1\x80\xbf\x80 \xf3\xbf\x80\xbf \xf4\x8f\xbf\xbf",
+                   0, "the first and the last sequence of each length and range");
+        struct Bad
+        {
+            std::string bytes;
+            std::string what;
+        };
+        for (auto const & bad : {
+                 Bad{"\x80", "a continuation byte alone"},
+                 Bad{"\xbf", "the last continuation byte alone"},
+                 Bad{"\xc0\x80", "two bytes for a character of one"},
+                 Bad{"\xc1\xbf", "two bytes for the last character of one"},
+                 Bad{"\xc2", "two bytes cut short"},
+                 Bad{"\xc2\x7f", "a second byte below the continuation bytes"},
+                 Bad{"\xc2\xc0", "a second byte above the continuation bytes"},
+                 Bad{"\xe0\x9f\xbf", "three bytes for a character of two"},
+                 Bad{"\xe1\x80", "three bytes cut short"},
+                 Bad{"\xe1\x80\x7f", "a third byte below the continuation bytes"},
+                 Bad{"\xe1\x80\xc0", "a third byte above the continuation bytes"},
+                 Bad{"\xe1\x7f\x80", "a second of three below the continuation bytes"},
+                 Bad{"\xed\xa0\x80", "a surrogate"},
+                 Bad{"\xef\xc0\x80", "a second of three above the continuation bytes"},
+                 Bad{"\xf0\x8f\xbf\xbf", "four bytes for a character of three"},
+                 Bad{"\xf1\x80\x80", "four bytes cut short"},
+                 Bad{"\xf1\x80\x80\x7f", "a fourth byte below the continuation bytes"},
+                 Bad{"\xf1\x80\x80\xc0", "a fourth byte above the continuation bytes"},
+                 Bad{"\xf4\x90\x80\x80", "a character past U+10FFFF"},
+                 Bad{"\xf5\x80\x80\x80", "a first byte past the four-byte ones"},
+                 Bad{"\xff", "the byte 255"},
+             })
+        {
+            check_utf8("ok\n\n" + bad.bytes + "\nok\n", 3, bad.what);
+            check_utf8("ok\r\nfine " + bad.bytes, 2, bad.what + ", at the end");
+            check_utf8("caf\xc3\xa9" + bad.bytes + "caf\xc3\xa9\rok", 1, bad.what + ", inside a line");
+        }
+    }
+
+
+    void check_attributes()
+    {
+        using Attributes = std::vector<std::pair<std::string, std::string>>;
+        Import::Type import = Import::moby_mns_word_mns_crosswords_mns_delta::grab();
+        std::string const author = import.as_author();
+        std::string const license = import.as_license();
+        expect(dataset_attributes(import) == Attributes{
+                   {"dataset", "moby-word-crosswords-delta"},
+                   {"title", "Moby Word II: Official Crosswords Delta"},
+                   {"author", "Grady Ward"},
+                   {"source", "CRSWD-D.TXT of Project Gutenberg etext 3201"},
+                   {"license", "public domain by grant from the author, January 2001"},
+               },
+               "a dataset's attributes: its name, then its import's title, author, source and license");
+
+        import.set_author("");
+        import.set_license("");
+        expect(dataset_attributes(import) == Attributes{
+                   {"dataset", "moby-word-crosswords-delta"},
+                   {"title", "Moby Word II: Official Crosswords Delta"},
+                   {"source", "CRSWD-D.TXT of Project Gutenberg etext 3201"},
+               },
+               "an attribute its import doesn't state is left out");
+        import.set_author(author);
+        import.set_license(license);
+    }
+
+
+    void check_refusals()
+    {
+        std::string const nul(1, '\0');
+        for (std::string const & code :
+             {std::string{"\t"}, nul, std::string{"\x1f"}, std::string{"\x7f"}})
+        {
+            dataset::Contributions contributions;
+            expect(nullptr == contributions.add("a" + code + "b", 7) && contributions.words().empty() &&
+                       contributions.refusal() == control_code(7),
+                   "a spelling with a control code, 0 to 31 or 127, is no word and is refused");
+        }
+
+        dataset::Contributions contributions;
+        contributions.add("fine", 1);
+        expect(nullptr == contributions.add("_mns_", 2) && nullptr == contributions.add("ta\tb", 3) &&
+                   contributions.words().size() == 1 &&
+                   contributions.refusal() ==
+                       "line 2: '_mns_' can't be a word, since its variant name doesn't spell it back",
+               "the first refusal is the one kept, got '" + contributions.refusal() + "'");
+
+        dataset::Contributions unnumbered;
+        expect(nullptr == unnumbered.add("ta\tb") &&
+                   unnumbered.refusal() == "a spelling with a control code can't be a word",
+               "a refusal names no line for a spelling that came with none, got '" +
+               unnumbered.refusal() + "'");
+    }
+
+
+    void check_saved(std::filesystem::path const & work)
+    {
+        dataset::Contributions contributions;
+        contributions.add("plain");
+        expect(nullptr != contributions.add("Am\xc3\xa9lie"), "a spelling outside ASCII is a word");
+        expect(nullptr != contributions.add(" ~") && contributions.words().size() == 3,
+               "a space and a tilde are no control codes");
+        dataset::Word * word = contributions.add("gaff sail");
+        expect(nullptr != word, "a printable spelling is a word");
+        expect(contributions.add("gaff sail") == word && contributions.words().size() == 4,
+               "a spelling added again is the same word");
+        expect(nullptr == contributions.add("") && contributions.words().size() == 4 &&
+                   contributions.refusal().empty(),
+               "an empty spelling is no word and no refusal");
+        if (nullptr == word)
+            return;
+        word->pos.set(parts_of_speech::v::grab());
+        word->pos.set(parts_of_speech::N::grab());
+        word->flags.set(word_flag::acronym::grab());
+        word->flags.set(word_flag::name::grab());
+        dataset::add_links(word->ant, {"e"});
+        dataset::add_links(word->syn, {"a b", "c,d", "a b"});
+        dataset::add_links(word->syn, {"c,d", " f ", "Am\xc3\xa9lie"});
+
+        std::filesystem::path const path = work / "tiny";
+        expect(contributions.save(path.string(), {{"dataset", "tiny"}, {"source", "made up, for a test"}}),
+               "saving " + path.string());
+        std::string const expected =
+            "# matchable text 1\n"
+            "attribute dataset tiny\n"
+            "attribute source made up, for a test\n"
+            "matchable contributions\n"
+            "  names strings\n"
+            "  property int8_t pos\n"
+            "  property int8_t is_name\n"
+            "  property int8_t is_male_name\n"
+            "  property int8_t is_female_name\n"
+            "  property int8_t is_place\n"
+            "  property int8_t is_compound\n"
+            "  property int8_t is_acronym\n"
+            "  property int8_t is_phrase\n"
+            "  property contributions::Type syn\n"
+            "  property contributions::Type ant\n"
+            "plain\n"
+            "Am\xc3\xa9lie\n"
+            "\\s~\n"
+            "gaff sail  pos[]=0,0,0,0,1,0,0,0,0,0,0,0,0,0,1  is_name=1  is_acronym=1"
+            "  syn[]=a b,c\\,d,\\sf\\s,Am\xc3\xa9lie  ant[]=e\n";
+        std::string const got = slurp(path);
+        expect(got == expected, "a saved dataset: got\n" + got + "expected\n" + expected);
+    }
+}
+
+
+
+int main(int argc, char ** argv)
+{
+    if (argc != 3)
+    {
+        std::cout << "usage: importers_check <work dir> <encodings dir>" << std::endl;
+        return 2;
+    }
+    std::filesystem::path const work{argv[1]};
+    std::filesystem::remove_all(work);
+    std::filesystem::create_directories(work);
+
+    for (auto const & import : Import::variants_by_index())
+    {
+        expect(nullptr != import.as_run(), import.as_string() + " has no run function");
+        expect(!import.as_file().empty(), import.as_string() + " names no file");
+        expect(!import.as_title().empty(), import.as_string() + " states no title");
+        expect(!import.as_source().empty(), import.as_string() + " names no source");
+    }
+
+    check_word_lists();
+    check_thesaurus();
+    check_parts_of_speech();
+    check_fallows();
+    check_crumbs_keys();
+    check_encodings(argv[2]);
+    check_attributes();
+    check_refusals();
+    check_saved(work);
+
+    std::cout << (failures == 0 ? "ok" : "FAILED") << std::endl;
+    return failures == 0 ? 0 : 1;
+}

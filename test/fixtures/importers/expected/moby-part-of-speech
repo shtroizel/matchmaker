@@ -1,0 +1,24 @@
+# matchable text 1
+attribute dataset moby-part-of-speech
+attribute title Moby Part-of-Speech II
+attribute author Grady Ward
+attribute source mobypos.txt of Project Gutenberg etext 3203
+attribute license public domain by grant from the author, January 2001
+matchable contributions
+  names strings
+  property int8_t pos
+  property int8_t is_name
+  property int8_t is_male_name
+  property int8_t is_female_name
+  property int8_t is_place
+  property int8_t is_compound
+  property int8_t is_acronym
+  property int8_t is_phrase
+  property contributions::Type syn
+  property contributions::Type ant
+about  pos[]=0,0,0,0,0,1,0,0,0,0,0,0,0,0,1
+the  pos[]=0,0,1,0,0,0,0,0,0,0,0,0,0,0,0
+bark  pos[]=0,0,0,0,1,0,1,0,0,0,0,0,0,1,0
+hello  pos[]=0,0,0,0,0,0,0,0,0,1,0,0,0,0,0
+4-H'er  pos[]=0,0,0,0,1,0,0,0,0,0,0,0,0,0,0
+quux  pos[]=0,0,0,0,1,0,0,0,0,0,0,0,0,0,0

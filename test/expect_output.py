@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 # expect_output.py <expected file> <command>...
-# Runs the command and compares its standard output with the expected file, printing the differences.
-# With UPDATE_EXPECTED=1 it writes the output to the expected file instead (review the change before
-# committing it).
+# expect_output.py <expected file> --file <written file>
+# Runs the command and compares its standard output, or the file a test wrote, with the expected file,
+# printing the differences. With UPDATE_EXPECTED=1 it writes that text to the expected file instead (review
+# the change before committing it).
 
 import difflib
 import os
@@ -10,10 +11,14 @@ import subprocess
 import sys
 
 expected_path = sys.argv[1]
-result = subprocess.run(sys.argv[2:], stdout=subprocess.PIPE)
-if result.returncode != 0:
-    sys.exit(sys.argv[2] + ' exited with ' + str(result.returncode))
-actual = result.stdout.decode('latin-1')
+if sys.argv[2] == '--file':
+    with open(sys.argv[3], encoding='latin-1', newline='') as f:
+        actual = f.read()
+else:
+    result = subprocess.run(sys.argv[2:], stdout=subprocess.PIPE)
+    if result.returncode != 0:
+        sys.exit(sys.argv[2] + ' exited with ' + str(result.returncode))
+    actual = result.stdout.decode('latin-1')
 
 if os.environ.get('UPDATE_EXPECTED') == '1':
     with open(expected_path, 'w', encoding='latin-1', newline='') as f:

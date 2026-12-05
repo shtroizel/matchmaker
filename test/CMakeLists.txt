@@ -13,9 +13,14 @@ cmake_minimum_required(VERSION 3.16.3)
 #                check of the leaf objects one build takes from another
 #     order      order.py's sort rules on fixtures/order, and its today rule against matchable's
 #     reader0    the stage 0 data reader, on small fixture data
+#     importers  the importers, which write each foreign source as a dataset: their rules on small inputs,
+#                the datasets they write from the reader0 fixture data and from sources in Mac Roman and
+#                code page 437, and those datasets against what the stage 0 reader keeps from the same
+#                files
 #     reader1    the stage 1 data reader's rules for cutting the generated arrays into compiled files, and
 #                for splitting a term into the terms embedded in it
-#     full_data  the stage 0 data reader on all of data_reader/data (about 45 s; -LE full_data skips it)
+#     full_data  the stage 0 data reader on all of data_reader/data, and the importers on it against the
+#                reader (about 2 minutes; -LE full_data skips it)
 #     toolchain  option parsing and the source check in build_toolchain.py (nothing is built)
 #     mini_build build_and_install.py on the fixture data, then the library it installs, again with -e,
 #                then units of words loaded on top, again with -q, again with -S (the system
@@ -348,6 +353,192 @@ add_test(
             ${CMAKE_CURRENT_BINARY_DIR}/reader0_full
 )
 set_tests_properties(reader0_full PROPERTIES LABELS full_data FIXTURES_REQUIRED full_data)
+
+
+
+# the importers without their main; an object library, so each importer's object is linked and adds its
+# datasets to Import. The sources are found again at each build, so a new importer needs no line here
+set(IMPORTERS_SRC ${MATCHMAKER_ROOT}/data_reader/importers/src)
+file(GLOB importers_srcs CONFIGURE_DEPENDS ${IMPORTERS_SRC}/*.cpp)
+list(REMOVE_ITEM importers_srcs ${IMPORTERS_SRC}/import_datasets.cpp)
+add_library(importers OBJECT ${importers_srcs})
+target_include_directories(importers PUBLIC
+    ${IMPORTERS_SRC}
+    ${MATCHMAKER_ROOT}/data_reader/stage_0/include
+)
+target_compile_options(importers PUBLIC -Wall -Werror -Wextra)
+target_link_libraries(importers PUBLIC matchablemaker_for_tests)
+
+add_executable(import_datasets ${IMPORTERS_SRC}/import_datasets.cpp)
+target_link_libraries(import_datasets importers)
+
+# importers_rules: each importer's rules on small inputs, each encoding's characters, and the text a
+# dataset is saved as
+set(IMPORT_ENCODINGS ${FIXTURES}/importers/encodings)
+add_executable(importers_check importers_check.cpp)
+target_link_libraries(importers_check importers)
+add_test(
+    NAME importers_rules
+    COMMAND importers_check ${CMAKE_CURRENT_BINARY_DIR}/importers_rules ${IMPORT_ENCODINGS}
+)
+set_tests_properties(importers_rules PROPERTIES LABELS importers)
+
+# <name>_clear: removes the folder import_datasets is to write into, so the tests that follow find in it
+# what this run wrote and nothing an earlier run left
+function(add_import_clear_test name folder label)
+    add_test(NAME ${name}_clear COMMAND ${CMAKE_COMMAND} -E rm -rf ${folder})
+    set_tests_properties(${name}_clear PROPERTIES LABELS ${label} FIXTURES_SETUP ${name}_clear)
+endfunction()
+
+# import_fixture: import_datasets on the reader0 fixture data; import_<dataset>: each dataset it writes,
+# a test for each file of test/fixtures/importers/expected (UPDATE_EXPECTED=1 ctest -R import_ rewrites
+# those files)
+set(IMPORT_FIXTURE ${CMAKE_CURRENT_BINARY_DIR}/import_fixture)
+add_import_clear_test(import_fixture ${IMPORT_FIXTURE} importers)
+add_test(NAME import_fixture COMMAND import_datasets ${READER0_DATA} ${IMPORT_FIXTURE})
+set_tests_properties(import_fixture PROPERTIES
+    LABELS importers FIXTURES_REQUIRED import_fixture_clear FIXTURES_SETUP import_fixture
+)
+file(GLOB expected_datasets CONFIGURE_DEPENDS ${FIXTURES}/importers/expected/*)
+foreach(expected ${expected_datasets})
+    get_filename_component(dataset ${expected} NAME)
+    add_test(
+        NAME import_${dataset}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+                ${expected} --file ${IMPORT_FIXTURE}/${dataset}
+    )
+    set_tests_properties(import_${dataset} PROPERTIES LABELS importers FIXTURES_REQUIRED import_fixture)
+endforeach()
+
+# import_encoded_sources: the sources of test/fixtures/importers/encodings/sources/<encoding>, kept there as
+# UTF-8, written in their encoding; import_encoded: import_datasets on them; import_encoded_<dataset>: each
+# dataset it writes, in UTF-8 (test/fixtures/importers/encodings/expected)
+set(IMPORT_ENCODED_SOURCES ${CMAKE_CURRENT_BINARY_DIR}/import_encoded_sources)
+add_test(
+    NAME import_encoded_sources
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/encode_fixtures.py
+            ${IMPORT_ENCODINGS}/sources ${IMPORT_ENCODED_SOURCES}
+)
+set_tests_properties(import_encoded_sources PROPERTIES
+    LABELS importers FIXTURES_SETUP import_encoded_sources
+)
+set(IMPORT_ENCODED ${CMAKE_CURRENT_BINARY_DIR}/import_encoded)
+add_import_clear_test(import_encoded ${IMPORT_ENCODED} importers)
+file(GLOB encoded_datasets CONFIGURE_DEPENDS ${IMPORT_ENCODINGS}/expected/*)
+set(encoded_names)
+foreach(expected ${encoded_datasets})
+    get_filename_component(dataset ${expected} NAME)
+    list(APPEND encoded_names ${dataset})
+    add_test(
+        NAME import_encoded_${dataset}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+                ${expected} --file ${IMPORT_ENCODED}/${dataset}
+    )
+    set_tests_properties(import_encoded_${dataset} PROPERTIES
+        LABELS importers FIXTURES_REQUIRED import_encoded
+    )
+endforeach()
+add_test(
+    NAME import_encoded
+    COMMAND import_datasets ${IMPORT_ENCODED_SOURCES} ${IMPORT_ENCODED} ${encoded_names}
+)
+set_tests_properties(import_encoded PROPERTIES
+    LABELS importers
+    FIXTURES_REQUIRED "import_encoded_sources;import_encoded_clear"
+    FIXTURES_SETUP import_encoded
+)
+
+# import_refuses_<name>: import_datasets stops at a source it can't take, and says why
+function(add_import_refusal_test name expected data dataset)
+    add_test(
+        NAME import_refuses_${name}
+        COMMAND import_datasets ${data} ${CMAKE_CURRENT_BINARY_DIR}/import_refuses_${name} ${dataset}
+    )
+    set_tests_properties(import_refuses_${name} PROPERTIES
+        LABELS importers
+        PASS_REGULAR_EXPRESSION "${expected}"
+    )
+endfunction()
+
+set(IMPORT_REFUSED ${FIXTURES}/importers/refused)
+add_import_refusal_test(
+    word "SINGLE.TXT: line 2: '_spc_' can't be a word" ${IMPORT_REFUSED}/word moby-word-single
+)
+# a spelling with a control code; its source is written here, so that no file of the repository holds one
+set(IMPORT_CONTROL_CODE ${CMAKE_CURRENT_BINARY_DIR}/import_control_code_source)
+file(WRITE ${IMPORT_CONTROL_CODE}/3201/files/SINGLE.TXT "fine\nta\tb\n")
+add_import_refusal_test(
+    control_code "SINGLE.TXT: line 2: a spelling with a control code can't be a word"
+    ${IMPORT_CONTROL_CODE} moby-word-single
+)
+add_import_refusal_test(line "line 2 has no backslash" ${IMPORT_REFUSED}/line moby-part-of-speech)
+# the encoded sources hold a SINGLE.TXT in Mac Roman, and its importer states no encoding
+add_import_refusal_test(
+    encoding "SINGLE.TXT: line 2 isn't UTF-8" ${IMPORT_ENCODED_SOURCES} moby-word-single
+)
+set_tests_properties(import_refuses_encoding PROPERTIES FIXTURES_REQUIRED import_encoded_sources)
+add_import_refusal_test(missing_file "cannot read .*NAMES.TXT" ${IMPORT_REFUSED}/word moby-word-names)
+add_import_refusal_test(dataset "unknown dataset: nope" ${READER0_DATA} nope)
+
+# import_refuses_no_importers: import_datasets with no importer linked says so. A static library would
+# leave every importer out, since nothing refers to an importer's object
+add_executable(import_datasets_bare
+    ${IMPORTERS_SRC}/import_datasets.cpp ${IMPORTERS_SRC}/dataset.cpp ${IMPORTERS_SRC}/encoding.cpp
+    ${IMPORTERS_SRC}/Lines.cpp
+)
+target_include_directories(import_datasets_bare PRIVATE
+    ${IMPORTERS_SRC}
+    ${MATCHMAKER_ROOT}/data_reader/stage_0/include
+)
+target_compile_options(import_datasets_bare PRIVATE -Wall -Werror -Wextra)
+target_link_libraries(import_datasets_bare matchablemaker_for_tests)
+add_test(
+    NAME import_refuses_no_importers
+    COMMAND import_datasets_bare ${READER0_DATA} ${CMAKE_CURRENT_BINARY_DIR}/import_refuses_no_importers
+)
+set_tests_properties(import_refuses_no_importers PROPERTIES
+    LABELS importers
+    PASS_REGULAR_EXPRESSION "no importer is linked"
+)
+
+# import_order, import_usage: import_datasets writes and lists the datasets in the order of their names
+add_test(NAME import_order COMMAND import_datasets ${READER0_DATA} ${CMAKE_CURRENT_BINARY_DIR}/import_order)
+set_tests_properties(import_order PROPERTIES
+    LABELS importers
+    PASS_REGULAR_EXPRESSION "crumbs-key-definitions: [^\n]*\ncrumbs-keys: "
+)
+add_test(NAME import_usage COMMAND import_datasets)
+set_tests_properties(import_usage PROPERTIES
+    LABELS importers
+    PASS_REGULAR_EXPRESSION "any of: crumbs-key-definitions crumbs-keys "
+)
+
+# import_reader0: the datasets hold the words, parts of speech and flags the stage 0 reader keeps from the
+# same files, and each dataset loads and saves back byte for byte
+add_executable(import_check import_check.cpp)
+target_link_libraries(import_check reader0 importers)
+add_test(
+    NAME import_reader0
+    COMMAND import_check ${READER0_DATA} ${FIXTURES}/parents_small.txt ${IMPORT_FIXTURE}
+            ${CMAKE_CURRENT_BINARY_DIR}/import_reader0
+)
+set_tests_properties(import_reader0 PROPERTIES LABELS importers FIXTURES_REQUIRED import_fixture)
+
+# import_full, import_full_reader0: the same over all of data_reader/data
+set(IMPORT_FULL ${CMAKE_CURRENT_BINARY_DIR}/import_full)
+add_import_clear_test(import_full ${IMPORT_FULL} full_data)
+add_test(NAME import_full COMMAND import_datasets ${FULL_DATA} ${IMPORT_FULL})
+set_tests_properties(import_full PROPERTIES
+    LABELS full_data FIXTURES_REQUIRED "full_data;import_full_clear" FIXTURES_SETUP import_full
+)
+add_test(
+    NAME import_full_reader0
+    COMMAND import_check ${FULL_DATA} ${MATCHMAKER_ROOT}/scripts/parent_prefixes.txt ${IMPORT_FULL}
+            ${CMAKE_CURRENT_BINARY_DIR}/import_full_reader0
+)
+set_tests_properties(import_full_reader0 PROPERTIES
+    LABELS full_data FIXTURES_REQUIRED "full_data;import_full"
+)
 
 
 
