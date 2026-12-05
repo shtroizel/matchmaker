@@ -200,6 +200,9 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   suffix entry -s, ends at a separator or before one. jig-saw was [jig, -s, aw] and is [jig, -, saw], and
   terms whose split failed on such a piece, such as half-starved, have their lists. Book text expands
   phrases by these lists
+- The tests build with GCC 12 and newer. mini_library_check counts allocations through an operator
+  new and delete of its own, and GCC stopped at them (mismatched-new-delete) where it inlined one.
+  They are kept out of line now
 
 ## [4.1.0] - 2026-11-19
 

@@ -71,7 +71,11 @@ void (*mm_lookup_any_case)(char const *, int *, int *) = nullptr;
 static long allocations = 0;
 
 
-void * operator new(std::size_t size)
+// kept out of line: GCC 12 and newer warn (mismatched-new-delete) where they inline one of these
+// and see malloc or free meet operator new or delete
+#define NOT_INLINED __attribute__((noinline))
+
+NOT_INLINED void * operator new(std::size_t size)
 {
     ++allocations;
     void * const p = std::malloc(size);
@@ -81,8 +85,8 @@ void * operator new(std::size_t size)
 }
 
 
-void operator delete(void * p) noexcept { std::free(p); }
-void operator delete(void * p, std::size_t) noexcept { std::free(p); }
+NOT_INLINED void operator delete(void * p) noexcept { std::free(p); }
+NOT_INLINED void operator delete(void * p, std::size_t) noexcept { std::free(p); }
 
 
 namespace
