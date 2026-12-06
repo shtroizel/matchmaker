@@ -91,7 +91,7 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   Crosswords Delta`). A dataset declares every word it names: each synonym and antonym is a word of
   the same dataset, held by MatchableMaker as the name of that word's variant, so a dataset saved as a
   header links its words with grab(). There are fifteen: one per 3201 word list, the Moby thesaurus
-  (3202), the Moby parts of speech (3203), Fallows (51155, in lower case), the Crumbs key terms, and the
+  (3202), the Moby parts of speech (3203), Fallows (51155, in lower case), the Crumbs hints, and the
   words of their definitions. Each importer's header adds the datasets it writes, so a new importer is
   its own header and source, and import_datasets writes and lists the datasets in the order of their
   names. The test suite builds it, and the data readers still read the sources
@@ -186,13 +186,18 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   no separator is never looked up
 - A file matchmaker names has no .txt: scripts/parent_prefixes.txt is scripts/parent_prefixes, and the
   test fixtures and the working files of the tests follow. A file a third party named keeps its name
+- The Crumbs keys are the Crumbs hints. The file is someone's notes on the book's terms, helpful and no
+  authority, and "key" stays the name of a word's sort key. It is `hints/hints` in
+  data_reader/data/Crumbs/Crumbs.tar.gz, where it was `keys/keys`, and a `--data_dir` holds it under
+  the same name. Its datasets are `crumbs-hints` (`Crumbs Hints`) and `crumbs-hint-definitions`
+  (`Crumbs Hint Definitions`), written by import_crumbs_hints. No library changes
 
 ### Removed
 - The README's supported systems list, until builds with the pinned toolchain are tested on them
 - `-c` (`--clang`) in build_and_install.py: the pinned toolchain builds every library by default, and
   `-S` with `CC` and `CXX` in the environment picks a system compiler
-- mm_definition(). The only definitions were those of 26 Crumbs keys, each a list of terms, and the
-  library no longer holds them. The stage 1 reader passes over the definition lines of the keys file;
+- mm_definition(). The only definitions were those of 26 Crumbs hints, each a list of terms, and the
+  library no longer holds them. The stage 1 reader passes over the definition lines of the hints file;
   the stage 0 reader still adds their words to the dictionary, so no term's index changes
 
 ### Fixed

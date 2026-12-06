@@ -24,7 +24,7 @@
 
 #include <dataset.h>
 #include <Import.h>
-#include <import_crumbs_keys.h>
+#include <import_crumbs_hints.h>
 #include <import_fallows.h>
 #include <import_moby_part_of_speech.h>
 #include <import_moby_thesaurus.h>
@@ -274,7 +274,7 @@ int main(int argc, char ** argv)
         {{SerialTask::reading_spc_3202::grab()}, {Import::moby_mns_thesaurus::grab()}},
         {{SerialTask::reading_spc_3203::grab()}, {Import::moby_mns_part_mns_of_mns_speech::grab()}},
         {{SerialTask::reading_spc_Keys::grab()},
-         {Import::crumbs_mns_keys::grab(), Import::crumbs_mns_key_mns_definitions::grab()}},
+         {Import::crumbs_mns_hints::grab(), Import::crumbs_mns_hint_mns_definitions::grab()}},
     };
 
     int failures{0};

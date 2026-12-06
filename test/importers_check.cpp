@@ -17,7 +17,7 @@
 #include <dataset.h>
 #include <encoding.h>
 #include <Import.h>
-#include <import_crumbs_keys.h>
+#include <import_crumbs_hints.h>
 #include <import_fallows.h>
 #include <import_moby_part_of_speech.h>
 #include <import_moby_thesaurus.h>
@@ -284,31 +284,31 @@ namespace
     }
 
 
-    void check_crumbs_keys()
+    void check_crumbs_hints()
     {
-        std::string const keys =
+        std::string const hints =
             "~][~Term\nPresidency\n~][~Syn\nPresidecy\n\n~][~Term\nshtroizel\nabout\n\n~][~Term\nQ\n"
             "~][~Def\nA\n_spc_\nspot\n\n~][~Term\nwar\n~][~Ant\npeace\n~][~Syn\nconflict\nconflict\n"
             "~][~Def\nfighting\n~][~Term\n_spc_\r\n~][~Syn\r\nlast";
-        check(Import::crumbs_mns_keys::grab(), keys,
+        check(Import::crumbs_mns_hints::grab(), hints,
               "[Presidency] syn=Presidecy\n[Presidecy]\n[shtroizel]\n[about]\n[Q]\n"
               "[war] syn=conflict ant=peace\n[peace]\n[conflict]\n[ ] syn=last\n[last]\n",
               "terms with their synonyms and antonyms, each of them a word; _spc_ is a space");
-        check(Import::crumbs_mns_key_mns_definitions::grab(), keys, "[A]\n[spot]\n[fighting]\n",
+        check(Import::crumbs_mns_hint_mns_definitions::grab(), hints, "[A]\n[spot]\n[fighting]\n",
               "the definition lines, but for _spc_");
-        check(Import::crumbs_mns_keys::grab(), "~][~Syn\nloose\n~][~Term\nkey\n", "[loose]\n[key]\n",
+        check(Import::crumbs_mns_hints::grab(), "~][~Syn\nloose\n~][~Term\nkey\n", "[loose]\n[key]\n",
               "a synonym with no term above it is a word with no link");
-        check(Import::crumbs_mns_keys::grab(), "~][~Term\nfirst\n~][~Term\ncaf\xc3\xa9\n~][~Syn\nbar\n",
+        check(Import::crumbs_mns_hints::grab(), "~][~Term\nfirst\n~][~Term\ncaf\xc3\xa9\n~][~Syn\nbar\n",
               "[first]\n[caf\xc3\xa9] syn=bar\n[bar]\n", "a term outside ASCII is a term");
-        check_refusal(Import::crumbs_mns_keys::grab(), "~][~Term\nfirst\n~][~Term\nta\tb\n~][~Syn\nbar\n",
+        check_refusal(Import::crumbs_mns_hints::grab(), "~][~Term\nfirst\n~][~Term\nta\tb\n~][~Syn\nbar\n",
                       control_code(4), "a term with a control code is refused");
-        check_refusal(Import::crumbs_mns_keys::grab(), "~][~Term\nfirst\n~][~Ant\nfine\nde\x7fl\n",
+        check_refusal(Import::crumbs_mns_hints::grab(), "~][~Term\nfirst\n~][~Ant\nfine\nde\x7fl\n",
                       control_code(5), "an antonym with a control code is refused");
-        check_refusal(Import::crumbs_mns_key_mns_definitions::grab(),
+        check_refusal(Import::crumbs_mns_hint_mns_definitions::grab(),
                       "~][~Term\nkey\n~][~Def\nfine\n\nta\tb\n", control_code(6),
                       "a definition line with a control code is refused");
-        for (auto const & import : {Import::crumbs_mns_keys::grab(),
-                                    Import::crumbs_mns_key_mns_definitions::grab()})
+        for (auto const & import : {Import::crumbs_mns_hints::grab(),
+                                    Import::crumbs_mns_hint_mns_definitions::grab()})
         {
             check_error(import, "~][~Term\nkey\n~][~Nope\nx\n", "line 3", "a mode it doesn't know");
             check_error(import, "stray\n~][~Term\nkey\n", "line 1", "a line above the first mode");
@@ -557,7 +557,7 @@ int main(int argc, char ** argv)
     check_thesaurus();
     check_parts_of_speech();
     check_fallows();
-    check_crumbs_keys();
+    check_crumbs_hints();
     check_encodings(argv[2]);
     check_attributes();
     check_refusals();

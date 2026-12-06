@@ -505,12 +505,12 @@ set_tests_properties(import_refuses_no_importers PROPERTIES
 add_test(NAME import_order COMMAND import_datasets ${READER0_DATA} ${CMAKE_CURRENT_BINARY_DIR}/import_order)
 set_tests_properties(import_order PROPERTIES
     LABELS importers
-    PASS_REGULAR_EXPRESSION "crumbs-key-definitions: [^\n]*\ncrumbs-keys: "
+    PASS_REGULAR_EXPRESSION "crumbs-hint-definitions: [^\n]*\ncrumbs-hints: "
 )
 add_test(NAME import_usage COMMAND import_datasets)
 set_tests_properties(import_usage PROPERTIES
     LABELS importers
-    PASS_REGULAR_EXPRESSION "any of: crumbs-key-definitions crumbs-keys "
+    PASS_REGULAR_EXPRESSION "any of: crumbs-hint-definitions crumbs-hints "
 )
 
 # import_reader0: the datasets hold the words, parts of speech and flags the stage 0 reader keeps from the

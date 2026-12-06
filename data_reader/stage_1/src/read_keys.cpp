@@ -56,7 +56,7 @@ bool read_line(SerialTask::Type task, FILE * f, std::string & line);
 
 bool read_keys(SerialTask::Type task)
 {
-    std::string const keys_path{Stage1Data::nil.as_data_dir() + "/Crumbs/keys/keys"};
+    std::string const keys_path{Stage1Data::nil.as_data_dir() + "/Crumbs/hints/hints"};
     FILE * f = fopen(keys_path.c_str(), "r");
     if (nullptr == f)
     {

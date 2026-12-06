@@ -9,7 +9,7 @@
 
 void read_keys(SerialTask::Type task)
 {
-    std::filesystem::path path_keys{Stage0Data::data_dir() + "/Crumbs/keys/keys"};
+    std::filesystem::path path_keys{Stage0Data::data_dir() + "/Crumbs/hints/hints"};
 
     task.set_goal(std::filesystem::file_size(path_keys));
     task.set_progress(0);
