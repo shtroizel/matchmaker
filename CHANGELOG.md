@@ -215,6 +215,9 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
 - The tests build with GCC 12 and newer. mini_library_check counts allocations through an operator
   new and delete of its own, and GCC stopped at them (mismatched-new-delete) where it inlined one.
   They are kept out of line now
+- The full_data tests unpack a changed archive into an emptied folder (test/extract_data.cmake), so
+  the folder holds what its archives hold now. A member an archive no longer had stayed before, and the
+  tests passed on it. full_data_unpack_rules runs the script on made-up archives
 
 ## [4.1.0] - 2026-11-19
 

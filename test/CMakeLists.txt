@@ -345,6 +345,15 @@ add_test(
 )
 set_tests_properties(full_data_unpack PROPERTIES LABELS full_data FIXTURES_SETUP full_data)
 
+# full_data_unpack_rules: extract_data.cmake on made-up archives
+add_test(
+    NAME full_data_unpack_rules
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/extract_data_check.py ${CMAKE_COMMAND}
+            ${CMAKE_CURRENT_SOURCE_DIR}/extract_data.cmake
+            ${CMAKE_CURRENT_BINARY_DIR}/full_data_unpack_rules
+)
+set_tests_properties(full_data_unpack_rules PROPERTIES LABELS full_data)
+
 add_test(
     NAME reader0_full
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py ${READER0_EXPECTED}/full
