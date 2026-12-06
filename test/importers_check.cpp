@@ -6,7 +6,6 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
-#include <set>
 #include <sstream>
 #include <string>
 #include <utility>
@@ -45,6 +44,23 @@ namespace
     }
 
 
+    // the spellings of the words at these positions, #<position> for a position that no word has
+    std::vector<std::string> spelled(
+        dataset::Contributions const & contributions,
+        std::vector<int> const & links
+    )
+    {
+        std::vector<std::string> spellings;
+        for (int const link : links)
+            spellings.push_back(
+                link >= 0 && link < static_cast<int>(contributions.words().size())
+                    ? contributions.words()[link].spelling
+                    : "#" + std::to_string(link)
+            );
+        return spellings;
+    }
+
+
     // a line per word: its spelling, then its parts of speech, flags, synonyms and antonyms
     std::string described(dataset::Contributions const & contributions)
     {
@@ -62,33 +78,17 @@ namespace
                 if (word.flags.is_set(flag))
                     text += " " + flag.as_string();
             if (!word.syn.empty())
-                text += " syn=" + joined(word.syn);
+                text += " syn=" + joined(spelled(contributions, word.syn));
             if (!word.ant.empty())
-                text += " ant=" + joined(word.ant);
+                text += " ant=" + joined(spelled(contributions, word.ant));
             text += "\n";
         }
         return text;
     }
 
 
-    // the links that name a word the contributions don't hold
-    std::string undeclared_links(dataset::Contributions const & contributions)
-    {
-        std::set<std::string> declared;
-        for (auto const & word : contributions.words())
-            declared.insert(word.spelling);
-        std::vector<std::string> undeclared;
-        for (auto const & word : contributions.words())
-            for (auto const * list : {&word.syn, &word.ant})
-                for (auto const & target : *list)
-                    if (declared.count(target) == 0)
-                        undeclared.push_back(target);
-        return joined(undeclared);
-    }
-
-
-    // reads the input as the import's encoding, runs the import on it and expects these words, no spelling
-    // refused and every link to name one of the words
+    // reads the input as the import's encoding, runs the import on it and expects these words, each link
+    // the position of one of them, and no spelling refused
     void check(Import::Type import, std::string const & input, std::string const & expected,
                std::string const & what)
     {
@@ -102,8 +102,6 @@ namespace
         std::string const got = described(contributions);
         expect(got == expected, where + "got\n" + got + "expected\n" + expected);
         expect(contributions.refusal().empty(), where + "refused with: " + contributions.refusal());
-        expect(undeclared_links(contributions).empty(),
-               where + "links words it doesn't hold: " + undeclared_links(contributions));
     }
 
 
@@ -298,6 +296,8 @@ namespace
               "the definition lines, but for _spc_");
         check(Import::crumbs_mns_hints::grab(), "~][~Syn\nloose\n~][~Term\nkey\n", "[loose]\n[key]\n",
               "a synonym with no term above it is a word with no link");
+        check(Import::crumbs_mns_hints::grab(), "~][~Term\nfirst\n~][~Term\nsecond\n~][~Ant\nfirst\n",
+              "[first]\n[second] ant=first\n", "a link to the first word of the dataset is a link");
         check(Import::crumbs_mns_hints::grab(), "~][~Term\nfirst\n~][~Term\ncaf\xc3\xa9\n~][~Syn\nbar\n",
               "[first]\n[caf\xc3\xa9] syn=bar\n[bar]\n", "a term outside ASCII is a term");
         check_refusal(Import::crumbs_mns_hints::grab(), "~][~Term\nfirst\n~][~Term\nta\tb\n~][~Syn\nbar\n",
@@ -433,21 +433,21 @@ namespace
              {std::string{"\t"}, nul, std::string{"\x1f"}, std::string{"\x7f"}})
         {
             dataset::Contributions contributions;
-            expect(nullptr == contributions.add("a" + code + "b", 7) && contributions.words().empty() &&
+            expect(contributions.add("a" + code + "b", 7) < 0 && contributions.words().empty() &&
                        contributions.refusal() == control_code(7),
                    "a spelling with a control code, 0 to 31 or 127, is no word and is refused");
         }
 
         dataset::Contributions contributions;
         contributions.add("fine", 1);
-        expect(nullptr == contributions.add("_mns_", 2) && nullptr == contributions.add("ta\tb", 3) &&
+        expect(contributions.add("_mns_", 2) < 0 && contributions.add("ta\tb", 3) < 0 &&
                    contributions.words().size() == 1 &&
                    contributions.refusal() ==
                        "line 2: '_mns_' can't be a word, since its variant name doesn't spell it back",
                "the first refusal is the one kept, got '" + contributions.refusal() + "'");
 
         dataset::Contributions unnumbered;
-        expect(nullptr == unnumbered.add("ta\tb") &&
+        expect(unnumbered.add("ta\tb") < 0 &&
                    unnumbered.refusal() == "a spelling with a control code can't be a word",
                "a refusal names no line for a spelling that came with none, got '" +
                unnumbered.refusal() + "'");
@@ -457,35 +457,44 @@ namespace
     void check_saved(std::filesystem::path const & work)
     {
         dataset::Contributions contributions;
-        contributions.add("plain");
-        expect(nullptr != contributions.add("Am\xc3\xa9lie"), "a spelling outside ASCII is a word");
-        expect(nullptr != contributions.add(" ~") && contributions.words().size() == 3,
+        expect(contributions.add("plain") == 0, "the first word is at position 0");
+        int const amelie = contributions.add("Am\xc3\xa9lie");
+        expect(amelie == 1, "a spelling outside ASCII is a word, at the next position");
+        expect(contributions.add(" ~") == 2 && contributions.words().size() == 3,
                "a space and a tilde are no control codes");
-        dataset::Word * word = contributions.add("gaff sail");
-        expect(nullptr != word, "a printable spelling is a word");
+        int const word = contributions.add("gaff sail");
+        expect(word == 3, "a printable spelling is a word");
         expect(contributions.add("gaff sail") == word && contributions.words().size() == 4,
                "a spelling added again is the same word");
-        expect(nullptr == contributions.add("") && contributions.words().size() == 4 &&
+        expect(contributions.add("") < 0 && contributions.words().size() == 4 &&
                    contributions.refusal().empty(),
                "an empty spelling is no word and no refusal");
-        if (nullptr == word)
+        if (word != 3)
             return;
-        word->pos.set(parts_of_speech::v::grab());
-        word->pos.set(parts_of_speech::N::grab());
-        word->flags.set(word_flag::acronym::grab());
-        word->flags.set(word_flag::name::grab());
-        dataset::add_links(word->ant, {"e"});
-        dataset::add_links(word->syn, {"a b", "c,d", "a b"});
-        dataset::add_links(word->syn, {"c,d", " f ", "Am\xc3\xa9lie"});
+        contributions[word].pos.set(parts_of_speech::v::grab());
+        contributions[word].pos.set(parts_of_speech::N::grab());
+        contributions[word].flags.set(word_flag::acronym::grab());
+        contributions[word].flags.set(word_flag::name::grab());
+        int const e = contributions.add("e");
+        int const a_b = contributions.add("a b");
+        int const c_d = contributions.add("c,d");
+        int const f = c_d + 1;
+        dataset::add_links(contributions[word].ant, {e});
+        dataset::add_links(contributions[word].syn, {a_b, c_d, a_b});
+        dataset::add_links(contributions[word].syn, {c_d, f, amelie});
+        expect(contributions.words()[word].syn == std::vector<int>{a_b, c_d, f, amelie},
+               "a word's links are positions, each once, in the order they came");
 
         std::filesystem::path const path = work / "tiny";
         std::vector<std::pair<std::string, std::string>> const attributes{
             {"dataset", "tiny"}, {"source", "made up, for a test"}};
-        for (std::string const linked : {"e", "a b", "c,d"})
-            contributions.add(linked);
         expect(!contributions.save(path.string(), attributes) && !std::filesystem::exists(path),
-               "a dataset that links a word it doesn't hold isn't saved");
-        contributions.add(" f ");
+               "a dataset with a link to a position it has no word at isn't saved");
+        contributions[word].ant.push_back(-1);
+        expect(contributions.add(" f ") == f && !contributions.save(path.string(), attributes) &&
+                   !std::filesystem::exists(path),
+               "nor is one with a link to a position before the first");
+        contributions[word].ant.pop_back();
         expect(contributions.save(path.string(), attributes), "saving " + path.string());
         std::string const expected =
             "# matchable text 1\n"

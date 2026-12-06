@@ -64,7 +64,7 @@ bool import_crumbs_hints(
     std::string & error
 )
 {
-    dataset::Word * term{nullptr};
+    int term{-1};
     return read(
         input,
         [&](HintsMode::Type mode, std::string const & line, size_t number)
@@ -72,12 +72,13 @@ bool import_crumbs_hints(
             if (mode == HintsMode::Def::grab())
                 return;
 
-            dataset::Word * const word = contributions.add(line == space_line ? " " : line, number);
+            int const word = contributions.add(line == space_line ? " " : line, number);
             if (mode == HintsMode::Term::grab())
                 term = word;
-            else if (nullptr != term && nullptr != word)
+            else if (term >= 0 && word >= 0)
                 dataset::add_links(
-                    mode == HintsMode::Syn::grab() ? term->syn : term->ant, {word->spelling}
+                    mode == HintsMode::Syn::grab() ? contributions[term].syn : contributions[term].ant,
+                    {word}
                 );
         },
         error

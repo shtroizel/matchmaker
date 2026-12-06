@@ -35,15 +35,15 @@ bool import_moby_part_of_speech(
             error = "line " + std::to_string(number) + " has parts of speech outside printable ASCII";
             return false;
         }
-        dataset::Word * const word = contributions.add(line.substr(0, backslash), number);
-        if (nullptr == word)
+        int const word = contributions.add(line.substr(0, backslash), number);
+        if (word < 0)
             continue;
 
         for (char const code : codes)
         {
             auto const part = parts_of_speech::from_string(std::string(1, code == '!' ? 'n' : code));
             if (!part.is_nil())
-                word->pos.set(part);
+                contributions[word].pos.set(part);
         }
     }
     return true;

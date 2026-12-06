@@ -23,17 +23,6 @@ namespace
     {
         return "esc_" + matchable::escapable::escape_all(spelling);
     }
-
-
-
-    std::vector<std::string> names_of(std::vector<std::string> const & spellings)
-    {
-        std::vector<std::string> names;
-        names.reserve(spellings.size());
-        for (auto const & spelling : spellings)
-            names.push_back(name_of(spelling));
-        return names;
-    }
 }
 
 
@@ -50,23 +39,23 @@ namespace dataset
 
 
 
-    void add_links(std::vector<std::string> & list, std::vector<std::string> const & targets)
+    void add_links(std::vector<int> & list, std::vector<int> const & targets)
     {
-        std::unordered_set<std::string> listed{list.begin(), list.end()};
-        for (auto const & target : targets)
+        std::unordered_set<int> listed{list.begin(), list.end()};
+        for (int const target : targets)
             if (listed.insert(target).second)
                 list.push_back(target);
     }
 
 
 
-    Word * Contributions::add(std::string const & spelling, size_t line)
+    int Contributions::add(std::string const & spelling, size_t line)
     {
         auto const found = positions.find(spelling);
         if (found != positions.end())
-            return &word_list[found->second];
+            return found->second;
         if (spelling.empty())
-            return nullptr;
+            return -1;
 
         std::string const name = name_of(spelling);
         std::string reason;
@@ -78,13 +67,21 @@ namespace dataset
         {
             if (first_refusal.empty())
                 first_refusal = (line == 0 ? "" : "line " + std::to_string(line) + ": ") + reason;
-            return nullptr;
+            return -1;
         }
 
-        positions.emplace(spelling, word_list.size());
+        int const position = static_cast<int>(word_list.size());
+        positions.emplace(spelling, position);
         word_list.emplace_back();
         word_list.back().spelling = spelling;
-        return &word_list.back();
+        return position;
+    }
+
+
+
+    Word & Contributions::operator[](int position)
+    {
+        return word_list[position];
     }
 
 
@@ -108,6 +105,27 @@ namespace dataset
         std::vector<std::pair<std::string, std::string>> const & attributes
     ) const
     {
+        int const count = static_cast<int>(word_list.size());
+        std::vector<std::string> names;
+        names.reserve(word_list.size());
+        for (auto const & word : word_list)
+        {
+            for (auto const * links : {&word.syn, &word.ant})
+                for (int const link : *links)
+                    if (link < 0 || link >= count)
+                        return false;
+            names.push_back(name_of(word.spelling));
+        }
+        auto const names_of =
+            [&names](std::vector<int> const & links)
+            {
+                std::vector<std::string> linked;
+                linked.reserve(links.size());
+                for (int const link : links)
+                    linked.push_back(names[link]);
+                return linked;
+            };
+
         matchable::MatchableMaker maker;
         maker.attributes = attributes;
         matchable::Matchable * contributions = maker.grab("contributions");
@@ -119,10 +137,11 @@ namespace dataset
         contributions->add_property("contributions::Type", "ant");
 
         std::vector<std::string> const no_values;
-        for (auto const & word : word_list)
+        for (int i = 0; i < count; ++i)
         {
+            Word const & word = word_list[i];
             matchable::MatchableVariant variant;
-            variant.variant_name = name_of(word.spelling);
+            variant.variant_name = names[i];
 
             std::vector<std::string> pos;
             for (auto const & part : parts_of_speech::variants_by_string())

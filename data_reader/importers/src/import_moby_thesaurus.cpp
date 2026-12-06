@@ -20,21 +20,20 @@ bool import_moby_thesaurus(
     size_t number{0};
     while (lines.next(line, number))
     {
-        dataset::Word * key{nullptr};
-        std::vector<std::string> synonyms;
+        int key{-1};
+        std::vector<int> synonyms;
         for (size_t start = 0; start <= line.size();)
         {
             size_t const comma = std::min(line.find(',', start), line.size());
-            std::string const field = line.substr(start, comma - start);
-            dataset::Word * const word = contributions.add(field, number);
+            int const word = contributions.add(line.substr(start, comma - start), number);
             if (start == 0)
                 key = word;
-            else if (nullptr != word)
-                synonyms.push_back(field);
+            else if (word >= 0)
+                synonyms.push_back(word);
             start = comma + 1;
         }
-        if (nullptr != key)
-            dataset::add_links(key->syn, synonyms);
+        if (key >= 0)
+            dataset::add_links(contributions[key].syn, synonyms);
     }
     return true;
 }
