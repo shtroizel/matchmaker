@@ -1246,8 +1246,8 @@ set_tests_properties(mini_text mini_text_form mini_text_units mini_text_library 
     RESOURCE_LOCK mini_install
 )
 
-# mini_q: the same build with -q, which installs under the _q names (matchmaker_q), and mini_q_library runs
-# mini_library_check's checks on what it installs
+# mini_q: the same build with -q, which installs under the _q names (matchmaker_q); mini_q_library checks
+# the library it installs and compares a dump of it with expected/mini_library_q
 set(MINI_Q ${CMAKE_CURRENT_BINARY_DIR}/mini_q)
 add_test(
     NAME mini_q
@@ -1261,7 +1261,9 @@ set_tests_properties(mini_q PROPERTIES
 )
 add_test(
     NAME mini_q_library
-    COMMAND mini_library_check ${MINI_Q}/install/lib/matchmaker_q/libmatchmaker.so
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+            ${READER0_EXPECTED}/mini_library_q
+            $<TARGET_FILE:mini_library_check> ${MINI_Q}/install/lib/matchmaker_q/libmatchmaker.so
 )
 set_tests_properties(mini_q_library PROPERTIES LABELS mini_build FIXTURES_REQUIRED mini_q)
 

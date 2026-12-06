@@ -111,6 +111,8 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   finds each dataset's synonyms and antonyms among its words. import_full and import_full_reader0
   (full_data) do the same over all of data_reader/data. Each folder of datasets is emptied before it is
   written
+- mini_q_library compares a dump of the library a mini build with `-q` installs with
+  test/fixtures/reader0/expected/mini_library_q, as mini_library does for the mini build
 
 ### Changed
 - Builds use the pinned toolchain for matchable, the data readers and both stages unless `-S` is given,
