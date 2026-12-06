@@ -986,6 +986,17 @@ set_tests_properties(mini_leaf_headers mini_leaf_libraries PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_library RESOURCE_LOCK mini_install
 )
 
+# mini_datasets: mini_build wrote each source of the fixture data as a dataset into its stage 0 workspace,
+# the datasets of test/fixtures/importers/expected
+add_test(
+    NAME mini_datasets
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_datasets_check.py
+            ${MINI_BUILD}/build ${FIXTURES}/importers/expected
+)
+set_tests_properties(mini_datasets PROPERTIES
+    LABELS mini_build FIXTURES_REQUIRED mini_library RESOURCE_LOCK mini_install
+)
+
 # mini_toolchain: the pinned toolchain built everything mini_build installed
 add_test(
     NAME mini_toolchain
@@ -1247,7 +1258,8 @@ set_tests_properties(mini_text mini_text_form mini_text_units mini_text_library 
 )
 
 # mini_q: the same build with -q, which installs under the _q names (matchmaker_q); mini_q_library checks
-# the library it installs and compares a dump of it with expected/mini_library_q
+# the library it installs and compares a dump of it with expected/mini_library_q, and mini_q_datasets
+# finds the datasets mini_datasets finds
 set(MINI_Q ${CMAKE_CURRENT_BINARY_DIR}/mini_q)
 add_test(
     NAME mini_q
@@ -1265,7 +1277,12 @@ add_test(
             ${READER0_EXPECTED}/mini_library_q
             $<TARGET_FILE:mini_library_check> ${MINI_Q}/install/lib/matchmaker_q/libmatchmaker.so
 )
-set_tests_properties(mini_q_library PROPERTIES LABELS mini_build FIXTURES_REQUIRED mini_q)
+add_test(
+    NAME mini_q_datasets
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_datasets_check.py
+            ${MINI_Q}/build_q ${FIXTURES}/importers/expected
+)
+set_tests_properties(mini_q_library mini_q_datasets PROPERTIES LABELS mini_build FIXTURES_REQUIRED mini_q)
 
 # mini_system: the same build with -S, the system compiler in place of the toolchain; mini_system_library
 # checks that its library matches mini_library, mini_system_compiler that the toolchain check tells the

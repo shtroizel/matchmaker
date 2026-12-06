@@ -7,10 +7,12 @@
 
 
 
+// at file scope, since Clang reports each function of a matchable in an unnamed namespace that the file
+// leaves uncalled
+MATCHABLE(KeysMode, Term, Syn, Ant, Def)
+
 namespace
 {
-    MATCHABLE(Mode, Term, Syn, Ant, Def)
-
     std::string const mode_mark{"~][~"};
     std::string const space_line{"_spc_"};
 
@@ -18,23 +20,23 @@ namespace
     // calls each with every line that stands under a mode line, with that mode and the line's number
     bool read(
         std::string const & input,
-        std::function<void (Mode::Type, std::string const &, size_t)> const & each,
+        std::function<void (KeysMode::Type, std::string const &, size_t)> const & each,
         std::string & error
     )
     {
         Lines lines{input};
         std::string line;
         size_t number{0};
-        Mode::Type mode;
+        KeysMode::Type mode;
         while (lines.next(line, number))
         {
             if (line.compare(0, mode_mark.size(), mode_mark) == 0)
             {
-                mode = Mode::from_string(line.substr(mode_mark.size()));
+                mode = KeysMode::from_string(line.substr(mode_mark.size()));
                 if (mode.is_nil())
                 {
                     error = "line " + std::to_string(number) + " names a mode that is not one of:";
-                    for (auto const & m : Mode::variants_by_index())
+                    for (auto const & m : KeysMode::variants_by_index())
                         error += " " + m.as_string();
                     return false;
                 }
@@ -65,16 +67,16 @@ bool import_crumbs_keys(
     dataset::Word * term{nullptr};
     return read(
         input,
-        [&](Mode::Type mode, std::string const & line, size_t number)
+        [&](KeysMode::Type mode, std::string const & line, size_t number)
         {
-            if (mode == Mode::Def::grab())
+            if (mode == KeysMode::Def::grab())
                 return;
 
             dataset::Word * const word = contributions.add(line == space_line ? " " : line, number);
-            if (mode == Mode::Term::grab())
+            if (mode == KeysMode::Term::grab())
                 term = word;
             else if (nullptr != term && nullptr != word)
-                dataset::add_links(mode == Mode::Syn::grab() ? term->syn : term->ant, {word->spelling});
+                dataset::add_links(mode == KeysMode::Syn::grab() ? term->syn : term->ant, {word->spelling});
         },
         error
     );
@@ -91,9 +93,9 @@ bool import_crumbs_key_definitions(
 {
     return read(
         input,
-        [&](Mode::Type mode, std::string const & line, size_t number)
+        [&](KeysMode::Type mode, std::string const & line, size_t number)
         {
-            if (mode == Mode::Def::grab() && line != space_line)
+            if (mode == KeysMode::Def::grab() && line != space_line)
                 contributions.add(line, number);
         },
         error

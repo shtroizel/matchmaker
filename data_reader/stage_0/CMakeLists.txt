@@ -130,3 +130,11 @@ add_dependencies(${CMAKE_PROJECT_NAME} ex_3203)
 add_dependencies(${CMAKE_PROJECT_NAME} ex_51155-0)
 add_dependencies(${CMAKE_PROJECT_NAME} ex_Crumbs)
 install(TARGETS ${CMAKE_PROJECT_NAME} DESTINATION bin)
+
+# import_datasets writes each source as a dataset: every importer of ../importers/src, found again at each
+# build, so a new importer needs no line here
+file(GLOB importers_srcs CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../importers/src/*.cpp)
+add_executable(import_datasets ${importers_srcs})
+target_include_directories(import_datasets PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../importers/src)
+target_link_libraries(import_datasets matchablemaker_static)
+install(TARGETS import_datasets DESTINATION bin)

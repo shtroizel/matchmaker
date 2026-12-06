@@ -113,6 +113,11 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   written
 - mini_q_library compares a dump of the library a mini build with `-q` installs with
   test/fixtures/reader0/expected/mini_library_q, as mini_library does for the mini build
+- build_and_install.py builds import_datasets beside the stage 0 data reader and runs it before that
+  reader: each source is written as a dataset into `datasets` of the stage 0 workspace, from the unpacked
+  archives or from `--data_dir`, and a source the importers refuse stops the build. The readers still
+  read the sources. mini_datasets and mini_q_datasets find in a mini build and in one with `-q` the
+  datasets of test/fixtures/importers/expected
 
 ### Changed
 - Builds use the pinned toolchain for matchable, the data readers and both stages unless `-S` is given,

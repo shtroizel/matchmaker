@@ -76,7 +76,8 @@ def usage():
     print('    -s, --skip_tests              skip the tests run before the stage 0 data reader')
     print('                                    * tests are in <matchmaker root>/test, built in Release')
     print('                                    * every label but mini_build, which is a whole build\n')
-    print('    --data_dir=<dir>              data both data readers read instead of their own copies')
+    print('    --data_dir=<dir>              data to build from in place of data_reader/data')
+    print('                                    * the importers and both data readers read it')
     print('                                    * same layout as the unpacked data_reader/data')
     print('                                    * for building from small test data\n')
     print('    --linker=<linker>             linker for the matchmaker libraries')
@@ -351,6 +352,15 @@ def build_and_install(retain, retain_leaves, force_stage_1, jobs,
             out_dir = stage_0_workspace_dir + "/generated_include/matchmaker/generated_matchables/"
             shutil.rmtree(out_dir, ignore_errors=True)
             os.makedirs(out_dir)
+
+            # write each source as a dataset
+            print('\n\nimporting datasets...\n')
+            import_datasets_cmd = [reader_loc + '/bin/import_datasets', data_reader_stage_0_data,
+                                   stage_0_workspace_dir + 'datasets']
+            if subprocess.run(import_datasets_cmd).returncode != 0:
+                print('\nimport_datasets failed')
+                print('  run command was: ' + ' '.join(import_datasets_cmd))
+                exit(1)
 
             run_data_reader_cmd = [data_reader_stage_0, data_reader_stage_0_data, book_vocabulary_dir,
                                    out_dir, matchmaker_root + 'scripts/parent_prefixes', leaf_list,
