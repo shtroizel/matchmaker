@@ -10,6 +10,7 @@
 namespace Stage0Data
 {
     std::string & data_dir() { static std::string s; return s; }
+    std::string & datasets_dir() { static std::string s; return s; }
     std::string & book_vocab_dir() { static std::string s; return s; }
     std::string & output_dir() { static std::string s; return s; }
     std::string & parents_filename() { static std::string s; return s; }

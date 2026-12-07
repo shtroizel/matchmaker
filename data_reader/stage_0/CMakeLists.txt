@@ -86,50 +86,30 @@ set(
     src/Prefix.h
     src/prepare_prefixes.cpp
     src/prepare_prefixes.h
-    src/read_3201_acronyms.cpp
-    src/read_3201_acronyms.h
-    src/read_3201_common.cpp
-    src/read_3201_common.h
-    src/read_3201_compound.cpp
-    src/read_3201_compound.h
-    src/read_3201.cpp
-    src/read_3201_crosswd.cpp
-    src/read_3201_crosswd.h
-    src/read_3201_crswd_d.cpp
-    src/read_3201_crswd_d.h
-    src/read_3201_fnames.cpp
-    src/read_3201_fnames.h
-    src/read_3201.h
-    src/read_3201_mnames.cpp
-    src/read_3201_mnames.h
-    src/read_3201_names.cpp
-    src/read_3201_names.h
-    src/read_3201_places.cpp
-    src/read_3201_places.h
-    src/read_3201_single.cpp
-    src/read_3201_single.h
-    src/read_3202.cpp
-    src/read_3202.h
-    src/read_3203.cpp
-    src/read_3203.h
     src/read_crumbs.cpp
     src/read_crumbs.h
-    src/read_keys.cpp
-    src/read_keys.h
+    src/read_datasets.cpp
+    src/read_datasets.h
     src/routing.h
     src/save_matchables.cpp
     src/save_matchables.h
+
+    # the loader of the datasets the reader takes its words from
+    ../importers/src/dataset.cpp
+    ../importers/src/dataset.h
 )
 
 add_executable(${CMAKE_PROJECT_NAME} ${srcs})
 target_link_libraries(${CMAKE_PROJECT_NAME} matchablemaker_static)
-include_directories(src)
+include_directories(src ../importers/src)
 add_dependencies(${CMAKE_PROJECT_NAME} ex_3201)
 add_dependencies(${CMAKE_PROJECT_NAME} ex_3202)
 add_dependencies(${CMAKE_PROJECT_NAME} ex_3203)
 add_dependencies(${CMAKE_PROJECT_NAME} ex_51155-0)
 add_dependencies(${CMAKE_PROJECT_NAME} ex_Crumbs)
 install(TARGETS ${CMAKE_PROJECT_NAME} DESTINATION bin)
+# the dataset written by hand, beside the unpacked sources
+install(FILES ../data/shtroizel DESTINATION share/matchmaker/${CMAKE_PROJECT_NAME}/data)
 
 # import_datasets writes each source as a dataset: every importer of ../importers/src, found again at each
 # build, so a new importer needs no line here

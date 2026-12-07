@@ -355,16 +355,18 @@ def build_and_install(retain, retain_leaves, force_stage_1, jobs,
 
             # write each source as a dataset
             print('\n\nimporting datasets...\n')
+            datasets_dir = stage_0_workspace_dir + 'datasets'
             import_datasets_cmd = [reader_loc + '/bin/import_datasets', data_reader_stage_0_data,
-                                   stage_0_workspace_dir + 'datasets']
+                                   datasets_dir]
             if subprocess.run(import_datasets_cmd).returncode != 0:
                 print('\nimport_datasets failed')
                 print('  run command was: ' + ' '.join(import_datasets_cmd))
                 exit(1)
 
-            run_data_reader_cmd = [data_reader_stage_0, data_reader_stage_0_data, book_vocabulary_dir,
-                                   out_dir, matchmaker_root + 'scripts/parent_prefixes', leaf_list,
-                                   dictionary, books, leaf_budget]
+            run_data_reader_cmd = [data_reader_stage_0, data_reader_stage_0_data, datasets_dir,
+                                   book_vocabulary_dir, out_dir,
+                                   matchmaker_root + 'scripts/parent_prefixes', leaf_list, dictionary,
+                                   books, leaf_budget]
             if subprocess.run(run_data_reader_cmd).returncode != 0:
                 print('\ndata_reader_stage_0 failed')
                 build_cmd_as_str = ''

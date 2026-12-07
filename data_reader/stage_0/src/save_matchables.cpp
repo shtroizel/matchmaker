@@ -12,6 +12,7 @@
 
 #include <leaf_cuts.h>
 #include <Prefix.h>
+#include <read_datasets.h>
 #include <SerialTask.h>
 #include <Stage0Data.h>
 
@@ -19,19 +20,8 @@
 
 void save_matchables(SerialTask::Type task)
 {
-    // before saving sneak in some important words...
-    {
-        std::vector<std::string> contributed_by_shtroizel
-        {
-            "shtroizel",
-            "Shtroizel",
-        };
-        Stage0Data::word_attribute::Flags word_attributes{Stage0Data::word_attribute::name::grab()};
-        parts_of_speech::Flags pos{parts_of_speech::N::grab()};
-
-        for (auto const & s : contributed_by_shtroizel)
-            Stage0Data::add_word(s, word_attributes, task, pos);
-    }
+    // the dataset written by hand, which is kept with the data, adds its words in every mode
+    read_dataset(std::filesystem::path{Stage0Data::data_dir()} / "shtroizel", task);
 
     // every word kept, in term order; the reader's buckets all declare the same properties
     std::vector<std::pair<std::string, matchable::MatchableVariant const *>> words;

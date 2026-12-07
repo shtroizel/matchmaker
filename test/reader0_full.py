@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-# reader0_full.py <reader0_fixture> <data dir> <parent prefix file> <work dir>
-# Runs the stage 0 reader over the full data and checks how its results relate, then prints a summary
+# reader0_full.py <reader0_fixture> <data dir> <datasets dir> <parent prefix file> <work dir>
+# Runs the stage 0 reader over the full data and the datasets written from it, checks how its results
+# relate, then prints a summary
 # (counts per mode) for expect_output.py to compare:
 # - each mode saves exactly the words it keeps (reader0_fixture checks this)
 # - every book vocabulary word is a word, and the vocabulary is the same in every mode
-# - none is the books (vocabulary and keys) and the words saving adds; reduced adds every dictionary but
+# - none is the books (vocabulary and hints) and the words saving adds; reduced adds every dictionary but
 #   3201 SINGLE and COMPOUND; all adds SINGLE and COMPOUND
 # - a word kept in more than one mode has the same leaf, parts of speech, ordinal summation and flags
 
@@ -13,7 +14,7 @@ import os
 import subprocess
 import sys
 
-fixture, data, parents, work = sys.argv[1:5]
+fixture, data, datasets, parents, work = sys.argv[1:6]
 
 # the default leaf budget, so the leaf counts are those of a real build
 env = dict(os.environ, LEAF_BUDGET='170')
@@ -22,14 +23,14 @@ READ_3201 = ['reading 3201 (' + n + ')' for n in
              ['SINGLE', 'COMPOUND', 'COMMON', 'NAMES', 'NAMES-F', 'NAMES-M', 'PLACES', 'CROSSWD', 'CRSWD D',
               'ACRONYMS']]
 DICTIONARIES = READ_3201 + ['reading 3202', 'reading 3203']
-BOOKS = ['reading Crumbs', 'reading Keys']
+BOOKS = ['reading Crumbs', 'reading hints']
 SAVED_BY_READER = {'shtroizel', 'Shtroizel'}
 
 runs = {
     'none': ('none', DICTIONARIES + BOOKS + ['saving matchables']),
     'reduced': ('reduced', DICTIONARIES + BOOKS + ['saving matchables']),
     'all': ('all', DICTIONARIES + BOOKS + ['saving matchables']),
-    'keys': ('all', ['reading Keys']),
+    'hints': ('all', ['reading hints']),
     'reduced_adds': ('all', [d for d in DICTIONARIES if d not in READ_3201[:2]]),
     'all_adds': ('all', READ_3201[:2]),
 }
@@ -39,8 +40,8 @@ processes = {}
 for name, (mode, tasks) in runs.items():
     output = os.path.join(work, name)
     with open(output + '.out', 'wb') as out, open(output + '.err', 'wb') as err:
-        processes[name] = subprocess.Popen([fixture, data, parents, mode, output] + tasks, env=env,
-                                           stdout=out, stderr=err)
+        processes[name] = subprocess.Popen([fixture, data, datasets, parents, mode, output] + tasks,
+                                           env=env, stdout=out, stderr=err)
 
 problems = []
 for name, p in processes.items():
@@ -94,7 +95,7 @@ for m in modes:
     check(not missing, m + ': vocabulary words not kept: ' + str(len(missing)) + ' ' + str(sample(missing)))
 
 expected = {
-    'none': set(vocabulary) | set(results['keys'][0]) | SAVED_BY_READER,
+    'none': set(vocabulary) | set(results['hints'][0]) | SAVED_BY_READER,
 }
 expected['reduced'] = expected['none'] | set(results['reduced_adds'][0])
 expected['all'] = expected['reduced'] | set(results['all_adds'][0])

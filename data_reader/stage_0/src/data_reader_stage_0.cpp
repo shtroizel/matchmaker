@@ -15,20 +15,8 @@
 #include <SerialTask.h>
 #include <Stage0Data.h>
 #include <prepare_prefixes.h>
-#include <read_3201.h>
-#include <read_3201_acronyms.h>
-#include <read_3201_common.h>
-#include <read_3201_compound.h>
-#include <read_3201_crosswd.h>
-#include <read_3201_fnames.h>
-#include <read_3201_mnames.h>
-#include <read_3201_names.h>
-#include <read_3201_places.h>
-#include <read_3201_single.h>
-#include <read_3202.h>
-#include <read_3203.h>
 #include <read_crumbs.h>
-#include <read_keys.h>
+#include <read_datasets.h>
 #include <save_matchables.h>
 
 #include <cstdlib>
@@ -41,22 +29,23 @@ void print_usage();
 
 int main(int argc, char ** argv)
 {
-    if (argc < 6 || argc > 9)
+    if (argc < 7 || argc > 10)
     {
         std::cout << "invalid usage!" << std::endl;
         return 2;
     }
 
     Stage0Data::data_dir() = argv[1];
-    Stage0Data::book_vocab_dir() = argv[2];
-    Stage0Data::output_dir() = argv[3];
-    Stage0Data::parents_filename() = argv[4];
-    Stage0Data::leaves_filename() = argv[5];
+    Stage0Data::datasets_dir() = argv[2];
+    Stage0Data::book_vocab_dir() = argv[3];
+    Stage0Data::output_dir() = argv[4];
+    Stage0Data::parents_filename() = argv[5];
+    Stage0Data::leaves_filename() = argv[6];
 
     Stage0Data::dictionary_mode() = dictionary_usage::all::grab();
-    if (argc >= 7)
+    if (argc >= 8)
     {
-        Stage0Data::dictionary_mode() = dictionary_usage::from_string(argv[6]);
+        Stage0Data::dictionary_mode() = dictionary_usage::from_string(argv[7]);
         if (Stage0Data::dictionary_mode().is_nil())
         {
             print_usage();
@@ -65,14 +54,14 @@ int main(int argc, char ** argv)
     }
     std::cout << "dictionary usage: " << Stage0Data::dictionary_mode() << std::endl;
 
-    if (!select_books(argc >= 8 ? argv[7] : "all"))
+    if (!select_books(argc >= 9 ? argv[8] : "all"))
     {
         print_usage();
         return 2;
     }
-    if (argc == 9)
+    if (argc == 10)
     {
-        Stage0Data::leaf_budget() = std::atoi(argv[8]);
+        Stage0Data::leaf_budget() = std::atoi(argv[9]);
         if (Stage0Data::leaf_budget() < 1)
         {
             print_usage();
@@ -122,18 +111,19 @@ int main(int argc, char ** argv)
 
 void print_usage()
 {
-    std::cout << "program expects 5 to 8 arguments:\n"
-              << "    [1]  data directory\n"
-              << "    [2]  book vocabulary directory\n"
-              << "    [3]  output directory\n"
-              << "    [4]  parent prefix filename (scripts/parent_prefixes): buckets while reading\n"
-              << "    [5]  leaf list filename (written: each leaf's name and first word)\n"
-              << "    [6]  dictionary usage (optional, defaults to all), one of:";
+    std::cout << "program expects 6 to 9 arguments:\n"
+              << "    [1]  data directory: the books and the dataset written by hand\n"
+              << "    [2]  datasets directory: the datasets import_datasets wrote from the data directory\n"
+              << "    [3]  book vocabulary directory\n"
+              << "    [4]  output directory\n"
+              << "    [5]  parent prefix filename (scripts/parent_prefixes): buckets while reading\n"
+              << "    [6]  leaf list filename (written: each leaf's name and first word)\n"
+              << "    [7]  dictionary usage (optional, defaults to all), one of:";
     for (auto v : dictionary_usage::variants_by_string())
         std::cout << " " << v;
-    std::cout << "\n    [7]  books (optional, defaults to all), all or a comma separated list of:";
+    std::cout << "\n    [8]  books (optional, defaults to all), all or a comma separated list of:";
     for (auto v : Buch::variants_by_index())
         std::cout << " " << v;
-    std::cout << "\n    [8]  leaf budget (optional, defaults to 170), the most words in a leaf";
+    std::cout << "\n    [9]  leaf budget (optional, defaults to 170), the most words in a leaf";
     std::cout << std::endl;
 }

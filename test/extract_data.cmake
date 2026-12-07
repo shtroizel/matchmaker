@@ -1,7 +1,7 @@
 # cmake -DDATA=<data_reader/data> -DOUT=<dir> -P extract_data.cmake
-# Unpacks the sources into <dir> with the layout the data readers install. A folder whose archives are
-# unpacked and not changed since is left as it is; any other is emptied first, so it holds what its
-# archives hold now.
+# Unpacks the sources into <dir> with the layout the data readers install, and copies the dataset written
+# by hand beside them. A folder whose archives are unpacked and not changed since is left as it is; any
+# other is emptied first, so it holds what its archives hold now.
 
 set(archives_3201 3201.zip files.zip)
 set(archives_3202 3202.zip files.zip)
@@ -32,3 +32,4 @@ foreach(source 3201 3202 3203 51155 Crumbs)
         file(TOUCH ${stamp})
     endif()
 endforeach()
+configure_file(${DATA}/shtroizel ${OUT}/shtroizel COPYONLY)

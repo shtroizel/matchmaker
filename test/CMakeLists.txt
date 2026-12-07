@@ -12,15 +12,14 @@ cmake_minimum_required(VERSION 3.16.3)
 #     link       workspace_common's linker choice, link pool estimate and library size check, and its
 #                check of the leaf objects one build takes from another
 #     order      order.py's sort rules on fixtures/order, and its today rule against matchable's
-#     reader0    the stage 0 data reader, on small fixture data
+#     reader0    the stage 0 data reader, on small fixture data and the datasets written from it
 #     importers  the importers, which write each foreign source as a dataset: their rules on small inputs,
 #                the datasets they write from the reader0 fixture data and from sources in Mac Roman and
-#                code page 437, and those datasets against what the stage 0 reader keeps from the same
-#                files
+#                code page 437, and what loads as a dataset
 #     reader1    the stage 1 data reader's rules for cutting the generated arrays into compiled files, and
 #                for splitting a term into the terms embedded in it
-#     full_data  the stage 0 data reader on all of data_reader/data, and the importers on it against the
-#                reader (about 2 minutes; -LE full_data skips it)
+#     full_data  the importers on all of data_reader/data, and the stage 0 data reader on the datasets
+#                they write (about 2 minutes; -LE full_data skips it)
 #     toolchain  option parsing and the source check in build_toolchain.py (nothing is built)
 #     mini_build build_and_install.py on the fixture data, then the library it installs, again with -e,
 #                then units of words loaded on top, again with -q, again with -S (the system
@@ -223,15 +222,18 @@ add_reader_refusal_test(bad_symbol "invalid symbol 'xyz'" ${FIXTURES}/parents_ba
 
 
 
-# the stage 0 reader without its main, and MatchableMaker, which it saves leaves with; an object library,
-# so every task's object is linked and sets its own run function, as in data_reader_stage_0
+# the stage 0 reader without its main, with the loader of the datasets it reads, and MatchableMaker, which
+# it saves leaves with; an object library, so every task's object is linked and sets its own run function,
+# as in data_reader_stage_0
 set(READER0_SRC ${MATCHMAKER_ROOT}/data_reader/stage_0/src)
+set(IMPORTERS_SRC ${MATCHMAKER_ROOT}/data_reader/importers/src)
 file(GLOB reader0_srcs ${READER0_SRC}/*.cpp)
 list(REMOVE_ITEM reader0_srcs ${READER0_SRC}/data_reader_stage_0.cpp)
 add_library(matchablemaker_for_tests STATIC ${MATCHMAKER_ROOT}/matchable/src/MatchableMaker.cpp)
-add_library(reader0 OBJECT ${reader0_srcs})
+add_library(reader0 OBJECT ${reader0_srcs} ${IMPORTERS_SRC}/dataset.cpp)
 target_include_directories(reader0 PUBLIC
     ${READER0_SRC}
+    ${IMPORTERS_SRC}
     ${MATCHMAKER_ROOT}/data_reader/stage_0/include
     ${MATCHMAKER_ROOT}/data_reader/common
 )
@@ -252,17 +254,20 @@ set_tests_properties(crumbs_hour PROPERTIES LABELS reader0)
 
 set(READER0_DATA ${FIXTURES}/reader0/data)
 set(READER0_EXPECTED ${FIXTURES}/reader0/expected)
+# the datasets the importers write from the fixture data, which the import_ tests compare with these files
+set(READER0_DATASETS ${FIXTURES}/importers/expected)
 
 
-# reader0_<name>: the words the stage 0 reader keeps from the fixture data for these tasks, in this
-# dictionary mode, with their leaves and properties (test/fixtures/reader0/expected/<name>)
+# reader0_<name>: the words the stage 0 reader keeps from the fixture data and its datasets for these
+# tasks, in this dictionary mode, with their leaves and properties
+# (test/fixtures/reader0/expected/<name>)
 function(add_reader0_test name mode)
     add_test(
         NAME reader0_${name}
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
                 ${READER0_EXPECTED}/${name}
-                $<TARGET_FILE:reader0_fixture> ${READER0_DATA} ${FIXTURES}/parents_small ${mode}
-                ${CMAKE_CURRENT_BINARY_DIR}/reader0_${name} ${ARGN}
+                $<TARGET_FILE:reader0_fixture> ${READER0_DATA} ${READER0_DATASETS}
+                ${FIXTURES}/parents_small ${mode} ${CMAKE_CURRENT_BINARY_DIR}/reader0_${name} ${ARGN}
     )
     set_tests_properties(reader0_${name} PROPERTIES LABELS reader0)
 endfunction()
@@ -277,18 +282,34 @@ set(READ_DICTIONARIES ${READ_3201} "reading 3202" "reading 3203")
 add_reader0_test(3201 all ${READ_3201})
 add_reader0_test(3202 all "reading 3202")
 add_reader0_test(3203 all "reading 3203")
-add_reader0_test(keys all "reading Keys")
+add_reader0_test(hints all "reading hints")
 add_reader0_test(crumbs all "reading Crumbs")
-add_reader0_test(all all ${READ_DICTIONARIES} "reading Crumbs" "reading Keys")
-add_reader0_test(reduced reduced ${READ_DICTIONARIES} "reading Crumbs" "reading Keys")
-add_reader0_test(none none ${READ_DICTIONARIES} "reading Crumbs" "reading Keys")
+add_reader0_test(all all ${READ_DICTIONARIES} "reading Crumbs" "reading hints")
+add_reader0_test(reduced reduced ${READ_DICTIONARIES} "reading Crumbs" "reading hints")
+add_reader0_test(none none ${READ_DICTIONARIES} "reading Crumbs" "reading hints")
+# reader0_shtroizel: saving adds the words of the dataset written by hand, in every mode
+add_reader0_test(shtroizel none "saving matchables")
+
+# reader0_refuses_dataset: the reader says which dataset doesn't load and why, here a folder without the
+# dataset; reader0_refuses_dataset_stops: and it stops there
+foreach(name reader0_refuses_dataset reader0_refuses_dataset_stops)
+    add_test(
+        NAME ${name}
+        COMMAND reader0_fixture ${READER0_DATA} ${FIXTURES}/importers/refused ${FIXTURES}/parents_small all
+                ${CMAKE_CURRENT_BINARY_DIR}/${name} "reading 3202"
+    )
+endforeach()
+set_tests_properties(reader0_refuses_dataset PROPERTIES
+    LABELS reader0 PASS_REGULAR_EXPRESSION "refused/moby-thesaurus: cannot be read"
+)
+set_tests_properties(reader0_refuses_dataset_stops PROPERTIES LABELS reader0 WILL_FAIL TRUE)
 
 # reader0_saved: saving writes one header per leaf with words, declaring exactly its words and their
 # property values, and the leaf list
 add_test(
     NAME reader0_saved
-    COMMAND reader0_fixture ${READER0_DATA} ${FIXTURES}/parents_small all
-            ${CMAKE_CURRENT_BINARY_DIR}/reader0_saved ${READ_DICTIONARIES} "reading Crumbs" "reading Keys"
+    COMMAND reader0_fixture ${READER0_DATA} ${READER0_DATASETS} ${FIXTURES}/parents_small all
+            ${CMAKE_CURRENT_BINARY_DIR}/reader0_saved ${READ_DICTIONARIES} "reading Crumbs" "reading hints"
             "saving matchables"
 )
 set_tests_properties(reader0_saved PROPERTIES
@@ -302,9 +323,9 @@ set_tests_properties(reader0_saved PROPERTIES
 # a full build do
 add_test(
     NAME reader0_saved_grown
-    COMMAND reader0_fixture ${READER0_DATA} ${FIXTURES}/parents_small all
+    COMMAND reader0_fixture ${READER0_DATA} ${READER0_DATASETS} ${FIXTURES}/parents_small all
             ${CMAKE_CURRENT_BINARY_DIR}/reader0_saved_grown ${READ_DICTIONARIES} "reading Crumbs"
-            "reading Keys" "saving matchables"
+            "reading hints" "saving matchables"
 )
 set_tests_properties(reader0_saved_grown PROPERTIES
     LABELS reader0
@@ -335,9 +356,11 @@ set_tests_properties(reader0_round_trip_grown PROPERTIES
 
 
 
-# full_data: the stage 0 reader over all of data_reader/data with the real parent prefixes;
-# reader0_full.py checks how the modes relate and prints counts compared with expected/full
+# full_data: the stage 0 reader over all of data_reader/data and the datasets import_full writes from it,
+# with the real parent prefixes; reader0_full.py checks how the modes relate and prints counts compared
+# with expected/full
 set(FULL_DATA ${CMAKE_CURRENT_BINARY_DIR}/full_data)
+set(IMPORT_FULL ${CMAKE_CURRENT_BINARY_DIR}/import_full)
 add_test(
     NAME full_data_unpack
     COMMAND ${CMAKE_COMMAND} -DDATA=${MATCHMAKER_ROOT}/data_reader/data -DOUT=${FULL_DATA}
@@ -358,16 +381,15 @@ add_test(
     NAME reader0_full
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py ${READER0_EXPECTED}/full
             ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/reader0_full.py $<TARGET_FILE:reader0_fixture>
-            ${FULL_DATA} ${MATCHMAKER_ROOT}/scripts/parent_prefixes
+            ${FULL_DATA} ${IMPORT_FULL} ${MATCHMAKER_ROOT}/scripts/parent_prefixes
             ${CMAKE_CURRENT_BINARY_DIR}/reader0_full
 )
-set_tests_properties(reader0_full PROPERTIES LABELS full_data FIXTURES_REQUIRED full_data)
+set_tests_properties(reader0_full PROPERTIES LABELS full_data FIXTURES_REQUIRED "full_data;import_full")
 
 
 
 # the importers without their main; an object library, so each importer's object is linked and adds its
 # datasets to Import. The sources are found again at each build, so a new importer needs no line here
-set(IMPORTERS_SRC ${MATCHMAKER_ROOT}/data_reader/importers/src)
 file(GLOB importers_srcs CONFIGURE_DEPENDS ${IMPORTERS_SRC}/*.cpp)
 list(REMOVE_ITEM importers_srcs ${IMPORTERS_SRC}/import_datasets.cpp)
 add_library(importers OBJECT ${importers_srcs})
@@ -522,32 +544,27 @@ set_tests_properties(import_usage PROPERTIES
     PASS_REGULAR_EXPRESSION "any of: crumbs-hint-definitions crumbs-hints "
 )
 
-# import_reader0: the datasets hold the words, parts of speech and flags the stage 0 reader keeps from the
-# same files, and each dataset loads and saves back byte for byte
+# import_round_trips: each dataset loads and saves back byte for byte, in its text, through a header and
+# through the loader of datasets, and declares every word it links
 add_executable(import_check import_check.cpp)
-target_link_libraries(import_check reader0 importers)
+target_link_libraries(import_check importers)
 add_test(
-    NAME import_reader0
-    COMMAND import_check ${READER0_DATA} ${FIXTURES}/parents_small ${IMPORT_FIXTURE}
-            ${CMAKE_CURRENT_BINARY_DIR}/import_reader0
+    NAME import_round_trips
+    COMMAND import_check ${IMPORT_FIXTURE} ${CMAKE_CURRENT_BINARY_DIR}/import_round_trips
 )
-set_tests_properties(import_reader0 PROPERTIES LABELS importers FIXTURES_REQUIRED import_fixture)
+set_tests_properties(import_round_trips PROPERTIES LABELS importers FIXTURES_REQUIRED import_fixture)
 
-# import_full, import_full_reader0: the same over all of data_reader/data
-set(IMPORT_FULL ${CMAKE_CURRENT_BINARY_DIR}/import_full)
+# import_full, import_full_round_trips: the same over all of data_reader/data
 add_import_clear_test(import_full ${IMPORT_FULL} full_data)
 add_test(NAME import_full COMMAND import_datasets ${FULL_DATA} ${IMPORT_FULL})
 set_tests_properties(import_full PROPERTIES
     LABELS full_data FIXTURES_REQUIRED "full_data;import_full_clear" FIXTURES_SETUP import_full
 )
 add_test(
-    NAME import_full_reader0
-    COMMAND import_check ${FULL_DATA} ${MATCHMAKER_ROOT}/scripts/parent_prefixes ${IMPORT_FULL}
-            ${CMAKE_CURRENT_BINARY_DIR}/import_full_reader0
+    NAME import_full_round_trips
+    COMMAND import_check ${IMPORT_FULL} ${CMAKE_CURRENT_BINARY_DIR}/import_full_round_trips
 )
-set_tests_properties(import_full_reader0 PROPERTIES
-    LABELS full_data FIXTURES_REQUIRED "full_data;import_full"
-)
+set_tests_properties(import_full_round_trips PROPERTIES LABELS full_data FIXTURES_REQUIRED import_full)
 
 
 

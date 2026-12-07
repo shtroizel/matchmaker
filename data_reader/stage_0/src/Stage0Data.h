@@ -45,6 +45,8 @@ namespace Stage0Data
     // ******* data **************
 
     std::string & data_dir();
+    // the folder of the datasets the importers wrote from the data directory
+    std::string & datasets_dir();
     std::string & book_vocab_dir();
     std::string & output_dir();
     std::string & parents_filename();

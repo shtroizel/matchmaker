@@ -105,12 +105,10 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   written from the reader0 fixture data (a test for each file of test/fixtures/importers/expected) and
   from sources in Mac Roman and code page 437 (test/fixtures/importers/encodings, where they are kept
   as UTF-8; test/encode_fixtures.py writes them in their encoding when the tests run), what import_datasets
-  refuses, the order it writes and lists in, and import_reader0, which finds in the datasets the words,
-  parts of speech and flags the stage 0 reader keeps from the same files, once the words outside ASCII
-  are set aside, loads and saves each dataset back byte for byte, in its text and through a header, and
-  finds each dataset's synonyms and antonyms among its words. import_full and import_full_reader0
-  (full_data) do the same over all of data_reader/data. Each folder of datasets is emptied before it is
-  written
+  refuses, the order it writes and lists in, and import_round_trips, which loads and saves each dataset
+  back byte for byte, in its text and through a header, and finds each dataset's synonyms and antonyms
+  among its words. import_full and import_full_round_trips (full_data) do the same over all of
+  data_reader/data. Each folder of datasets is emptied before it is written
 - mini_q_library compares a dump of the library a mini build with `-q` installs with
   test/fixtures/reader0/expected/mini_library_q, as mini_library does for the mini build
 - build_and_install.py builds import_datasets beside the stage 0 data reader and runs it before that
@@ -125,7 +123,7 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   spelling that can't be a word, a part of speech or a flag that is no 0 or 1, or links that are no list
   or name a word the dataset doesn't declare. The data readers still read the sources. importers_rules
   checks each refusal, and that the words of every rule come back from the dataset they are saved as;
-  import_reader0 and import_full_reader0 load each dataset and save it back byte for byte
+  import_round_trips and import_full_round_trips load each dataset and save it back byte for byte
 
 ### Changed
 - Builds use the pinned toolchain for matchable, the data readers and both stages unless `-S` is given,
@@ -192,6 +190,18 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
 - The stage 1 reader finds embedded terms by looking up the pieces that end where a piece may end, in
   place of a scan back through the dictionary from each term, an mm_at call per term passed. A term with
   no separator is never looked up
+- The stage 0 data reader takes its words from the datasets import_datasets writes, where it read the
+  sources itself: each word with its parts of speech and flags, passing over a word with a byte outside
+  printable ASCII, in the order and the dictionary modes it read the sources in, so every leaf header is
+  as it was. Its second argument is the folder of the datasets. A dataset that doesn't load stops it
+  with the reason. It still reads the books from the data
+- The two words the stage 0 reader added by hand while saving are the dataset `shtroizel`, written by
+  hand and kept beside the sources as data_reader/data/shtroizel; a `--data_dir` holds its own. The
+  reader adds its words while saving, in every mode, as before
+- The task `reading Keys` of the stage 0 reader is `reading hints`
+- The reader0 tests read the datasets of test/fixtures/importers/expected, and reader0_full those that
+  import_full writes; reader0_shtroizel finds the words of the dataset written by hand, and
+  reader0_refuses_dataset that a dataset which doesn't load stops the reader
 - A file matchmaker names has no .txt: scripts/parent_prefixes.txt is scripts/parent_prefixes, and the
   test fixtures and the working files of the tests follow. A file a third party named keeps its name
 - The Crumbs keys are the Crumbs hints. The file is someone's notes on the book's terms, helpful and no

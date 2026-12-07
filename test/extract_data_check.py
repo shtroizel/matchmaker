@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # extract_data_check.py <cmake> <extract_data.cmake> <work dir>
 # Runs extract_data.cmake on made-up archives of one file each: a folder holds what its archives hold,
-# also after an archive got another member in place of the first, and a folder whose archives are as they
-# were unpacked is left as it is.
+# also after an archive got another member in place of the first, a folder whose archives are as they
+# were unpacked is left as it is, and the dataset written by hand is there as it is now.
 
 import os
 import shutil
@@ -50,7 +50,22 @@ first = {'3201/3201.zip': 'a', '3201/files.zip': 'b', '3202/3202.zip': 'c', '320
          'Crumbs/Crumbs.tar.gz': 'keys'}
 for archive, member in first.items():
     pack(archive, member)
+
+
+def write_by_hand(text):
+    with open(os.path.join(data, 'shtroizel'), 'w') as f:
+        f.write(text)
+
+
+def expect_by_hand(text, what):
+    with open(os.path.join(out, 'shtroizel')) as f:
+        if f.read() != text:
+            failures.append(what + ': the dataset written by hand differs')
+
+
+write_by_hand('first\n')
 unpack()
+expect_by_hand('first\n', 'the first unpacking')
 for folder in ('3201', '3202', '3203', '51155', 'Crumbs'):
     expect(folder, [m for a, m in first.items() if a.startswith(folder + '/')], 'the first unpacking')
 
@@ -58,7 +73,9 @@ with open(os.path.join(out, '3202', 'added'), 'w') as f:
     f.write('a file the unpacking is to leave\n')
 pack('Crumbs/Crumbs.tar.gz', 'hints', change=True)
 pack('3201/files.zip', 'b2', change=True)
+write_by_hand('second\n')
 unpack()
+expect_by_hand('second\n', 'a changed file')
 expect('Crumbs', ['hints'], 'an archive with another member')
 expect('3201', ['a', 'b2'], 'one changed archive of two')
 expect('3202', ['c', 'd', 'added'], 'archives as they were')

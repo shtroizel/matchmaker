@@ -1,8 +1,9 @@
-// reader0_fixture <data dir> <parent prefix file> <none|reduced|all> <work dir> <task>...
-// Runs the named stage 0 reader tasks ("reading 3202", ...) over a data directory, in the order
-// data_reader_stage_0 runs them, and prints each word kept, in term order, with the reader's bucket for
-// it while reading and its properties, then each book vocabulary written. With the task "saving
-// matchables" it also saves, as the reader does last, and checks what was written against the words kept.
+// reader0_fixture <data dir> <datasets dir> <parent prefix file> <none|reduced|all> <work dir> <task>...
+// Runs the named stage 0 reader tasks ("reading 3202", ...) over a data directory and the datasets written
+// from it, in the order data_reader_stage_0 runs them, and prints each word kept, in term order, with the
+// reader's bucket for it while reading and its properties, then each book vocabulary written. With the
+// task "saving matchables" it also saves, as the reader does last, and checks what was written against
+// the words kept.
 #include <algorithm>
 #include <cstdlib>
 #include <filesystem>
@@ -297,38 +298,38 @@ namespace
 
 int main(int argc, char ** argv)
 {
-    if (argc < 6)
+    if (argc < 7)
     {
-        std::cerr << "usage: " << argv[0]
-                  << " <data dir> <parent prefix file> <none|reduced|all> <work dir> <task>..."
-                  << std::endl;
+        std::cerr << "usage: " << argv[0] << " <data dir> <datasets dir> <parent prefix file>"
+                  << " <none|reduced|all> <work dir> <task>..." << std::endl;
         return 2;
     }
 
-    std::filesystem::path const work{argv[4]};
+    std::filesystem::path const work{argv[5]};
     std::filesystem::remove_all(work);
     std::filesystem::create_directories(work / "book_vocabulary");
     std::filesystem::create_directories(work / "out");
 
     Stage0Data::data_dir() = argv[1];
-    Stage0Data::parents_filename() = argv[2];
+    Stage0Data::datasets_dir() = argv[2];
+    Stage0Data::parents_filename() = argv[3];
     Stage0Data::book_vocab_dir() = (work / "book_vocabulary").string();
     Stage0Data::output_dir() = (work / "out").string();
     Stage0Data::leaves_filename() = (work / "leaf_list").string();
     // LEAF_BUDGET, or a small budget so the fixture words fill several leaves
     char const * const budget = std::getenv("LEAF_BUDGET");
     Stage0Data::leaf_budget() = nullptr == budget ? 10 : std::atoi(budget);
-    Stage0Data::dictionary_mode() = dictionary_usage::from_string(argv[3]);
+    Stage0Data::dictionary_mode() = dictionary_usage::from_string(argv[4]);
     if (Stage0Data::dictionary_mode().is_nil())
     {
-        std::cerr << "unknown dictionary usage: " << argv[3] << std::endl;
+        std::cerr << "unknown dictionary usage: " << argv[4] << std::endl;
         return 2;
     }
     select_books("all");
 
     std::vector<SerialTask::Type> wanted;
     bool save = false;
-    for (int i = 5; i < argc; ++i)
+    for (int i = 6; i < argc; ++i)
     {
         auto task = SerialTask::from_string(argv[i]);
         if (task.is_nil())
