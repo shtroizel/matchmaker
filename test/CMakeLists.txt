@@ -62,10 +62,6 @@ include_directories(
 
 enable_testing()
 
-add_executable(sparse_leaf_list sparse_leaf_list.cpp)
-target_compile_options(sparse_leaf_list PRIVATE -Wall -Werror -Wextra)
-
-
 # routing_<name>: the leaf table generate_code.py makes from a stage 0 leaf list must send every term to the
 # last leaf whose first word is not after it
 function(add_routing_test name leaf_list)
@@ -207,21 +203,6 @@ add_test(NAME embedded_split COMMAND embedded_split_check)
 set_tests_properties(embedded_split PROPERTIES LABELS reader1)
 
 
-# the stage 0 reader refuses bad parent prefix files, which still sort words into buckets while it reads
-# (read through the reader's routing::parent_of_line by sparse_leaf_list)
-function(add_reader_refusal_test name expected parents)
-    add_test(NAME reader_refuses_${name} COMMAND sparse_leaf_list ${parents})
-    set_tests_properties(reader_refuses_${name} PROPERTIES
-        LABELS reader0
-        PASS_REGULAR_EXPRESSION "${expected}"
-    )
-endfunction()
-
-add_reader_refusal_test(too_deep "parent prefix deeper than 5" ${FIXTURES}/parents_too_deep)
-add_reader_refusal_test(bad_symbol "invalid symbol 'xyz'" ${FIXTURES}/parents_bad_symbol)
-
-
-
 # the stage 0 reader without its main, with the loader of the datasets it reads, and MatchableMaker, which
 # it saves leaves with; an object library, so every task's object is linked and sets its own run function,
 # as in data_reader_stage_0
@@ -259,15 +240,15 @@ set(READER0_DATASETS ${FIXTURES}/importers/expected)
 
 
 # reader0_<name>: the words the stage 0 reader keeps from the fixture data and its datasets for these
-# tasks, in this dictionary mode, with their leaves and properties
+# tasks, in this dictionary mode, with their properties
 # (test/fixtures/reader0/expected/<name>)
 function(add_reader0_test name mode)
     add_test(
         NAME reader0_${name}
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
                 ${READER0_EXPECTED}/${name}
-                $<TARGET_FILE:reader0_fixture> ${READER0_DATA} ${READER0_DATASETS}
-                ${FIXTURES}/parents_small ${mode} ${CMAKE_CURRENT_BINARY_DIR}/reader0_${name} ${ARGN}
+                $<TARGET_FILE:reader0_fixture> ${READER0_DATA} ${READER0_DATASETS} ${mode}
+                ${CMAKE_CURRENT_BINARY_DIR}/reader0_${name} ${ARGN}
     )
     set_tests_properties(reader0_${name} PROPERTIES LABELS reader0)
 endfunction()
@@ -295,7 +276,7 @@ add_reader0_test(shtroizel none "saving matchables")
 foreach(name reader0_refuses_dataset reader0_refuses_dataset_stops)
     add_test(
         NAME ${name}
-        COMMAND reader0_fixture ${READER0_DATA} ${FIXTURES}/importers/refused ${FIXTURES}/parents_small all
+        COMMAND reader0_fixture ${READER0_DATA} ${FIXTURES}/importers/refused all
                 ${CMAKE_CURRENT_BINARY_DIR}/${name} "reading 3202"
     )
 endforeach()
@@ -304,11 +285,22 @@ set_tests_properties(reader0_refuses_dataset PROPERTIES
 )
 set_tests_properties(reader0_refuses_dataset_stops PROPERTIES LABELS reader0 WILL_FAIL TRUE)
 
+# reader0_header: the leaf list and the leaf header saving writes for words added as the reading tasks add
+# them, byte for byte
+add_executable(reader0_header_check reader0_header_check.cpp)
+target_link_libraries(reader0_header_check reader0)
+add_test(
+    NAME reader0_header
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py ${READER0_EXPECTED}/header
+            $<TARGET_FILE:reader0_header_check> ${READER0_DATA} ${CMAKE_CURRENT_BINARY_DIR}/reader0_header
+)
+set_tests_properties(reader0_header PROPERTIES LABELS reader0)
+
 # reader0_saved: saving writes one header per leaf with words, declaring exactly its words and their
 # property values, and the leaf list
 add_test(
     NAME reader0_saved
-    COMMAND reader0_fixture ${READER0_DATA} ${READER0_DATASETS} ${FIXTURES}/parents_small all
+    COMMAND reader0_fixture ${READER0_DATA} ${READER0_DATASETS} all
             ${CMAKE_CURRENT_BINARY_DIR}/reader0_saved ${READ_DICTIONARIES} "reading Crumbs" "reading hints"
             "saving matchables"
 )
@@ -323,7 +315,7 @@ set_tests_properties(reader0_saved PROPERTIES
 # a full build do
 add_test(
     NAME reader0_saved_grown
-    COMMAND reader0_fixture ${READER0_DATA} ${READER0_DATASETS} ${FIXTURES}/parents_small all
+    COMMAND reader0_fixture ${READER0_DATA} ${READER0_DATASETS} all
             ${CMAKE_CURRENT_BINARY_DIR}/reader0_saved_grown ${READ_DICTIONARIES} "reading Crumbs"
             "reading hints" "saving matchables"
 )
@@ -356,9 +348,8 @@ set_tests_properties(reader0_round_trip_grown PROPERTIES
 
 
 
-# full_data: the stage 0 reader over all of data_reader/data and the datasets import_full writes from it,
-# with the real parent prefixes; reader0_full.py checks how the modes relate and prints counts compared
-# with expected/full
+# full_data: the stage 0 reader over all of data_reader/data and the datasets import_full writes from it;
+# reader0_full.py checks how the modes relate and prints counts compared with expected/full
 set(FULL_DATA ${CMAKE_CURRENT_BINARY_DIR}/full_data)
 set(IMPORT_FULL ${CMAKE_CURRENT_BINARY_DIR}/import_full)
 add_test(
@@ -381,8 +372,7 @@ add_test(
     NAME reader0_full
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py ${READER0_EXPECTED}/full
             ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/reader0_full.py $<TARGET_FILE:reader0_fixture>
-            ${FULL_DATA} ${IMPORT_FULL} ${MATCHMAKER_ROOT}/scripts/parent_prefixes
-            ${CMAKE_CURRENT_BINARY_DIR}/reader0_full
+            ${FULL_DATA} ${IMPORT_FULL} ${CMAKE_CURRENT_BINARY_DIR}/reader0_full
 )
 set_tests_properties(reader0_full PROPERTIES LABELS full_data FIXTURES_REQUIRED "full_data;import_full")
 
@@ -720,12 +710,12 @@ add_test(
 find_program(SIZE_TOOL NAMES size llvm-size)
 add_test(
     NAME link_size_warns
-    COMMAND ${CMAKE_COMMAND} -DLIB=$<TARGET_FILE:sparse_leaf_list> -DLIMIT=1 -DSIZE=${SIZE_TOOL}
+    COMMAND ${CMAKE_COMMAND} -DLIB=$<TARGET_FILE:array_cuts_check> -DLIMIT=1 -DSIZE=${SIZE_TOOL}
             -P ${MATCHMAKER_ROOT}/workspace_common/check_lib_size.cmake
 )
 add_test(
     NAME link_size_quiet
-    COMMAND ${CMAKE_COMMAND} -DLIB=$<TARGET_FILE:sparse_leaf_list> -DLIMIT=1000000000 -DSIZE=${SIZE_TOOL}
+    COMMAND ${CMAKE_COMMAND} -DLIB=$<TARGET_FILE:array_cuts_check> -DLIMIT=1000000000 -DSIZE=${SIZE_TOOL}
             -P ${MATCHMAKER_ROOT}/workspace_common/check_lib_size.cmake
 )
 set_tests_properties(link_pool link_size_warns link_size_quiet PROPERTIES LABELS link)
@@ -793,7 +783,7 @@ set_tests_properties(leaf_objects_fewer_objects PROPERTIES
     PASS_REGULAR_EXPRESSION "leaf_objects.cmake lists 0 objects for the 1 leaves"
 )
 set_tests_properties(link_size_warns PROPERTIES
-    PASS_REGULAR_EXPRESSION "sparse_leaf_list loads [0-9]+ bytes"
+    PASS_REGULAR_EXPRESSION "array_cuts_check loads [0-9]+ bytes"
 )
 set_tests_properties(link_size_quiet PROPERTIES FAIL_REGULAR_EXPRESSION "loads")
 

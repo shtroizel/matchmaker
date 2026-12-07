@@ -364,9 +364,8 @@ def build_and_install(retain, retain_leaves, force_stage_1, jobs,
                 exit(1)
 
             run_data_reader_cmd = [data_reader_stage_0, data_reader_stage_0_data, datasets_dir,
-                                   book_vocabulary_dir, out_dir,
-                                   matchmaker_root + 'scripts/parent_prefixes', leaf_list, dictionary,
-                                   books, leaf_budget]
+                                   book_vocabulary_dir, out_dir, leaf_list, dictionary, books,
+                                   leaf_budget]
             if subprocess.run(run_data_reader_cmd).returncode != 0:
                 print('\ndata_reader_stage_0 failed')
                 build_cmd_as_str = ''

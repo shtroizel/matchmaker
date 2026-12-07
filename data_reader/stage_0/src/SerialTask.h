@@ -27,7 +27,6 @@ PROPERTYx6_MATCHABLE(
 
     SerialTask,
 
-    preparing_spc_prefixes,
     reading_spc_Crumbs,
     reading_spc_hints,
     reading_spc_3201_spc__parl_SINGLE_parr_,

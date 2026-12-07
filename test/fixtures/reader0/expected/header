@@ -1,0 +1,35 @@
+== leaf list
+donx27_29ab8255632d don't
+== donx27_29ab8255632d.h
+#pragma once
+
+
+#include <matchable/matchable.h>
+#include <matchable/matchable_fwd.h>
+#include <matchmaker/word_order.h>
+
+
+
+MATCHABLE_FWD(word_donx27_29ab8255632d)
+MATCHABLE_SORTKEY(word_donx27_29ab8255632d, mm_word_key)
+PROPERTYx9_MATCHABLE(int8_t, pos, int, ordinal_summation, int8_t, is_name, int8_t, is_male_name, int8_t, is_female_name, int8_t, is_place, int8_t, is_compound, int8_t, is_acronym, int8_t, is_phrase, word_donx27_29ab8255632d, esc_don_sqt_t, esc_Pat, esc_Q, esc_run, esc_Shtroizel, esc_shtroizel)
+MATCHABLE_VARIANT_PROPERTY_VALUES(word_donx27_29ab8255632d, esc_don_sqt_t, pos, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+MATCHABLE_VARIANT_PROPERTY_VALUE(word_donx27_29ab8255632d, esc_don_sqt_t, ordinal_summation, 53)
+MATCHABLE_VARIANT_PROPERTY_VALUES(word_donx27_29ab8255632d, esc_Pat, pos, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+MATCHABLE_VARIANT_PROPERTY_VALUE(word_donx27_29ab8255632d, esc_Pat, ordinal_summation, 37)
+MATCHABLE_VARIANT_PROPERTY_VALUE(word_donx27_29ab8255632d, esc_Pat, is_name, 1)
+MATCHABLE_VARIANT_PROPERTY_VALUE(word_donx27_29ab8255632d, esc_Pat, is_female_name, 1)
+MATCHABLE_VARIANT_PROPERTY_VALUE(word_donx27_29ab8255632d, esc_Pat, is_male_name, 1)
+MATCHABLE_VARIANT_PROPERTY_VALUE(word_donx27_29ab8255632d, esc_Pat, is_compound, 1)
+MATCHABLE_VARIANT_PROPERTY_VALUES(word_donx27_29ab8255632d, esc_Q, pos, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+MATCHABLE_VARIANT_PROPERTY_VALUE(word_donx27_29ab8255632d, esc_Q, ordinal_summation, 17)
+MATCHABLE_VARIANT_PROPERTY_VALUE(word_donx27_29ab8255632d, esc_Q, is_phrase, 1)
+MATCHABLE_VARIANT_PROPERTY_VALUE(word_donx27_29ab8255632d, esc_Q, is_acronym, 1)
+MATCHABLE_VARIANT_PROPERTY_VALUES(word_donx27_29ab8255632d, esc_run, pos, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0)
+MATCHABLE_VARIANT_PROPERTY_VALUE(word_donx27_29ab8255632d, esc_run, ordinal_summation, 53)
+MATCHABLE_VARIANT_PROPERTY_VALUES(word_donx27_29ab8255632d, esc_Shtroizel, pos, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+MATCHABLE_VARIANT_PROPERTY_VALUE(word_donx27_29ab8255632d, esc_Shtroizel, ordinal_summation, 132)
+MATCHABLE_VARIANT_PROPERTY_VALUE(word_donx27_29ab8255632d, esc_Shtroizel, is_name, 1)
+MATCHABLE_VARIANT_PROPERTY_VALUES(word_donx27_29ab8255632d, esc_shtroizel, pos, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+MATCHABLE_VARIANT_PROPERTY_VALUE(word_donx27_29ab8255632d, esc_shtroizel, ordinal_summation, 132)
+MATCHABLE_VARIANT_PROPERTY_VALUE(word_donx27_29ab8255632d, esc_shtroizel, is_name, 1)

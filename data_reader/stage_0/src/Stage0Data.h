@@ -7,17 +7,14 @@ matchable with by_index required for stage 0 reader
 #include <matchable/matchable_fwd.h>
 #include <matchable/matchable.h>
 
-#include <functional>
+#include <deque>
 #include <map>
-#include <set>
 #include <string>
 #include <vector>
 
 #include <matchmaker/data_reader_common.h>
 #include <matchmaker/parts_of_speech.h>
-#include <matchmaker/word_order.h>
 
-#include <Prefix.h>
 #include <SerialTask.h>
 
 
@@ -49,7 +46,6 @@ namespace Stage0Data
     std::string & datasets_dir();
     std::string & book_vocab_dir();
     std::string & output_dir();
-    std::string & parents_filename();
     std::string & leaves_filename();
     // the most words in a leaf (leaf_cuts.h)
     int & leaf_budget();
@@ -61,19 +57,21 @@ namespace Stage0Data
     // annotate, so they see all the words (each in SerialTask order); unselected books are left out
     std::vector<SerialTask::Type> reading_order();
 
-    // characters of each parent prefix, the root ("") included
-    std::set<std::string> & parent_prefixes();
+    // the attributes a leaf header holds for a word, in the order it declares them
+    std::vector<word_attribute::Type> const & saved_attributes();
 
-    struct TermLess
+    // a word the reader keeps
+    struct Word
     {
-        bool operator()(std::string const & l, std::string const & r) const
-        {
-            return mm_word_less(l, r);
-        }
+        std::string spelling;
+        parts_of_speech::Flags pos;
+        // the saved attributes the word has, in the order its sources set them, which is the order its
+        // leaf header gives them in
+        std::vector<word_attribute::Type> attributes;
     };
 
-    // leaves holding at least one word, keyed by their characters, in term order
-    std::map<std::string, Prefix, TermLess> & leaves();
+    // the word table: every word kept, each once, in the order the reader first met them
+    std::deque<Word> const & words();
 
     // ***************************
 
@@ -108,10 +106,8 @@ namespace Stage0Data
         parts_of_speech::Flags const & pos_flags
     );
 
-    // the leaf for str, created when missing only if create is true (else nullptr)
-    Prefix * lookup(std::string const & str, bool create);
-
-    void foreach_prefix(std::function<void (Prefix & p)> func);
+    // the sum of a word's letters, a and A counting 1 and z and Z 26
+    int ordinal_summation(std::string const & word);
 
     // ********************************
 }

@@ -5,16 +5,47 @@
 #include <fstream>
 #include <iostream>
 #include <set>
-#include <utility>
+#include <string>
 #include <vector>
 
+#include <matchable/MatchableMaker.h>
+
+#include <matchmaker/parts_of_speech.h>
 #include <matchmaker/word_order.h>
 
 #include <leaf_cuts.h>
-#include <Prefix.h>
 #include <read_datasets.h>
 #include <SerialTask.h>
 #include <Stage0Data.h>
+
+
+
+namespace
+{
+    // a word as a variant of its leaf, with the values its header holds: each part of speech as a 0 or a
+    // 1, the ordinal summation, and a 1 for each attribute the word has
+    matchable::MatchableVariant variant_of(Stage0Data::Word const & word)
+    {
+        matchable::MatchableVariant variant;
+        variant.variant_name = "esc_" + matchable::escapable::escape_all(word.spelling);
+
+        std::vector<std::string> pos;
+        for (auto const & part : parts_of_speech::variants_by_string())
+            pos.push_back(word.pos.is_set(part) ? "1" : "0");
+        variant.properties.emplace_back("pos", "", pos);
+
+        variant.properties.emplace_back(
+            "ordinal_summation",
+            std::to_string(Stage0Data::ordinal_summation(word.spelling)),
+            std::vector<std::string>{}
+        );
+
+        for (auto const & attribute : word.attributes)
+            variant.properties.emplace_back("is_" + attribute.as_string(), "1", std::vector<std::string>{});
+
+        return variant;
+    }
+}
 
 
 
@@ -23,27 +54,17 @@ void save_matchables(SerialTask::Type task)
     // the dataset written by hand, which is kept with the data, adds its words in every mode
     read_dataset(std::filesystem::path{Stage0Data::data_dir()} / "shtroizel", task);
 
-    // every word kept, in term order; the reader's buckets all declare the same properties
-    std::vector<std::pair<std::string, matchable::MatchableVariant const *>> words;
-    std::vector<std::pair<std::string, std::string>> property_types_and_names;
-    Stage0Data::foreach_prefix(
-        [&](Prefix & p)
-        {
-            for (auto & [name, m] : p.as_mutable_maker().matchables)
-            {
-                if (property_types_and_names.empty())
-                    property_types_and_names = m->property_types_and_names;
-                for (auto const & v : m->variants())
-                    words.emplace_back(matchable::escapable::unescape_all(v.variant_name), &v);
-            }
-        }
-    );
+    // every word kept, in term order
+    std::vector<Stage0Data::Word const *> words;
+    words.reserve(Stage0Data::words().size());
+    for (auto const & word : Stage0Data::words())
+        words.push_back(&word);
     std::sort(words.begin(), words.end(),
-              [](auto const & l, auto const & r) { return mm_word_less(l.first, r.first); });
+              [](auto const * l, auto const * r) { return mm_word_less(l->spelling, r->spelling); });
     std::vector<std::string> terms;
     terms.reserve(words.size());
-    for (auto const & w : words)
-        terms.push_back(w.first);
+    for (auto const * word : words)
+        terms.push_back(word->spelling);
     std::vector<size_t> const starts = leaf_cuts::starts(terms, leaf_cuts::rule(Stage0Data::leaf_budget()));
 
     task.set_progress(0);
@@ -67,10 +88,13 @@ void save_matchables(SerialTask::Type task)
         matchable::MatchableMaker mm;
         mm.includes.push_back("matchmaker/word_order.h");
         matchable::Matchable * m = mm.grab("word_" + name);
-        m->property_types_and_names = property_types_and_names;
+        m->add_property("int8_t", "pos");
+        m->add_property("int", "ordinal_summation");
+        for (auto const & attribute : Stage0Data::saved_attributes())
+            m->add_property("int8_t", "is_" + attribute.as_string());
         m->sortkey = "mm_word_key";
         for (size_t i = starts[l]; i < end; ++i)
-            m->add_variant(*words[i].second);
+            m->add_variant(variant_of(*words[i]));
 
         std::string const path = Stage0Data::output_dir() + "/" + name + "/" + name + ".h";
         std::filesystem::create_directories(std::filesystem::path(path).parent_path());

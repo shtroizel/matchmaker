@@ -1,9 +1,8 @@
-// reader0_fixture <data dir> <datasets dir> <parent prefix file> <none|reduced|all> <work dir> <task>...
+// reader0_fixture <data dir> <datasets dir> <none|reduced|all> <work dir> <task>...
 // Runs the named stage 0 reader tasks ("reading 3202", ...) over a data directory and the datasets written
-// from it, in the order data_reader_stage_0 runs them, and prints each word kept, in term order, with the
-// reader's bucket for it while reading and its properties, then each book vocabulary written. With the
-// task "saving matchables" it also saves, as the reader does last, and checks what was written against
-// the words kept.
+// from it, in the order data_reader_stage_0 runs them, and prints each word kept, in term order, with its
+// properties, then each book vocabulary written. With the task "saving matchables" it also saves, as the
+// reader does last, and checks what was written against the words kept.
 #include <algorithm>
 #include <cstdlib>
 #include <filesystem>
@@ -16,10 +15,10 @@
 #include <vector>
 
 #include <matchable/matchable.h>
-#include <matchable/MatchableMaker.h>
 
 #include <matchmaker/data_reader_common.h>
 #include <matchmaker/parts_of_speech.h>
+#include <matchmaker/word_order.h>
 
 #include <leaf_cuts.h>
 #include <SerialTask.h>
@@ -42,42 +41,29 @@ namespace
     }
 
 
-    struct Word
+    // the words kept, in term order
+    std::vector<Stage0Data::Word const *> kept_words()
     {
-        std::string term;
-        std::string leaf;
-        std::string line;
-    };
+        std::vector<Stage0Data::Word const *> words;
+        for (auto const & word : Stage0Data::words())
+            words.push_back(&word);
+        std::sort(words.begin(), words.end(),
+                  [](auto const * l, auto const * r) { return mm_word_less(l->spelling, r->spelling); });
+        return words;
+    }
 
 
-    std::string describe(matchable::MatchableVariant const & v)
+    std::string describe(Stage0Data::Word const & word)
     {
         std::string pos;
-        std::string ordinal_summation;
+        for (auto const & part : parts_of_speech::variants_by_string())
+            if (word.pos.is_set(part))
+                pos += part.as_string();
         std::string attributes;
-        for (auto const & [name, value, values] : v.properties)
-        {
-            if (name == "pos")
-            {
-                auto const & pos_variants = parts_of_speech::variants_by_string();
-                for (size_t i = 0; i < values.size() && i < pos_variants.size(); ++i)
-                    if (values[i] == "1")
-                        pos += pos_variants[i].as_string();
-            }
-            else if (name == "ordinal_summation")
-            {
-                ordinal_summation = value;
-            }
-            else if (name.rfind("is_", 0) == 0 && value == "1")
-            {
-                attributes += " " + name.substr(3);
-            }
-            else if (!value.empty() || !values.empty())
-            {
-                attributes += " " + name + "=" + value;
-            }
-        }
-        return "pos=" + pos + " os=" + ordinal_summation + attributes;
+        for (auto const & attribute : word.attributes)
+            attributes += " " + attribute.as_string();
+        return "pos=" + pos + " os=" + std::to_string(Stage0Data::ordinal_summation(word.spelling)) +
+               attributes;
     }
 
 
@@ -173,7 +159,8 @@ namespace
         int problems = 0;
         size_t values = 0;
 
-        // every kept word, with its variant and its values
+        // every kept word, with its variant and the values a header holds for it: each part of speech as
+        // a 0 or a 1, the ordinal summation, and a 1 for each flag set
         struct Kept
         {
             std::string term;
@@ -181,31 +168,19 @@ namespace
             std::map<std::pair<std::string, std::string>, std::string> values;
         };
         std::vector<Kept> all;
-        Stage0Data::foreach_prefix(
-            [&](Prefix & p)
-            {
-                for (auto const & [name, m] : p.as_maker().matchables)
-                    for (auto const & v : m->variants())
-                    {
-                        Kept k{matchable::escapable::unescape_all(v.variant_name), v.variant_name, {}};
-                        for (auto const & [property, value, values] : v.properties)
-                        {
-                            if (!value.empty())
-                                k.values[{v.variant_name, property}] = value;
-                            if (!values.empty())
-                            {
-                                std::string joined;
-                                for (auto const & element : values)
-                                    joined += (joined.empty() ? "" : ",") + element;
-                                k.values[{v.variant_name, property + "[]"}] = joined;
-                            }
-                        }
-                        all.push_back(k);
-                    }
-            }
-        );
-        std::sort(all.begin(), all.end(),
-                  [](Kept const & l, Kept const & r) { return mm_word_less(l.term, r.term); });
+        for (auto const * word : kept_words())
+        {
+            Kept k{word->spelling, "esc_" + matchable::escapable::escape_all(word->spelling), {}};
+            std::string pos;
+            for (auto const & part : parts_of_speech::variants_by_string())
+                pos += std::string{pos.empty() ? "" : ","} + (word->pos.is_set(part) ? "1" : "0");
+            k.values[{k.variant, "pos[]"}] = pos;
+            k.values[{k.variant, "ordinal_summation"}] =
+                std::to_string(Stage0Data::ordinal_summation(word->spelling));
+            for (auto const & attribute : word->attributes)
+                k.values[{k.variant, "is_" + attribute.as_string()}] = "1";
+            all.push_back(k);
+        }
         std::vector<std::string> terms;
         for (auto const & k : all)
             terms.push_back(k.term);
@@ -298,38 +273,37 @@ namespace
 
 int main(int argc, char ** argv)
 {
-    if (argc < 7)
+    if (argc < 6)
     {
-        std::cerr << "usage: " << argv[0] << " <data dir> <datasets dir> <parent prefix file>"
-                  << " <none|reduced|all> <work dir> <task>..." << std::endl;
+        std::cerr << "usage: " << argv[0] << " <data dir> <datasets dir> <none|reduced|all> <work dir>"
+                  << " <task>..." << std::endl;
         return 2;
     }
 
-    std::filesystem::path const work{argv[5]};
+    std::filesystem::path const work{argv[4]};
     std::filesystem::remove_all(work);
     std::filesystem::create_directories(work / "book_vocabulary");
     std::filesystem::create_directories(work / "out");
 
     Stage0Data::data_dir() = argv[1];
     Stage0Data::datasets_dir() = argv[2];
-    Stage0Data::parents_filename() = argv[3];
     Stage0Data::book_vocab_dir() = (work / "book_vocabulary").string();
     Stage0Data::output_dir() = (work / "out").string();
     Stage0Data::leaves_filename() = (work / "leaf_list").string();
     // LEAF_BUDGET, or a small budget so the fixture words fill several leaves
     char const * const budget = std::getenv("LEAF_BUDGET");
     Stage0Data::leaf_budget() = nullptr == budget ? 10 : std::atoi(budget);
-    Stage0Data::dictionary_mode() = dictionary_usage::from_string(argv[4]);
+    Stage0Data::dictionary_mode() = dictionary_usage::from_string(argv[3]);
     if (Stage0Data::dictionary_mode().is_nil())
     {
-        std::cerr << "unknown dictionary usage: " << argv[4] << std::endl;
+        std::cerr << "unknown dictionary usage: " << argv[3] << std::endl;
         return 2;
     }
     select_books("all");
 
     std::vector<SerialTask::Type> wanted;
     bool save = false;
-    for (int i = 6; i < argc; ++i)
+    for (int i = 5; i < argc; ++i)
     {
         auto task = SerialTask::from_string(argv[i]);
         if (task.is_nil())
@@ -346,7 +320,6 @@ int main(int argc, char ** argv)
     // the reader's progress output goes to stderr, leaving stdout for the result
     auto * const out = std::cout.rdbuf(std::cerr.rdbuf());
     SerialTask::reset_progress();
-    run(SerialTask::preparing_spc_prefixes::grab());
     for (auto const & task : Stage0Data::reading_order())
         if (std::find(wanted.begin(), wanted.end(), task) != wanted.end())
             run(task);
@@ -356,22 +329,8 @@ int main(int argc, char ** argv)
 
     int const save_problems = save ? check_saved(work) : 0;
 
-    std::vector<Word> words;
-    Stage0Data::foreach_prefix(
-        [&words](Prefix & p)
-        {
-            for (auto const & [name, m] : p.as_maker().matchables)
-                for (auto const & v : m->variants())
-                {
-                    std::string const term = matchable::escapable::unescape_all(v.variant_name);
-                    words.push_back({term, p.escaped_and_delimited(' '), describe(v)});
-                }
-        }
-    );
-    std::sort(words.begin(), words.end(),
-              [](Word const & l, Word const & r) { return mm_word_less(l.term, r.term); });
-    for (auto const & w : words)
-        std::cout << "[" << w.term << "] " << w.leaf << " | " << w.line << "\n";
+    for (auto const * word : kept_words())
+        std::cout << "[" << word->spelling << "] " << describe(*word) << "\n";
 
     for (auto const & book : Buch::variants_by_index())
     {

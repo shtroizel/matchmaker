@@ -82,15 +82,10 @@ set(
     src/Stage0Data.h
     src/data_reader_stage_0.cpp
 
-    src/Prefix.cpp
-    src/Prefix.h
-    src/prepare_prefixes.cpp
-    src/prepare_prefixes.h
     src/read_crumbs.cpp
     src/read_crumbs.h
     src/read_datasets.cpp
     src/read_datasets.h
-    src/routing.h
     src/save_matchables.cpp
     src/save_matchables.h
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# reader0_full.py <reader0_fixture> <data dir> <datasets dir> <parent prefix file> <work dir>
+# reader0_full.py <reader0_fixture> <data dir> <datasets dir> <work dir>
 # Runs the stage 0 reader over the full data and the datasets written from it, checks how its results
 # relate, then prints a summary
 # (counts per mode) for expect_output.py to compare:
@@ -7,14 +7,14 @@
 # - every book vocabulary word is a word, and the vocabulary is the same in every mode
 # - none is the books (vocabulary and hints) and the words saving adds; reduced adds every dictionary but
 #   3201 SINGLE and COMPOUND; all adds SINGLE and COMPOUND
-# - a word kept in more than one mode has the same leaf, parts of speech, ordinal summation and flags
+# - a word kept in more than one mode has the same parts of speech, ordinal summation and flags
 
 import collections
 import os
 import subprocess
 import sys
 
-fixture, data, datasets, parents, work = sys.argv[1:6]
+fixture, data, datasets, work = sys.argv[1:5]
 
 # the default leaf budget, so the leaf counts are those of a real build
 env = dict(os.environ, LEAF_BUDGET='170')
@@ -40,7 +40,7 @@ processes = {}
 for name, (mode, tasks) in runs.items():
     output = os.path.join(work, name)
     with open(output + '.out', 'wb') as out, open(output + '.err', 'wb') as err:
-        processes[name] = subprocess.Popen([fixture, data, datasets, parents, mode, output] + tasks,
+        processes[name] = subprocess.Popen([fixture, data, datasets, mode, output] + tasks,
                                            env=env, stdout=out, stderr=err)
 
 problems = []
@@ -67,10 +67,9 @@ def load(name):
             elif in_vocabulary:
                 vocabulary.append(line[5:-1])
             else:
-                bar = line.rfind(' | ')
-                leaf_start = line.rfind('] ', 0, bar)
-                pos, os_, *flags = line[bar + 3:].split(' ')
-                words[line[1:leaf_start]] = (line[leaf_start + 2:bar], pos, os_, frozenset(flags))
+                word_end = line.rfind('] pos=')
+                pos, os_, *flags = line[word_end + 2:].split(' ')
+                words[line[1:word_end]] = (pos, os_, frozenset(flags))
     return words, vocabulary, saved
 
 
@@ -114,11 +113,11 @@ if problems:
 
 for m in modes:
     kept = results[m][0]
-    flags = collections.Counter(f for (_, _, _, fs) in kept.values() for f in fs)
-    pos = collections.Counter(p for (_, ps, _, _) in kept.values() for p in ps[len('pos='):])
+    flags = collections.Counter(f for (_, _, fs) in kept.values() for f in fs)
+    pos = collections.Counter(p for (ps, _, _) in kept.values() for p in ps[len('pos='):])
     print(m + ':')
     print('    ' + results[m][2])
     print('    vocabulary ' + str(len(vocabulary)) + ', words with parts of speech ' +
-          str(sum(1 for (_, ps, _, _) in kept.values() if ps != 'pos=')))
+          str(sum(1 for (ps, _, _) in kept.values() if ps != 'pos=')))
     print('    flags ' + ' '.join(f + '=' + str(n) for f, n in sorted(flags.items())))
     print('    pos ' + ' '.join(p + '=' + str(n) for p, n in sorted(pos.items())))

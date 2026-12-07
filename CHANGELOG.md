@@ -65,6 +65,9 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   saved again, is the same file byte for byte, for the fixture's small leaves and for one leaf of every
   fixture word, whose header grows its type as a full build's do. leaf_round_trip_check runs the same
   on any build's leaf headers
+- reader0_header: the leaf list and the leaf header the stage 0 reader saves for a few words added as
+  its tasks add them, byte for byte. A word of two sources has the parts of speech of both and its flags
+  in the order the sources set them, and a source that only annotates adds no word
 - `-DMINI_BUILD_JOBS=<n>` sets the -j of each mini build in the test suite (default: the processor count)
 - `--array_form=<binary|text>` in build_and_install.py (`ARRAY_FORM` in CMake): the form the generated
   arrays are compiled in. In the binary form, the default, the stage 1 reader writes each file's ints in
@@ -137,8 +140,7 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   file no longer compiles everything again
 - Requires matchable 16.0.0 (unreleased: matchable's dev branch at 852c80c), which compares
   names as unsigned bytes, lets each leaf declare its sort key, lets matchmaker search a leaf's names
-  with its own comparison and finds a MatchableMaker variant by name in constant time, so the stage 0
-  reader no longer searches a bucket's words for each word it adds or annotates
+  with its own comparison and finds a MatchableMaker variant by name in constant time
 - mm_lookup(), mm_lookup_any_case() and mm_complete() search the leaves' first words and then one leaf's
   names, comparing words where they are: none of them allocates, and mm_complete() takes O(log N) string
   comparisons however many terms match. Each leaf gives its names table (mm_names_<leaf>) instead of a
@@ -157,8 +159,7 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   by content: a leaf ends before a word whose hash is 0 mod 60 once it holds 20 words, and always at the
   budget, so the same words always give the same leaves and an added word usually changes only its own
   leaf. Leaves are named by up to 4 bytes of their first word and 12 hex digits of its hash, and lookups
-  binary search the leaves' first words. The reader still sorts words into the parent prefix buckets while
-  reading. Term indexes and mm_* answers are unchanged
+  binary search the leaves' first words. Term indexes and mm_* answers are unchanged
 - The leaves go into 4 libraries instead of 16 (`LEAFLIB_COUNT`); each holds about a quarter of a
   complete build
 - Every library links with gold where it is available (except on sparc64), the leaf libraries too; gold is
@@ -202,8 +203,13 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
 - The reader0 tests read the datasets of test/fixtures/importers/expected, and reader0_full those that
   import_full writes; reader0_shtroizel finds the words of the dataset written by hand, and
   reader0_refuses_dataset that a dataset which doesn't load stops the reader
-- A file matchmaker names has no .txt: scripts/parent_prefixes.txt is scripts/parent_prefixes, and the
-  test fixtures and the working files of the tests follow. A file a third party named keeps its name
+- A file matchmaker names has no .txt, the test fixtures and the working files of the tests among
+  them. A file a third party named keeps its name
+- The stage 0 data reader keeps its words in one table, each with its parts of speech and its flags,
+  where it sorted them into a bucket for each parent prefix while it read. Every leaf header is as it
+  was. Its arguments after the output directory move up by one, since the parent prefix file is gone,
+  and so is its task `preparing prefixes`
+- The reader0 expected files list each word without its bucket
 - The Crumbs keys are the Crumbs hints. The file is someone's notes on the book's terms, helpful and no
   authority, and "key" stays the name of a word's sort key. It is `hints/hints` in
   data_reader/data/Crumbs/Crumbs.tar.gz, where it was `keys/keys`, and a `--data_dir` holds it under
@@ -217,6 +223,8 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
 - mm_definition(). The only definitions were those of 26 Crumbs hints, each a list of terms, and the
   library no longer holds them. The stage 1 reader passes over the definition lines of the hints file;
   the stage 0 reader still adds their words to the dictionary, so no term's index changes
+- scripts/parent_prefixes.txt, which defined the prefix tree and last only sorted the stage 0 reader's
+  words into buckets while it read, and the reader_refuses tests of that file
 
 ### Fixed
 - The stage 1 reader read one element before the start of its longest order while finding the terms of
