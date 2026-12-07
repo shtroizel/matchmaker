@@ -2,7 +2,8 @@
 // Runs the named stage 0 reader tasks ("reading 3202", ...) over a data directory and the datasets written
 // from it, in the order data_reader_stage_0 runs them, and prints each word kept, in term order, with its
 // properties, then each book vocabulary written. With the task "saving matchables" it also saves, as the
-// reader does last, and checks what was written against the words kept.
+// reader does last, and checks what was written against the words kept, and that the word table has them
+// in strict term order with each word looking itself up.
 #include <algorithm>
 #include <cstdlib>
 #include <filesystem>
@@ -18,11 +19,13 @@
 
 #include <matchmaker/data_reader_common.h>
 #include <matchmaker/parts_of_speech.h>
-#include <matchmaker/word_order.h>
 
 #include <leaf_cuts.h>
 #include <SerialTask.h>
 #include <Stage0Data.h>
+
+#include "lookup_checks.h"
+#include "reader0_table.h"
 
 
 
@@ -45,10 +48,8 @@ namespace
     std::vector<Stage0Data::Word const *> kept_words()
     {
         std::vector<Stage0Data::Word const *> words;
-        for (auto const & word : Stage0Data::words())
-            words.push_back(&word);
-        std::sort(words.begin(), words.end(),
-                  [](auto const * l, auto const * r) { return mm_word_less(l->spelling, r->spelling); });
+        for (int i = 0; i < Stage0Data::words().count(); ++i)
+            words.push_back(&Stage0Data::words().at(i));
         return words;
     }
 
@@ -158,6 +159,15 @@ namespace
     {
         int problems = 0;
         size_t values = 0;
+
+        lookup_checks::terms(
+            table_lookups(),
+            [&problems](std::string const & message)
+            {
+                if (++problems <= 20)
+                    std::cerr << message << std::endl;
+            }
+        );
 
         // every kept word, with its variant and the values a header holds for it: each part of speech as
         // a 0 or a 1, the ordinal summation, and a 1 for each flag set

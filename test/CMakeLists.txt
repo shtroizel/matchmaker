@@ -296,8 +296,22 @@ add_test(
 )
 set_tests_properties(reader0_header PROPERTIES LABELS reader0)
 
+# reader0_lookups: the stage 0 reader's word table passes the lookup checks mini_library_check runs on a
+# library, and it holds the terms of the mini library's dump at the dump's indexes
+add_executable(reader0_lookups_check reader0_lookups_check.cpp)
+target_link_libraries(reader0_lookups_check reader0)
+add_test(
+    NAME reader0_lookups
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_terms.py
+            ${READER0_EXPECTED}/mini_library
+            $<TARGET_FILE:reader0_lookups_check> ${READER0_DATA} ${READER0_DATASETS}
+            ${CMAKE_CURRENT_BINARY_DIR}/reader0_lookups
+)
+set_tests_properties(reader0_lookups PROPERTIES LABELS reader0)
+
 # reader0_saved: saving writes one header per leaf with words, declaring exactly its words and their
-# property values, and the leaf list
+# property values, and the leaf list; the word table has the words in strict term order, each looking
+# itself up
 add_test(
     NAME reader0_saved
     COMMAND reader0_fixture ${READER0_DATA} ${READER0_DATASETS} all
@@ -931,7 +945,7 @@ set_tests_properties(mini_library_by_spelling PROPERTIES LABELS mini_build FIXTU
 # mini_library_one_check: --check=locations runs the locations check alone; mini_library_unknown_check: a
 # name that belongs to no check is refused with the names that do
 set(MINI_OTHER_CHECKS
-    "terms|longest|ordinal_summation|completion|lookup_any_case|no_allocations|out_of_range"
+    "terms|longest|ordinal_summation|completion|lookup|lookup_any_case|no_allocations|out_of_range"
 )
 add_test(
     NAME mini_library_one_check

@@ -68,6 +68,16 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
 - reader0_header: the leaf list and the leaf header the stage 0 reader saves for a few words added as
   its tasks add them, byte for byte. A word of two sources has the parts of speech of both and its flags
   in the order the sources set them, and a source that only annotates adds no word
+- The stage 0 reader's word table answers lookups as the library does, an index being a word's place in
+  term order: its count, the word at an index, the index of a word or the index it would have, and the
+  case forms of a word. Saving takes the words in that order from the table. Only saving and the tests
+  read the lookups yet
+- reader0_lookups: the word table passes the lookup checks mini_library_check runs on a library, which
+  test/lookup_checks.h holds for both, and it has the terms of the mini library's dump at the dump's
+  indexes. reader0_saved and reader0_full find the table in strict term order with each word looking
+  itself up
+- The `lookup` check of mini_library_check: a lookup gives the first index whose term is not before the
+  word, and finds the word only when it is the term there
 - `-DMINI_BUILD_JOBS=<n>` sets the -j of each mini build in the test suite (default: the processor count)
 - `--array_form=<binary|text>` in build_and_install.py (`ARRAY_FORM` in CMake): the form the generated
   arrays are compiled in. In the binary form, the default, the stage 1 reader writes each file's ints in

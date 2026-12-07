@@ -10,6 +10,7 @@ matchable with by_index required for stage 0 reader
 #include <deque>
 #include <map>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include <matchmaker/data_reader_common.h>
@@ -70,8 +71,41 @@ namespace Stage0Data
         std::vector<word_attribute::Type> attributes;
     };
 
-    // the word table: every word kept, each once, in the order the reader first met them
-    std::deque<Word> const & words();
+    // The word table: every word kept, each once. An index is a word's place in term order
+    // (word_order.h), so a word added moves the words after it up by one. count(), at(), lookup() and
+    // lookup_any_case() answer as the library's mm_ functions of those names do
+    class WordTable
+    {
+    public:
+        // the word of that spelling, or nullptr
+        Word * find(std::string const & spelling);
+
+        // the word of that spelling, added when new
+        Word & add(std::string const & spelling);
+
+        int count() const;
+
+        // the word at an index within [0, count())
+        Word const & at(int index) const;
+
+        // the index of the word of that spelling, or, with found false, the index it would have
+        int lookup(std::string const & spelling, bool & found) const;
+
+        // the case forms of a word, which sit together: the index of the first, or the index such a
+        // form would have, and how many there are
+        void lookup_any_case(std::string const & word, int & start, int & length) const;
+
+    private:
+        std::vector<Word const *> const & in_term_order() const;
+
+        // the words in the order they were added
+        std::deque<Word> word_list;
+        std::unordered_map<std::string, size_t> positions;
+        // the words in term order, sorted again once words were added
+        mutable std::vector<Word const *> term_order;
+    };
+
+    WordTable & words();
 
     // ***************************
 

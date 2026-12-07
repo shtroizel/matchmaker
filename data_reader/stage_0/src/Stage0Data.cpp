@@ -2,33 +2,27 @@
 
 #include <algorithm>
 #include <iostream>
-#include <unordered_map>
+
+#include <matchmaker/word_order.h>
 
 #include <SerialTask.h>
 
 
 
-namespace
+namespace Stage0Data
 {
-    std::deque<Stage0Data::Word> & word_table()
+    Word * WordTable::find(std::string const & spelling)
     {
-        static std::deque<Stage0Data::Word> table;
-        return table;
+        auto const found = positions.find(spelling);
+        return found == positions.end() ? nullptr : &word_list[found->second];
     }
 
 
 
-    // the word of that spelling; when the table has none, a new one if create is true, else nullptr
-    Stage0Data::Word * lookup(std::string const & spelling, bool create)
+    Word & WordTable::add(std::string const & spelling)
     {
-        static std::unordered_map<std::string, size_t> positions;
-
-        auto const found = positions.find(spelling);
-        if (found != positions.end())
-            return &word_table()[found->second];
-
-        if (!create)
-            return nullptr;
+        if (Word * const word = find(spelling))
+            return *word;
 
         // a word's variant name must spell it back
         std::string const escaped = "esc_" + matchable::escapable::escape_all(spelling);
@@ -41,17 +35,83 @@ namespace
             abort();
         }
 
-        positions.emplace(spelling, word_table().size());
-        word_table().emplace_back();
-        word_table().back().spelling = spelling;
-        return &word_table().back();
+        positions.emplace(spelling, word_list.size());
+        word_list.emplace_back();
+        word_list.back().spelling = spelling;
+        return word_list.back();
     }
-}
 
 
 
-namespace Stage0Data
-{
+    int WordTable::count() const
+    {
+        return static_cast<int>(word_list.size());
+    }
+
+
+
+    Word const & WordTable::at(int index) const
+    {
+        return *in_term_order()[index];
+    }
+
+
+
+    int WordTable::lookup(std::string const & spelling, bool & found) const
+    {
+        auto const & terms = in_term_order();
+        auto const place = std::lower_bound(
+            terms.begin(), terms.end(), spelling,
+            [](Word const * term, std::string const & s) { return mm_word_less(term->spelling, s); }
+        );
+        found = place != terms.end() && (*place)->spelling == spelling;
+        return static_cast<int>(place - terms.begin());
+    }
+
+
+
+    void WordTable::lookup_any_case(std::string const & word, int & start, int & length) const
+    {
+        // the words are in key order, so the case forms of a word sit together
+        auto const & terms = in_term_order();
+        auto const key_order =
+            [](std::string const & l, std::string const & r)
+            {
+                return mm_word_key_compare(l.data(), l.size(), r.data(), r.size());
+            };
+        auto const first = std::lower_bound(
+            terms.begin(), terms.end(), word,
+            [&](Word const * term, std::string const & w) { return key_order(term->spelling, w) < 0; }
+        );
+        auto const end = std::upper_bound(
+            first, terms.end(), word,
+            [&](std::string const & w, Word const * term) { return key_order(w, term->spelling) < 0; }
+        );
+        start = static_cast<int>(first - terms.begin());
+        length = static_cast<int>(end - first);
+    }
+
+
+
+    std::vector<Word const *> const & WordTable::in_term_order() const
+    {
+        // words are only added, so the order is that of the table while the two are of one size
+        if (term_order.size() != word_list.size())
+        {
+            term_order.clear();
+            term_order.reserve(word_list.size());
+            for (auto const & word : word_list)
+                term_order.push_back(&word);
+            std::sort(
+                term_order.begin(), term_order.end(),
+                [](Word const * l, Word const * r) { return mm_word_less(l->spelling, r->spelling); }
+            );
+        }
+        return term_order;
+    }
+
+
+
     std::string & data_dir() { static std::string s; return s; }
     std::string & datasets_dir() { static std::string s; return s; }
     std::string & book_vocab_dir() { static std::string s; return s; }
@@ -110,9 +170,10 @@ namespace Stage0Data
         return attributes;
     }
 
-    std::deque<Word> const & words()
+    WordTable & words()
     {
-        return word_table();
+        static WordTable table;
+        return table;
     }
 
 
@@ -164,7 +225,7 @@ namespace Stage0Data
             return;
 
         // a source that only annotates adds no word
-        Word * const kept = lookup(word, adds_words(task));
+        Word * const kept = adds_words(task) ? &words().add(word) : words().find(word);
         if (nullptr == kept)
             return;
 

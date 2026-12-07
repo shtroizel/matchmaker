@@ -1,6 +1,5 @@
 #include <save_matchables.h>
 
-#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -11,7 +10,6 @@
 #include <matchable/MatchableMaker.h>
 
 #include <matchmaker/parts_of_speech.h>
-#include <matchmaker/word_order.h>
 
 #include <leaf_cuts.h>
 #include <read_datasets.h>
@@ -55,16 +53,11 @@ void save_matchables(SerialTask::Type task)
     read_dataset(std::filesystem::path{Stage0Data::data_dir()} / "shtroizel", task);
 
     // every word kept, in term order
-    std::vector<Stage0Data::Word const *> words;
-    words.reserve(Stage0Data::words().size());
-    for (auto const & word : Stage0Data::words())
-        words.push_back(&word);
-    std::sort(words.begin(), words.end(),
-              [](auto const * l, auto const * r) { return mm_word_less(l->spelling, r->spelling); });
+    Stage0Data::WordTable const & words = Stage0Data::words();
     std::vector<std::string> terms;
-    terms.reserve(words.size());
-    for (auto const * word : words)
-        terms.push_back(word->spelling);
+    terms.reserve(words.count());
+    for (int i = 0; i < words.count(); ++i)
+        terms.push_back(words.at(i).spelling);
     std::vector<size_t> const starts = leaf_cuts::starts(terms, leaf_cuts::rule(Stage0Data::leaf_budget()));
 
     task.set_progress(0);
@@ -76,7 +69,7 @@ void save_matchables(SerialTask::Type task)
     for (size_t l = 0; l < starts.size(); ++l)
     {
         ++task.as_mutable_progress();
-        size_t const end = l + 1 < starts.size() ? starts[l + 1] : words.size();
+        size_t const end = l + 1 < starts.size() ? starts[l + 1] : terms.size();
         std::string const name = leaf_cuts::name(terms[starts[l]]);
         if (!names.insert(name).second)
         {
@@ -94,7 +87,7 @@ void save_matchables(SerialTask::Type task)
             m->add_property("int8_t", "is_" + attribute.as_string());
         m->sortkey = "mm_word_key";
         for (size_t i = starts[l]; i < end; ++i)
-            m->add_variant(variant_of(*words[i]));
+            m->add_variant(variant_of(words.at(static_cast<int>(i))));
 
         std::string const path = Stage0Data::output_dir() + "/" + name + "/" + name + ".h";
         std::filesystem::create_directories(std::filesystem::path(path).parent_path());
