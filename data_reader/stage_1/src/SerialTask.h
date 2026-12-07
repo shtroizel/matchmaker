@@ -8,6 +8,7 @@
 #include <matchable/matchable_fwd.h>
 
 #include <functional>
+#include <string>
 
 #include <matchmaker/data_reader_common.h>
 
@@ -16,19 +17,21 @@
 MATCHABLE_FWD(SerialTask)
 using run_func = std::function<bool (SerialTask::Type)>;
 
-PROPERTYx5_MATCHABLE(
+// datasets: the datasets a task takes links from, by name
+PROPERTYx6_MATCHABLE(
     run_func, run,
     unsigned long, progress,
     unsigned long, goal,
     int, progress_steps,
     int, printed_progress,
+    std::string, datasets,
 
     SerialTask,
 
     discover_spc_book_spc_vocabulary,
-    reading_spc_Keys,
-    reading_spc_51155,
-    reading_spc_3202,
+    linking_spc_hints,
+    linking_spc_51155,
+    linking_spc_3202,
     fill_spc_reflections,
     calculating_spc_longest_spc_words,
     discover_spc_embedded_spc_words,

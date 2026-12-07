@@ -24,7 +24,7 @@ void print_usage();
 
 int main(int argc, char ** argv)
 {
-    if (argc < 3 || argc > 7)
+    if (argc < 4 || argc > 8)
     {
         print_usage();
         return 2;
@@ -33,13 +33,14 @@ int main(int argc, char ** argv)
     std::cout << "******* stage 1 data reader *******\n" << std::endl;
 
     Stage1Data::nil.as_mutable_data_dir() = argv[1];
-    Stage1Data::nil.as_mutable_workspace_dir() = argv[2];
-    int thread_count = argc >= 4 ? std::atoi(argv[3]) : (int) std::thread::hardware_concurrency();
+    Stage1Data::nil.as_mutable_datasets_dir() = argv[2];
+    Stage1Data::nil.as_mutable_workspace_dir() = argv[3];
+    int thread_count = argc >= 5 ? std::atoi(argv[4]) : (int) std::thread::hardware_concurrency();
     if (thread_count < 1)
         thread_count = 1;
     Stage1Data::nil.as_mutable_thread_count() = thread_count;
 
-    if (!select_books(argc >= 5 ? argv[4] : "all"))
+    if (!select_books(argc >= 6 ? argv[5] : "all"))
     {
         print_usage();
         return 2;
@@ -49,7 +50,7 @@ int main(int argc, char ** argv)
         std::cout << " " << book;
     std::cout << "\n" << std::endl;
 
-    int const array_budget = argc >= 6 ? std::atoi(argv[5]) : 1000000;
+    int const array_budget = argc >= 7 ? std::atoi(argv[6]) : 1000000;
     if (array_budget < 1)
     {
         print_usage();
@@ -58,7 +59,7 @@ int main(int argc, char ** argv)
     Stage1Data::nil.as_mutable_array_budget() = array_budget;
 
     array_files::Form array_form{array_files::Form::binary};
-    if (argc == 7 && !array_files::parse_form(argv[6], array_form))
+    if (argc == 8 && !array_files::parse_form(argv[7], array_form))
     {
         print_usage();
         return 2;
@@ -75,6 +76,9 @@ int main(int argc, char ** argv)
     Stage1Data::nil.as_mutable_embedded_words().reserve(mm_count());
     for (int i = 0; i < mm_count(); ++i)
         Stage1Data::nil.as_mutable_embedded_words().push_back(std::vector<int>());
+    Stage1Data::nil.as_mutable_synonyms().resize(mm_count());
+    Stage1Data::nil.as_mutable_antonyms().resize(mm_count());
+    Stage1Data::nil.as_mutable_walled().resize(mm_count());
 
     SerialTask::Flags tasks;
     for (auto const & task : SerialTask::variants_by_index())
@@ -112,15 +116,16 @@ int main(int argc, char ** argv)
 
 void print_usage()
 {
-    std::cout << "program expects 2 to 6 arguments:\n"
+    std::cout << "program expects 3 to 7 arguments:\n"
               << "    [1]  data directory\n"
-              << "    [2]  stage 1 workspace directory\n"
-              << "    [3]  thread count (optional, defaults to the number of hardware threads)\n"
-              << "    [4]  books (optional, defaults to all), all or a comma separated list of:";
+              << "    [2]  datasets directory, holding the datasets import_datasets wrote\n"
+              << "    [3]  stage 1 workspace directory\n"
+              << "    [4]  thread count (optional, defaults to the number of hardware threads)\n"
+              << "    [5]  books (optional, defaults to all), all or a comma separated list of:";
     for (auto v : Buch::variants_by_index())
         std::cout << " " << v;
-    std::cout << "\n    [5]  array budget (optional, defaults to 1000000), the most ints in a compiled file"
+    std::cout << "\n    [6]  array budget (optional, defaults to 1000000), the most ints in a compiled file"
               << " of the generated arrays, at least 1"
-              << "\n    [6]  array form (optional, defaults to binary), the form the library compiles the"
+              << "\n    [7]  array form (optional, defaults to binary), the form the library compiles the"
               << " generated arrays in: binary or text" << std::endl;
 }

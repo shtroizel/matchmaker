@@ -109,7 +109,7 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   thesaurus lists its keys first, in the order of their lines, so two keys that mean one word of a
   dictionary give it their lists in that order. Each importer's header adds the datasets it writes, so
   a new importer is its own header and source, and import_datasets writes and lists the datasets in the
-  order of their names. The test suite builds it, and the data readers still read the sources
+  order of their names. The test suite builds it
 - A dataset is UTF-8 and holds its source's words outside ASCII too. Each source is read as UTF-8 unless
   its importer states an encoding (Mac Roman for COMPOUND.TXT and mobypos.txt, code page 437 for
   NAMES.TXT), and a source with bytes outside its encoding stops the import with the line named. So
@@ -128,17 +128,22 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   test/fixtures/reader0/expected/mini_library_q, as mini_library does for the mini build
 - build_and_install.py builds import_datasets beside the stage 0 data reader and runs it before that
   reader: each source is written as a dataset into `datasets` of the stage 0 workspace, from the unpacked
-  archives or from `--data_dir`, and a source the importers refuse stops the build. The readers still
-  read the sources. mini_datasets and mini_q_datasets find in a mini build and in one with `-q` the
-  datasets of test/fixtures/importers/expected
+  archives or from `--data_dir`, and a source the importers refuse stops the build. mini_datasets and
+  mini_q_datasets find in a mini build and in one with `-q` the datasets of
+  test/fixtures/importers/expected
 - dataset::Contributions::load() reads a dataset back: its words in the file's order, each synonym and
   antonym as the position of a word of the same dataset, and its attributes. It refuses a file that is
   no dataset and says why: one that doesn't load as one `contributions` matchable with strings for names
   and a dataset's properties, one whose `dataset` attribute isn't its file's name, and one with a
   spelling that can't be a word, a part of speech or a flag that is no 0 or 1, or links that are no list
-  or name a word the dataset doesn't declare. The data readers still read the sources. importers_rules
-  checks each refusal, and that the words of every rule come back from the dataset they are saved as;
-  import_round_trips and import_full_round_trips load each dataset and save it back byte for byte
+  or name a word the dataset doesn't declare. importers_rules checks each refusal, and that the words
+  of every rule come back from the dataset they are saved as; import_round_trips and
+  import_full_round_trips load each dataset and save it back byte for byte
+- reader1_links test: the stage 1 reader's link tasks and its reflections on the datasets of
+  test/fixtures/reader1/datasets, with a dictionary that is no library. It holds which word each word of
+  a dataset means, the wall around the hint words, the order of a term's links and the reflections.
+  reader1_refuses_dataset and reader1_refuses_dataset_stops: a dataset that doesn't load stops the reader
+  with the reason
 
 ### Changed
 - Builds use the pinned toolchain for matchable, the data readers and both stages unless `-S` is given,
@@ -164,9 +169,9 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   differ from earlier builds
 - mm_complete() ignores case: "ab" and "AB" both complete to Abbey, abbey and ABBA. Its signature is
   unchanged. mm_lookup() still matches case exactly
-- The thesaurus readers resolve a word's case with one rule: its exact spelling when the dictionary has
-  it, otherwise its only case form, otherwise it is skipped. 51155, a scanned book with stray capitals,
-  is read in lower case first, so a proper noun with no lower case form, such as Croesus, keeps its synonyms
+- A word of a thesaurus means its exact spelling when the dictionary has it, otherwise its only case
+  form, otherwise it is skipped. 51155, a scanned book with stray capitals, is taken in lower case
+  first, so a proper noun with no lower case form, such as Croesus, keeps its synonyms
 - Leaves are ranges of the sorted words instead of prefix tree nodes. The stage 0 reader cuts the words
   by content: a leaf ends before a word whose hash is 0 mod 60 once it holds 20 words, and always at the
   budget, so the same words always give the same leaves and an added word usually changes only its own
@@ -227,6 +232,14 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   data_reader/data/Crumbs/Crumbs.tar.gz, where it was `keys/keys`, and a `--data_dir` holds it under
   the same name. Its datasets are `crumbs-hints` (`Crumbs Hints`) and `crumbs-hint-definitions`
   (`Crumbs Hint Definitions`), written by import_crumbs_hints. No library changes
+- The stage 1 data reader takes its links from the datasets import_datasets writes, where it read the
+  hints, 51155 and 3202 itself. It adds each dataset's links word by word: a word means its exact
+  spelling when the dictionary has it, otherwise its only case form, and the hint words take links from
+  `crumbs-hints` alone, as before. A term's synonyms and antonyms keep their order, and the generated
+  arrays of a build with every dictionary are as they were. Its second argument is the folder of the
+  datasets, ahead of the workspace directory and the arguments after it. Its tasks `reading Keys`,
+  `reading 51155` and `reading 3202` are `linking hints`, `linking 51155` and `linking 3202`, and its
+  build unpacks the Crumbs archive alone. A dataset that doesn't load stops it with the reason
 
 ### Removed
 - The README's supported systems list, until builds with the pinned toolchain are tested on them
@@ -241,6 +254,10 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
 ### Fixed
 - The stage 1 reader read one element before the start of its longest order while finding the terms of
   each length
+- A 51155 key that means a hint word gives no links. Its synonyms and antonyms went to the key of the
+  entry before it. No key did that in a build with every dictionary. In a `-q` build two did, through
+  their only case form: `anon` had the lists of Anonymous and `rooted` those of Rot, 18 links with their
+  reflections, which a `-q` library no longer holds
 - mm_is_used_in_book() is true for every word of a book's text and every phrase around one. It answered
   from the stage 0 reader's vocabulary alone, so a term could have locations in a book that didn't use
   it: a word inside a longer token, such as bark in "4bark", or a dictionary phrase such as ice cream. The

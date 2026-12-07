@@ -25,6 +25,8 @@ find_package(matchable 15.1.0 REQUIRED)
 include_directories(
     ${matchable_DIR}/../../../include
     ${PROJECT_SOURCE_DIR}/../common
+    ${PROJECT_SOURCE_DIR}/../importers/src
+    ${PROJECT_SOURCE_DIR}/../stage_0/include
 )
 
 get_filename_component(rpath_dir "${matchmaker_DIR}/.." REALPATH)
@@ -35,28 +37,7 @@ find_package(Threads REQUIRED)
 
 
 ##### install extracted data #####
-file(MAKE_DIRECTORY ${CMAKE_INSTALL_PREFIX}/share/matchmaker/${CMAKE_PROJECT_NAME}/data/3202)
-file(MAKE_DIRECTORY ${CMAKE_INSTALL_PREFIX}/share/matchmaker/${CMAKE_PROJECT_NAME}/data/51155)
 file(MAKE_DIRECTORY ${CMAKE_INSTALL_PREFIX}/share/matchmaker/${CMAKE_PROJECT_NAME}/data/Crumbs)
-add_custom_target(ex_3202 ALL)
-add_custom_command(
-    TARGET ex_3202
-    POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E tar xvf ${PROJECT_SOURCE_DIR}/../data/3202/3202.zip
-    COMMAND ${CMAKE_COMMAND} -E tar xvf ${PROJECT_SOURCE_DIR}/../data/3202/files.zip
-    WORKING_DIRECTORY ${CMAKE_INSTALL_PREFIX}/share/matchmaker/${CMAKE_PROJECT_NAME}/data/3202
-    COMMENT "Unpacking 3202..."
-    VERBATIM
-)
-add_custom_target(ex_51155-0 ALL)
-add_custom_command(
-    TARGET ex_51155-0
-    POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E tar xvf ${PROJECT_SOURCE_DIR}/../data/51155/51155-0.zip
-    WORKING_DIRECTORY ${CMAKE_INSTALL_PREFIX}/share/matchmaker/${CMAKE_PROJECT_NAME}/data/51155
-    COMMENT "Unpacking 5115-0..."
-    VERBATIM
-)
 add_custom_target(ex_Crumbs ALL)
 add_custom_command(
     TARGET ex_Crumbs
@@ -71,9 +52,7 @@ set(
     srcs
     src/${CMAKE_PROJECT_NAME}.cpp
     src/discover_book_vocabulary.cpp
-    src/read_51155.cpp
-    src/read_3202.cpp
-    src/read_keys.cpp
+    src/read_links.cpp
     src/fill_reflections.cpp
     src/calculate_longest_words.cpp
     src/discover_embedded_words.cpp
@@ -83,11 +62,12 @@ set(
     src/record_word_locations.cpp
     src/write_relations.cpp
     src/SerialTask.cpp
+
+    # the loader of the datasets the reader takes its links from
+    ../importers/src/dataset.cpp
 )
 
 add_executable(${CMAKE_PROJECT_NAME} ${srcs})
-target_link_libraries(${CMAKE_PROJECT_NAME} matchmaker stdc++fs Threads::Threads)
-add_dependencies(${CMAKE_PROJECT_NAME} ex_3202)
-add_dependencies(${CMAKE_PROJECT_NAME} ex_51155-0)
+target_link_libraries(${CMAKE_PROJECT_NAME} matchmaker matchablemaker_static stdc++fs Threads::Threads)
 add_dependencies(${CMAKE_PROJECT_NAME} ex_Crumbs)
 install(TARGETS ${CMAKE_PROJECT_NAME} DESTINATION bin)

@@ -1,0 +1,34 @@
+# matchable text 1
+attribute dataset fallows
+attribute title A Complete Dictionary of Synonyms and Antonyms
+attribute author Samuel Fallows
+attribute source 51155-0.txt of Project Gutenberg ebook 51155
+attribute license public domain; the author died in 1922
+matchable contributions
+  names strings
+  property int8_t pos
+  property int8_t is_name
+  property int8_t is_male_name
+  property int8_t is_female_name
+  property int8_t is_place
+  property int8_t is_compound
+  property int8_t is_acronym
+  property int8_t is_phrase
+  property contributions::Type syn
+  property contributions::Type ant
+storm  syn[]=near,far  ant[]=quiet
+near  syn[]=close,around,tempest,ghost  ant[]=far,calm
+far
+quiet
+close
+around
+tempest
+ghost  syn[]=near
+calm  syn[]=quiet,distant  ant[]=apple
+distant
+apple
+zulu  syn[]=warrior
+warrior
+pat  syn[]=tap
+tap
+fence  syn[]=near

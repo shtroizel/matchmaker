@@ -7,8 +7,10 @@
 
 
 // each KEY: with the words of the SYN: and ANT: lists under it, a list running to its first period, and
-// each word of a list as a word of its own; all in lower case, and a key or a word with a byte that is no
-// letter and no hyphen is dropped
+// each word of a list as a word of its own; a key or a word with a byte that is no letter and no hyphen
+// is dropped. All in lower case: the book is a scan that capitalizes words as typography, at the start
+// of its lines and at random within them, so a word of it means its lower case form where a dictionary
+// has that
 bool import_fallows(
     Import::Type import,
     std::string const & input,

@@ -10,7 +10,7 @@ matchable with by_index required for stage 1 reader
 #include <cstdint>
 #include <deque>
 #include <functional>
-#include <map>
+#include <string>
 #include <vector>
 
 #include <matchmaker/data_reader_common.h>
@@ -41,35 +41,22 @@ struct Book
     std::vector<Chapter> chapters;
 };
 
-struct SynAnt
-{
-    std::vector<std::string> syn;
-    std::vector<std::string> ant;
-};
-
-
-MATCHABLE(
-    word_status,
-    not_printable_ascii,
-    has_spaces,
-    has_hyphens,
-    has_other_symbols
-)
-
-
-using SynAntTable = std::map<std::string, SynAnt>;
 using IndexTable = std::vector<std::vector<int>>;
-using KeyWords = std::vector<int>;
 
-PROPERTYx11_MATCHABLE(
+// synonyms, antonyms: each term's links as alphabetic indexes, by the term's own, in the order the library
+// gives them
+// walled: whether the term at an alphabetic index is a word of the walled dataset (read_links.h)
+PROPERTYx13_MATCHABLE(
     std::string, workspace_dir,
     std::string, data_dir,
-    SynAntTable, syn_ant_table,
+    std::string, datasets_dir,
+    IndexTable, synonyms,
+    IndexTable, antonyms,
+    std::vector<bool>, walled,
     IndexTable, embedded_words,
     std::vector<int>, by_longest,
     std::vector<Book>, books,
     std::vector<uint32_t>, used_in_book,
-    KeyWords, key_words,
     int, thread_count,
     int, array_budget,
     array_files::Form, array_form,

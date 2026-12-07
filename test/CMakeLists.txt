@@ -16,8 +16,8 @@ cmake_minimum_required(VERSION 3.16.3)
 #     importers  the importers, which write each foreign source as a dataset: their rules on small inputs,
 #                the datasets they write from the reader0 fixture data and from sources in Mac Roman and
 #                code page 437, and what loads as a dataset
-#     reader1    the stage 1 data reader's rules for cutting the generated arrays into compiled files, and
-#                for splitting a term into the terms embedded in it
+#     reader1    the stage 1 data reader's rules for cutting the generated arrays into compiled files, for
+#                splitting a term into the terms embedded in it, and for the links it takes from datasets
 #     full_data  the importers on all of data_reader/data, and the stage 0 data reader on the datasets
 #                they write (about 2 minutes; -LE full_data skips it)
 #     toolchain  option parsing and the source check in build_toolchain.py (nothing is built)
@@ -308,6 +308,53 @@ add_test(
             ${CMAKE_CURRENT_BINARY_DIR}/reader0_lookups
 )
 set_tests_properties(reader0_lookups PROPERTIES LABELS reader0)
+
+# reader1_links: the stage 1 reader's link tasks and its reflections on the datasets of
+# test/fixtures/reader1/datasets, with no library: the dictionary is the hint words and the words of the
+# dataset `dictionary`. It holds which word each word of a dataset means, the wall around the hint
+# words, the order of a term's links and the reflections. The expected lists are the ones the reader's
+# tasks gave when they read the sources those datasets were imported from
+set(READER1_SRC ${MATCHMAKER_ROOT}/data_reader/stage_1/src)
+add_executable(
+    reader1_links_check
+    reader1_links_check.cpp
+    ${READER1_SRC}/SerialTask.cpp
+    ${READER1_SRC}/read_links.cpp
+    ${READER1_SRC}/fill_reflections.cpp
+    ${IMPORTERS_SRC}/dataset.cpp
+)
+# ahead of the stage 0 reader's sources, which have a SerialTask.h too
+target_include_directories(reader1_links_check BEFORE PRIVATE
+    ${READER1_SRC}
+    ${IMPORTERS_SRC}
+    ${MATCHMAKER_ROOT}/data_reader/stage_0/include
+    ${MATCHMAKER_ROOT}/data_reader/common
+)
+target_compile_options(reader1_links_check PRIVATE -Wall -Werror -Wextra)
+if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    target_compile_options(reader1_links_check PRIVATE -Wno-dangling-reference)
+endif()
+target_link_libraries(reader1_links_check matchablemaker_for_tests)
+add_test(
+    NAME reader1_links
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+            ${FIXTURES}/reader1/expected/links
+            $<TARGET_FILE:reader1_links_check> ${FIXTURES}/reader1/datasets crumbs-hints dictionary
+)
+set_tests_properties(reader1_links PROPERTIES LABELS reader1)
+
+# reader1_refuses_dataset: a link task says which dataset doesn't load and why, here a folder that has the
+# dictionary's dataset and none to link; reader1_refuses_dataset_stops: and the reader stops there
+foreach(name reader1_refuses_dataset reader1_refuses_dataset_stops)
+    add_test(
+        NAME ${name}
+        COMMAND reader1_links_check ${FIXTURES}/importers/encodings/expected moby-word-names
+    )
+endforeach()
+set_tests_properties(reader1_refuses_dataset PROPERTIES
+    LABELS reader1 PASS_REGULAR_EXPRESSION "expected/crumbs-hints: cannot be read"
+)
+set_tests_properties(reader1_refuses_dataset_stops PROPERTIES LABELS reader1 WILL_FAIL TRUE)
 
 # reader0_saved: saving writes one header per leaf with words, declaring exactly its words and their
 # property values, and the leaf list; the word table has the words in strict term order, each looking

@@ -1,0 +1,46 @@
+# matchable text 1
+attribute dataset moby-thesaurus
+attribute title Moby Thesaurus II
+attribute author Grady Ward
+attribute source mthesaur.txt of Project Gutenberg etext 3202
+attribute license public domain by grant from the author, January 2001
+matchable contributions
+  names strings
+  property int8_t pos
+  property int8_t is_name
+  property int8_t is_male_name
+  property int8_t is_female_name
+  property int8_t is_place
+  property int8_t is_compound
+  property int8_t is_acronym
+  property int8_t is_phrase
+  property contributions::Type syn
+  property contributions::Type ant
+near  syn[]=around,by,close,at hand,ghost,café,ZULU
+around  syn[]=near,about
+apple  syn[]=fruit,around
+Zulu  syn[]=fruit
+zulu  syn[]=fighter
+ZULU  syn[]=tribe
+PAT  syn[]=fence
+tap  syn[]=PAT,Pat
+far  syn[]=far,distant
+wall  syn[]=barrier
+barrier  syn[]=wall,WALL,fence,Calm
+Calm  syn[]=quiet
+ghost  syn[]=near
+quiet  syn[]=PAT
+warrior  syn[]=tempest
+tribe  syn[]=Zulu,zulu
+café  syn[]=near
+by
+close
+at hand
+about
+fruit
+fighter
+fence
+Pat
+distant
+WALL
+tempest

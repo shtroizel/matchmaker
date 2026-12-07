@@ -509,8 +509,8 @@ def build_and_install(retain, retain_leaves, force_stage_1, jobs,
             if data_dir is not None:
                 dr_stage_1_data = data_dir
 
-            run_dr_stage_1_cmd = [dr_stage_1_binary, dr_stage_1_data, stage_1_workspace_dir, jobs, books,
-                                  array_budget, array_form]
+            run_dr_stage_1_cmd = [dr_stage_1_binary, dr_stage_1_data, stage_0_workspace_dir + 'datasets',
+                                  stage_1_workspace_dir, jobs, books, array_budget, array_form]
             if subprocess.run(run_dr_stage_1_cmd).returncode != 0:
                 print('\ndata_reader_stage_1 failed')
                 build_cmd_as_str = ''
