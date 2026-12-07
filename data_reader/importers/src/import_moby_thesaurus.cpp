@@ -15,9 +15,14 @@ bool import_moby_thesaurus(
     std::string &
 )
 {
-    Lines lines{input};
     std::string line;
     size_t number{0};
+
+    Lines key_lines{input};
+    while (key_lines.next(line, number))
+        contributions.add(line.substr(0, line.find(',')), number);
+
+    Lines lines{input};
     while (lines.next(line, number))
     {
         int key{-1};

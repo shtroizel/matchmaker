@@ -17,11 +17,11 @@ matchable contributions
   property contributions::Type syn
   property contributions::Type ant
 about  syn[]=around,approximately
+shtroizel  syn[]=crumbles
+the  syn[]=thee
+zebra  syn[]=quagga
 around
 approximately
-shtroizel  syn[]=crumbles
 crumbles
-the  syn[]=thee
 thee
-zebra  syn[]=quagga
 quagga

@@ -105,9 +105,11 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   the same dataset, held by MatchableMaker as the name of that word's variant, so a dataset saved as a
   header links its words with grab(). There are fifteen: one per 3201 word list, the Moby thesaurus
   (3202), the Moby parts of speech (3203), Fallows (51155, in lower case), the Crumbs hints, and the
-  words of their definitions. Each importer's header adds the datasets it writes, so a new importer is
-  its own header and source, and import_datasets writes and lists the datasets in the order of their
-  names. The test suite builds it, and the data readers still read the sources
+  words of their definitions. A dataset lists its words in the order its source first names them; the
+  thesaurus lists its keys first, in the order of their lines, so two keys that mean one word of a
+  dictionary give it their lists in that order. Each importer's header adds the datasets it writes, so
+  a new importer is its own header and source, and import_datasets writes and lists the datasets in the
+  order of their names. The test suite builds it, and the data readers still read the sources
 - A dataset is UTF-8 and holds its source's words outside ASCII too. Each source is read as UTF-8 unless
   its importer states an encoding (Mac Roman for COMPOUND.TXT and mobypos.txt, code page 437 for
   NAMES.TXT), and a source with bytes outside its encoding stops the import with the line named. So

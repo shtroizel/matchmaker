@@ -7,7 +7,11 @@
 
 
 
-// every field of a line is a word, and the line's first word gets the others as synonyms
+// every field of a line is a word, and the line's first word, its key, gets the others as synonyms. The
+// keys come first, in the order of their lines, then the other words in the order they first came: a
+// reader adds a dataset's links word by word, so two keys that mean one word of a dictionary give it
+// their lists in the order of their lines. Of the spellings that can't be words, the first key is the
+// one refused, and the first other word when every key is fine
 bool import_moby_thesaurus(
     Import::Type import,
     std::string const & input,

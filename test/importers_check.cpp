@@ -207,13 +207,17 @@ namespace
     {
         auto const thesaurus = Import::moby_mns_thesaurus::grab();
         check(thesaurus, "about,around,approximately\r\nshtroizel,crumbles\r\nzebra,quagga",
-              "[about] syn=around,approximately\n[around]\n[approximately]\n[shtroizel] syn=crumbles\n"
-              "[crumbles]\n[zebra] syn=quagga\n[quagga]\n",
+              "[about] syn=around,approximately\n[shtroizel] syn=crumbles\n[zebra] syn=quagga\n[around]\n"
+              "[approximately]\n[crumbles]\n[quagga]\n",
               "every field is a word, and a line's first word gets the others as synonyms");
+        check(thesaurus, "b,x,Key,a\nkey,y\na\nKey,z,b\n",
+              "[b] syn=x,Key,a\n[key] syn=y\n[a]\n[Key] syn=z,b\n[x]\n[y]\n[z]\n",
+              "the keys come first, in the order of their lines, then the other words in the order they "
+              "first came");
         check(thesaurus, "cackle,a,b,a\ncackle,b,c,cackle\n", "[cackle] syn=a,b,c,cackle\n[a]\n[b]\n[c]\n",
               "a key on two lines keeps one list with each synonym once, itself included");
         check(thesaurus, "flabby,,soft,\nalone\n,x,y\n",
-              "[flabby] syn=soft\n[soft]\n[alone]\n[x]\n[y]\n",
+              "[flabby] syn=soft\n[alone]\n[soft]\n[x]\n[y]\n",
               "empty fields are passed over, and a line with no key links nothing");
         check(thesaurus, "key,caf\xc3\xa9,ok\ncaf\xc3\xa9,a,b\n",
               "[key] syn=caf\xc3\xa9,ok\n[caf\xc3\xa9] syn=a,b\n[ok]\n[a]\n[b]\n",
@@ -222,6 +226,8 @@ namespace
                       "a synonym with a control code is refused");
         check_refusal(thesaurus, "key,fine\n\nde\x7fl,a,b\n", control_code(3),
                       "a key with a control code is refused");
+        check_refusal(thesaurus, "key,ta\tb\nde\x7fl,a,b\n", control_code(2),
+                      "a key that is refused is named ahead of a synonym on a line before it");
         check(thesaurus, "Hell,hell,Hades\n", "[Hell] syn=hell,Hades\n[hell]\n[Hades]\n",
               "spellings keep their case");
     }
