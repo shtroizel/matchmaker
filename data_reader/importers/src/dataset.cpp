@@ -1,6 +1,7 @@
 #include <dataset.h>
 
 #include <algorithm>
+#include <filesystem>
 #include <unordered_set>
 
 #include <matchable/MatchableMaker.h>
@@ -22,6 +23,19 @@ namespace
     std::string name_of(std::string const & spelling)
     {
         return "esc_" + matchable::escapable::escape_all(spelling);
+    }
+
+
+
+    // the properties of the contributions matchable, each a type and a name
+    std::vector<std::pair<std::string, std::string>> properties()
+    {
+        std::vector<std::pair<std::string, std::string>> declared{{"int8_t", "pos"}};
+        for (auto const & flag : word_flag::variants_by_index())
+            declared.emplace_back("int8_t", "is_" + flag.as_string());
+        declared.emplace_back("contributions::Type", "syn");
+        declared.emplace_back("contributions::Type", "ant");
+        return declared;
     }
 }
 
@@ -130,11 +144,8 @@ namespace dataset
         maker.attributes = attributes;
         matchable::Matchable * contributions = maker.grab("contributions");
         contributions->names_are_strings = true;
-        contributions->add_property("int8_t", "pos");
-        for (auto const & flag : word_flag::variants_by_index())
-            contributions->add_property("int8_t", "is_" + flag.as_string());
-        contributions->add_property("contributions::Type", "syn");
-        contributions->add_property("contributions::Type", "ant");
+        for (auto const & [type, name] : properties())
+            contributions->add_property(type, name);
 
         std::vector<std::string> const no_values;
         for (int i = 0; i < count; ++i)
@@ -160,5 +171,117 @@ namespace dataset
         }
 
         return maker.save_as_text(path) == matchable::save__status::success::grab();
+    }
+
+
+
+    bool Contributions::load(
+        std::string const & path,
+        std::vector<std::pair<std::string, std::string>> & attributes,
+        std::string & error
+    )
+    {
+        auto const fail =
+            [&error](std::string const & why)
+            {
+                error = why;
+                return false;
+            };
+
+        matchable::MatchableMaker maker;
+        matchable::load__status::Type const status = maker.load(path);
+        if (status == matchable::load__status::io_error::grab())
+            return fail("cannot be read");
+        if (status == matchable::load__status::unsupported_version::grab())
+            return fail("is matchable text of a version this reader doesn't know");
+        if (status != matchable::load__status::success::grab())
+            return fail("has a syntax error");
+        if (maker.matchables.size() != 1 || maker.matchables.count("contributions") == 0)
+            return fail("holds other than one matchable named contributions");
+        matchable::Matchable const & words = *maker.matchables.at("contributions");
+        if (!words.names_are_strings)
+            return fail("the names of its words are not strings");
+        if (words.property_types_and_names != properties())
+            return fail("its properties are not a dataset's: pos, the is_ flags, syn and ant");
+
+        auto const named = std::find_if(
+            maker.attributes.begin(), maker.attributes.end(),
+            [](std::pair<std::string, std::string> const & attribute)
+            {
+                return attribute.first == "dataset";
+            }
+        );
+        if (named == maker.attributes.end())
+            return fail("has no dataset attribute");
+        if (named->second != std::filesystem::path{path}.filename().string())
+            return fail("is the dataset '" + named->second + "', which is not its file's name");
+
+        Contributions loaded;
+        std::unordered_map<std::string, int> positions_by_name;
+        for (auto const & variant : words.variants())
+        {
+            std::string const spelling = matchable::escapable::unescape_all(variant.variant_name);
+            int const next = static_cast<int>(loaded.word_list.size());
+            int const position = loaded.add(spelling);
+            if (position < 0)
+                return fail(spelling.empty() ? "holds a word with no spelling" : loaded.first_refusal);
+            if (position != next)
+                return fail("holds the word '" + spelling + "' twice");
+            positions_by_name.emplace(variant.variant_name, position);
+        }
+
+        std::vector<parts_of_speech::Type> const & parts = parts_of_speech::variants_by_string();
+        int position{0};
+        for (auto const & variant : words.variants())
+        {
+            Word & word = loaded.word_list[position++];
+            auto const refuse =
+                [&](std::string const & why)
+                {
+                    return fail("'" + word.spelling + "': " + why);
+                };
+            for (auto const & [property, value, values] : variant.properties)
+            {
+                if (property == "pos")
+                {
+                    if (values.size() != parts.size())
+                        return refuse("pos is not a 0 or a 1 for each part of speech");
+                    for (size_t part = 0; part < parts.size(); ++part)
+                    {
+                        if (values[part] == "1")
+                            word.pos.set(parts[part]);
+                        else if (values[part] != "0")
+                            return refuse("pos is not a 0 or a 1 for each part of speech");
+                    }
+                }
+                else if (property == "syn" || property == "ant")
+                {
+                    if (!value.empty())
+                        return refuse(property + " is not a list");
+                    std::vector<int> targets;
+                    for (auto const & name : values)
+                    {
+                        auto const found = positions_by_name.find(name);
+                        if (found == positions_by_name.end())
+                            return refuse("links '" + matchable::escapable::unescape_all(name) +
+                                          "', which the dataset doesn't declare");
+                        targets.push_back(found->second);
+                    }
+                    add_links(property == "syn" ? word.syn : word.ant, targets);
+                }
+                else
+                {
+                    if (value != "0" && value != "1")
+                        return refuse(property + " is not a 0 or a 1");
+                    if (value == "1")
+                        word.flags.set(word_flag::from_string(property.substr(3)));
+                }
+            }
+        }
+
+        *this = std::move(loaded);
+        attributes = maker.attributes;
+        error.clear();
+        return true;
     }
 }

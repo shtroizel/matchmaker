@@ -1,7 +1,7 @@
 // importers_check <work dir> <encodings dir>: the importers' rules on small inputs: the words, parts of
 // speech, flags and links each takes from its source, what it passes over and what stops it, how each
 // encoding reads its bytes (<encodings dir>/<encoding> holds the characters of the bytes 128 to 255, 16 to
-// a line), and the text a dataset is saved as
+// a line), the text a dataset is saved as, and what loads as a dataset
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
@@ -26,7 +26,10 @@
 
 namespace
 {
+    using Attributes = std::vector<std::pair<std::string, std::string>>;
+
     int failures{0};
+    std::filesystem::path work_dir;
 
     void expect(bool ok, std::string const & what)
     {
@@ -88,7 +91,8 @@ namespace
 
 
     // reads the input as the import's encoding, runs the import on it and expects these words, each link
-    // the position of one of them, and no spelling refused
+    // the position of one of them, no spelling refused, and the same words back from the dataset they are
+    // saved as
     void check(Import::Type import, std::string const & input, std::string const & expected,
                std::string const & what)
     {
@@ -102,6 +106,16 @@ namespace
         std::string const got = described(contributions);
         expect(got == expected, where + "got\n" + got + "expected\n" + expected);
         expect(contributions.refusal().empty(), where + "refused with: " + contributions.refusal());
+
+        std::filesystem::path const path = work_dir / "round_trip" / import.as_string();
+        std::filesystem::create_directories(path.parent_path());
+        dataset::Contributions loaded;
+        Attributes attributes;
+        expect(contributions.save(path.string(), dataset_attributes(import)) &&
+                   loaded.load(path.string(), attributes, error),
+               where + "saving and loading failed with: " + error);
+        expect(described(loaded) == got && attributes == dataset_attributes(import),
+               where + "loaded as\n" + described(loaded));
     }
 
 
@@ -400,7 +414,6 @@ namespace
 
     void check_attributes()
     {
-        using Attributes = std::vector<std::pair<std::string, std::string>>;
         Import::Type import = Import::moby_mns_word_mns_crosswords_mns_delta::grab();
         std::string const author = import.as_author();
         std::string const license = import.as_license();
@@ -486,8 +499,7 @@ namespace
                "a word's links are positions, each once, in the order they came");
 
         std::filesystem::path const path = work / "tiny";
-        std::vector<std::pair<std::string, std::string>> const attributes{
-            {"dataset", "tiny"}, {"source", "made up, for a test"}};
+        Attributes const attributes{{"dataset", "tiny"}, {"source", "made up, for a test"}};
         expect(!contributions.save(path.string(), attributes) && !std::filesystem::exists(path),
                "a dataset with a link to a position it has no word at isn't saved");
         contributions[word].ant.push_back(-1);
@@ -538,6 +550,181 @@ namespace
         expect(as_header.find(links) != std::string::npos &&
                    as_header.find("ant, contributions::esc_e::grab())") != std::string::npos,
                "in a header each link is a variant of contributions: got\n" + as_header);
+
+        dataset::Contributions loaded;
+        loaded.add("a word the loading replaces");
+        Attributes loaded_attributes;
+        std::string error{"an error the loading clears"};
+        expect(loaded.load(path.string(), loaded_attributes, error) && error.empty(),
+               "loading " + path.string() + ": " + error);
+        expect(described(loaded) == described(contributions) && loaded_attributes == attributes &&
+                   loaded.refusal().empty(),
+               "a loaded dataset holds the words and attributes that were saved: got\n" +
+               described(loaded));
+        std::filesystem::path const again = work / "again";
+        expect(loaded.save(again.string(), loaded_attributes) && slurp(again) == expected,
+               "a loaded dataset saves as the file it was loaded from");
+
+        // two names of one spelling, which only a header can hold
+        for (auto const & [extra, refusal] : std::vector<std::pair<std::string, std::string>>{
+                 {"e", "holds the word 'e' twice"}, {"esc_", "holds a word with no spelling"}})
+        {
+            std::filesystem::path const twice = work / extra / "tiny";
+            std::filesystem::create_directories(twice.parent_path());
+            std::ofstream{twice, std::ios::binary} << as_header << "GROW_MATCHABLE(contributions, " << extra
+                                                   << ")\n";
+            expect(!loaded.load(twice.string(), loaded_attributes, error) && error == refusal,
+                   "a header with the variant " + extra + " more: got '" + error + "', expected '" +
+                   refusal + "'");
+        }
+    }
+
+
+    std::string const dataset_start{"# matchable text 1\nattribute dataset t\n"};
+    std::string const dataset_properties{
+        "matchable contributions\n"
+        "  names strings\n"
+        "  property int8_t pos\n"
+        "  property int8_t is_name\n"
+        "  property int8_t is_male_name\n"
+        "  property int8_t is_female_name\n"
+        "  property int8_t is_place\n"
+        "  property int8_t is_compound\n"
+        "  property int8_t is_acronym\n"
+        "  property int8_t is_phrase\n"
+        "  property contributions::Type syn\n"
+        "  property contributions::Type ant\n"};
+    std::string const dataset_head{dataset_start + dataset_properties};
+
+
+    // the text with its first occurrence of a part taken out or replaced
+    std::string with(std::string text, std::string const & part, std::string const & replacement)
+    {
+        size_t const at = text.find(part);
+        expect(at != std::string::npos, "the dataset head has no '" + part + "'");
+        return at == std::string::npos ? text : text.replace(at, part.size(), replacement);
+    }
+
+
+    // loads the text as the file t of a folder of its own into contributions that hold a word; the error,
+    // empty when it loads
+    std::string load_error(
+        std::string const & folder,
+        std::string const & text,
+        dataset::Contributions & loaded
+    )
+    {
+        std::filesystem::path const path = work_dir / "loaded" / folder / "t";
+        std::filesystem::create_directories(path.parent_path());
+        std::ofstream{path, std::ios::binary} << text;
+        loaded.add("kept");
+        Attributes attributes{{"kept", "too"}};
+        std::string error;
+        bool const ok = loaded.load(path.string(), attributes, error);
+        expect(ok == error.empty(),
+               folder + ": load() gave " + (ok ? "true" : "false") + " and the error '" + error + "'");
+        expect(ok || (described(loaded) == "[kept]\n" && attributes == Attributes{{"kept", "too"}}),
+               folder + ": contributions and attributes are as they were when a file doesn't load");
+        return error;
+    }
+
+
+    void check_refused_file(
+        std::string const & folder,
+        std::string const & text,
+        std::string const & refusal
+    )
+    {
+        dataset::Contributions loaded;
+        std::string const error = load_error(folder, text, loaded);
+        expect(error == refusal, folder + ": got '" + error + "', expected '" + refusal + "'");
+    }
+
+
+    void check_loaded()
+    {
+        dataset::Contributions loaded;
+        Attributes attributes;
+        std::string error;
+        expect(!loaded.load((work_dir / "loaded" / "no_file").string(), attributes, error) &&
+                   error == "cannot be read",
+               "a file that isn't there: got '" + error + "'");
+
+        std::string const one_matchable = "holds other than one matchable named contributions";
+        std::string const properties =
+            "its properties are not a dataset's: pos, the is_ flags, syn and ant";
+        std::string const pos = "'about': pos is not a 0 or a 1 for each part of speech";
+        check_refused_file("no_matchable", "hello\n", one_matchable);
+        check_refused_file("version", "# matchable text 9\n",
+                           "is matchable text of a version this reader doesn't know");
+        check_refused_file("syntax", dataset_head + "about  is_color=1\n", "has a syntax error");
+        check_refused_file("two_matchables", dataset_head + "about\nmatchable other\nx\n", one_matchable);
+        check_refused_file("other_matchable",
+                           with(with(with(dataset_head, "matchable contributions", "matchable words"),
+                                     "contributions::Type", "words::Type"),
+                                "contributions::Type", "words::Type") + "about\n",
+                           one_matchable);
+        check_refused_file("names_not_strings", with(dataset_head, "  names strings\n", "") + "about\n",
+                           "the names of its words are not strings");
+        check_refused_file("property_missing",
+                           with(dataset_head, "  property int8_t is_phrase\n", "") + "about\n", properties);
+        check_refused_file("property_more",
+                           with(dataset_head, "  property contributions::Type syn\n",
+                                "  property int8_t is_color\n  property contributions::Type syn\n") +
+                               "about\n",
+                           properties);
+        check_refused_file("property_type", with(dataset_head, "int8_t pos", "int pos") + "about\n",
+                           properties);
+        check_refused_file("property_order",
+                           with(with(dataset_head, "  property contributions::Type syn\n", ""),
+                                "  property contributions::Type ant\n",
+                                "  property contributions::Type ant\n"
+                                "  property contributions::Type syn\n") +
+                               "about\n",
+                           properties);
+        check_refused_file("no_dataset_attribute",
+                           "# matchable text 1\nattribute title T\n" + dataset_properties + "about\n",
+                           "has no dataset attribute");
+        check_refused_file("other_dataset",
+                           "# matchable text 1\nattribute dataset u\n" + dataset_properties + "about\n",
+                           "is the dataset 'u', which is not its file's name");
+        check_refused_file("control_code", dataset_head + "about\na\\tb\n",
+                           "a spelling with a control code can't be a word");
+        check_refused_file("pos_short", dataset_head + "about  pos[]=1,0\n", pos);
+        check_refused_file("pos_long", dataset_head + "about  pos[]=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1\n",
+                           pos);
+        check_refused_file("pos_value", dataset_head + "about  pos[]=0,0,0,0,0,0,0,0,0,0,0,0,0,0,2\n", pos);
+        check_refused_file("pos_scalar", dataset_head + "about  pos=1\n", pos);
+        check_refused_file("flag_value", dataset_head + "about  is_name=2\n",
+                           "'about': is_name is not a 0 or a 1");
+        check_refused_file("flag_list", dataset_head + "about  is_place[]=1\n",
+                           "'about': is_place is not a 0 or a 1");
+        check_refused_file("syn_scalar", dataset_head + "about  syn=around\naround\n",
+                           "'about': syn is not a list");
+        check_refused_file("ant_scalar", dataset_head + "around\nabout  ant=around\n",
+                           "'about': ant is not a list");
+        check_refused_file("link_undeclared", dataset_head + "plain\nabout  ant[]=plain,now here\n",
+                           "'about': links 'now here', which the dataset doesn't declare");
+        check_refused_file("link_empty", dataset_head + "about  syn[]=\n",
+                           "'about': links '', which the dataset doesn't declare");
+
+        dataset::Contributions lenient;
+        error = load_error("lenient",
+                           dataset_head +
+                               "about  pos[]=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0  is_name=0"
+                               "  syn[]=around,around,about\n"
+                               "around  pos[]=1,0,0,0,0,0,0,0,0,0,0,0,0,0,1  is_phrase=1\n"
+                               "about  is_place=1  ant[]=around\n",
+                           lenient);
+        std::string const first_part = parts_of_speech::variants_by_string().front().as_string();
+        std::string const last_part = parts_of_speech::variants_by_string().back().as_string();
+        std::string const expected =
+            "[about] place syn=around,about ant=around\n"
+            "[around] pos=" + first_part + last_part + " phrase\n";
+        expect(error.empty() && described(lenient) == expected,
+               "zeros set nothing, a link repeated is one link, a word may be linked above its line, and "
+               "a word on two lines is one word: got '" + error + "'\n" + described(lenient) +
+               "expected\n" + expected);
     }
 }
 
@@ -553,6 +740,7 @@ int main(int argc, char ** argv)
     std::filesystem::path const work{argv[1]};
     std::filesystem::remove_all(work);
     std::filesystem::create_directories(work);
+    work_dir = work;
 
     for (auto const & import : Import::variants_by_index())
     {
@@ -571,6 +759,7 @@ int main(int argc, char ** argv)
     check_attributes();
     check_refusals();
     check_saved(work);
+    check_loaded();
 
     std::cout << (failures == 0 ? "ok" : "FAILED") << std::endl;
     return failures == 0 ? 0 : 1;

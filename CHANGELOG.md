@@ -118,6 +118,14 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   archives or from `--data_dir`, and a source the importers refuse stops the build. The readers still
   read the sources. mini_datasets and mini_q_datasets find in a mini build and in one with `-q` the
   datasets of test/fixtures/importers/expected
+- dataset::Contributions::load() reads a dataset back: its words in the file's order, each synonym and
+  antonym as the position of a word of the same dataset, and its attributes. It refuses a file that is
+  no dataset and says why: one that doesn't load as one `contributions` matchable with strings for names
+  and a dataset's properties, one whose `dataset` attribute isn't its file's name, and one with a
+  spelling that can't be a word, a part of speech or a flag that is no 0 or 1, or links that are no list
+  or name a word the dataset doesn't declare. The data readers still read the sources. importers_rules
+  checks each refusal, and that the words of every rule come back from the dataset they are saved as;
+  import_reader0 and import_full_reader0 load each dataset and save it back byte for byte
 
 ### Changed
 - Builds use the pinned toolchain for matchable, the data readers and both stages unless `-S` is given,

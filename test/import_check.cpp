@@ -2,8 +2,8 @@
 // Compares the datasets the importers wrote from a data directory with what the stage 0 reader keeps from
 // the same files: source by source, the same words with the same parts of speech and flags, once the
 // datasets' words outside printable ASCII are set aside, which the reader skips. Each dataset must also
-// load and save back byte for byte, in its text and through a header, and each of its synonyms and antonyms
-// must be one of its words.
+// load and save back byte for byte, in its text and through a header, and through the loader of datasets
+// with the attributes its import states, and each of its synonyms and antonyms must be one of its words.
 #include <algorithm>
 #include <cstddef>
 #include <filesystem>
@@ -151,6 +151,33 @@ namespace
         if (first.empty() || first != slurp(again))
         {
             std::cout << "FAIL: " << path << " differs when loaded and saved as " << again << std::endl;
+            return false;
+        }
+        return true;
+    }
+
+
+    // whether the loader of datasets gives the import's attributes and contributions that save as the file
+    bool loads_back(
+        Import::Type import,
+        std::filesystem::path const & path,
+        std::filesystem::path const & again
+    )
+    {
+        dataset::Contributions contributions;
+        std::vector<std::pair<std::string, std::string>> attributes;
+        std::string error;
+        if (!contributions.load(path.string(), attributes, error))
+        {
+            std::cout << "FAIL: " << path << ": " << error << std::endl;
+            return false;
+        }
+        std::string const first = slurp(path);
+        if (attributes != dataset_attributes(import) || !contributions.save(again.string(), attributes) ||
+                first.empty() || first != slurp(again))
+        {
+            std::cout << "FAIL: " << path << " differs when the loader of datasets read it and it was saved"
+                      << " as " << again << std::endl;
             return false;
         }
         return true;
@@ -320,6 +347,7 @@ int main(int argc, char ** argv)
     }
 
     size_t saved_back{0};
+    size_t loaded_back{0};
     size_t through_header{0};
     size_t links_declared{0};
     for (auto const & import : Import::variants_by_index())
@@ -327,6 +355,10 @@ int main(int argc, char ** argv)
         std::string const name = import.as_string();
         if (saves_back(datasets / name, work / name))
             ++saved_back;
+        else
+            ++failures;
+        if (loads_back(import, datasets / name, work / (name + "_loaded")))
+            ++loaded_back;
         else
             ++failures;
         if (saves_through_header(datasets / name, work / (name + ".h")))
@@ -340,6 +372,8 @@ int main(int argc, char ** argv)
     }
     std::cout << saved_back << " of " << Import::variants_by_index().size()
               << " datasets load and save back byte for byte" << std::endl;
+    std::cout << loaded_back << " of " << Import::variants_by_index().size()
+              << " datasets come back from the loader of datasets and save as they were" << std::endl;
     std::cout << through_header << " of " << Import::variants_by_index().size()
               << " datasets save as a header that saves back as the dataset" << std::endl;
     std::cout << links_declared << " of " << Import::variants_by_index().size()

@@ -62,6 +62,15 @@ namespace dataset
             std::vector<std::pair<std::string, std::string>> const & attributes
         ) const;
 
+        // reads the file save() wrote in place of what these contributions held, and gives its attributes;
+        // false with an error, and nothing changed, for a file that is no dataset. A dataset's file has
+        // the name its dataset attribute states
+        bool load(
+            std::string const & path,
+            std::vector<std::pair<std::string, std::string>> & attributes,
+            std::string & error
+        );
+
     private:
         std::deque<Word> word_list;
         std::unordered_map<std::string, int> positions;
