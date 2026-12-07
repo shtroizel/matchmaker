@@ -5,13 +5,11 @@
 #include <mutex>
 #include <thread>
 
-#ifdef Q_ONLY
-    #include <matchmaker_q/matchmaker.h>
-#else
-    #include <matchmaker/matchmaker.h>
-#endif
+#include <terms.h>
 
 #include "discover_book_vocabulary.h"
+
+#include <Stage0Data.h>
 
 #include "Stage1Data.h"
 
@@ -42,9 +40,7 @@ bool discover_book_vocabulary(SerialTask::Type task)
     size_t book_index = 0;
     for (auto const & book : selected_books().currently_set())
     {
-        std::string BOOK_VOCAB_DIR{Stage1Data::nil.as_workspace_dir()};
-        BOOK_VOCAB_DIR += "/book_vocabulary/";
-        BOOK_VOCAB_DIR += book.as_string();
+        std::string const BOOK_VOCAB_DIR{Stage0Data::book_vocab_dir() + "/" + book.as_string()};
 
         for (auto const & entry : std::filesystem::recursive_directory_iterator(BOOK_VOCAB_DIR))
         {

@@ -6,11 +6,7 @@
 #include <iostream>
 #include <queue>
 
-#ifdef Q_ONLY
-    #include <matchmaker_q/matchmaker.h>
-#else
-    #include <matchmaker/matchmaker.h>
-#endif
+#include <terms.h>
 
 #include <matchmaker/data_reader_common.h>
 

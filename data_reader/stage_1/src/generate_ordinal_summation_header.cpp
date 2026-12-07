@@ -3,11 +3,7 @@
 #include <iostream>
 #include <string>
 
-#ifdef Q_ONLY
-    #include <matchmaker_q/matchmaker.h>
-#else
-    #include <matchmaker/matchmaker.h>
-#endif
+#include <terms.h>
 
 #include "Stage1Data.h"
 
@@ -41,7 +37,7 @@ bool generate_ordinal_summation_header(SerialTask::Type task)
     {
         std::cout << "failed to open " << ORDINAL_SUMMATION_HEADER << std::endl;
         std::cout << "unable to save ordinal summation info, aborting..." << std::endl;
-        return 1;
+        return false;
     }
 
     std::string max_ord_sum_str = std::to_string(MAX_ORD_SUM);

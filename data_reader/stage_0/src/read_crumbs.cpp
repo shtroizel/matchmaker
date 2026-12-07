@@ -179,7 +179,7 @@ bool add_embedded(
 
 
 
-void read_crumbs(SerialTask::Type task)
+bool read_crumbs(SerialTask::Type task)
 {
     task.set_goal(0);
     task.set_progress(0);
@@ -257,6 +257,7 @@ void read_crumbs(SerialTask::Type task)
 
     fclose(vocab_file);
     vocab_file = nullptr;
+    return true;
 }
 
 

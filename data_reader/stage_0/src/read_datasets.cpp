@@ -48,7 +48,7 @@ namespace
 
 
 
-void read_datasets(SerialTask::Type task)
+bool read_datasets(SerialTask::Type task)
 {
     std::vector<dataset::Contributions> datasets;
     size_t words{0};
@@ -61,6 +61,7 @@ void read_datasets(SerialTask::Type task)
     task.set_progress(0);
     for (auto const & contributions : datasets)
         add_words(contributions, task);
+    return true;
 }
 
 

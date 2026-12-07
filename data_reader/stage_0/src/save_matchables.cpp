@@ -47,7 +47,7 @@ namespace
 
 
 
-void save_matchables(SerialTask::Type task)
+bool save_matchables(SerialTask::Type task)
 {
     // the dataset written by hand, which is kept with the data, adds its words in every mode
     read_dataset(std::filesystem::path{Stage0Data::data_dir()} / "shtroizel", task);
@@ -111,4 +111,5 @@ void save_matchables(SerialTask::Type task)
         std::cout << "failed to write: '" << Stage0Data::leaves_filename() << "'" << std::endl;
         abort();
     }
+    return true;
 }

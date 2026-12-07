@@ -8,7 +8,7 @@
 
 // adds each word of the task's datasets, which are files of the datasets directory, with its parts of
 // speech and flags; a word with a byte outside printable ASCII is passed over
-void read_datasets(SerialTask::Type task);
+bool read_datasets(SerialTask::Type task);
 
 // the same for the dataset in one file. A dataset that doesn't load stops the reader with the reason
 void read_dataset(std::filesystem::path const & path, SerialTask::Type task);

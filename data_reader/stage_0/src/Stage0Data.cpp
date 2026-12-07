@@ -144,7 +144,7 @@ namespace Stage0Data
         for (auto const & task : SerialTask::variants_by_index())
         {
             if (task == SerialTask::saving_spc_matchables::grab())
-                continue;
+                break;
             if (!SerialTask::book_of(task).is_nil() && !selected_books().is_set(SerialTask::book_of(task)))
                 continue;
             if (adds_words(task))

@@ -8,13 +8,10 @@
 #include <utility>
 #include <vector>
 
-#ifdef Q_ONLY
-    #include <matchmaker_q/matchmaker.h>
-#else
-    #include <matchmaker/matchmaker.h>
-#endif
+#include <terms.h>
 
 #include <dataset.h>
+#include <Stage0Data.h>
 
 #include "Stage1Data.h"
 
@@ -109,7 +106,7 @@ bool read_links(SerialTask::Type task)
     size_t words{0};
     for (auto const & name : task.as_datasets_vect())
     {
-        datasets.push_back(loaded(std::filesystem::path{Stage1Data::nil.as_datasets_dir()} / name));
+        datasets.push_back(loaded(std::filesystem::path{Stage0Data::datasets_dir()} / name));
         words += datasets.back().words().size();
     }
     task.set_goal(words);

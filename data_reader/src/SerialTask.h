@@ -1,7 +1,7 @@
 #pragma once
 
 #ifdef MATCHABLE_OMIT_BY_INDEX
-    matchable with by_index required for stage 1 reader
+    matchable with by_index required for the data reader
 #endif
 #include <matchable/matchable_fwd.h>
 #include <matchable/matchable.h>
@@ -14,9 +14,12 @@
 
 
 MATCHABLE_FWD(SerialTask)
-using run_func = std::function<void (SerialTask::Type)>;
+using run_func = std::function<bool (SerialTask::Type)>;
 
-// datasets: the datasets a task reads, by name
+// The reader's tasks, in the order they are declared in. The tasks ahead of saving matchables read the
+// sources for their words, in Stage0Data::reading_order(); the tasks after it work on every word by its
+// alphabetic index (terms.h)
+// datasets: the datasets a task reads or takes links from, by name
 PROPERTYx6_MATCHABLE(
     run_func, run,
     unsigned long, progress,
@@ -41,7 +44,19 @@ PROPERTYx6_MATCHABLE(
     reading_spc_3201_spc__parl_ACRONYMS_parr_,
     reading_spc_3202,
     reading_spc_3203,
-    saving_spc_matchables
+    saving_spc_matchables,
+    discover_spc_book_spc_vocabulary,
+    linking_spc_hints,
+    linking_spc_51155,
+    linking_spc_3202,
+    fill_spc_reflections,
+    calculating_spc_longest_spc_words,
+    discover_spc_embedded_spc_words,
+    generating_spc_ordinal_summation_dot_h,
+    reading_spc_crumbs,
+    creating_spc_books,
+    recording_spc_word_spc_locations,
+    writing_spc_relations
 )
 
 

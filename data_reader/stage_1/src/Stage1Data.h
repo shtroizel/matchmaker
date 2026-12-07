@@ -46,10 +46,8 @@ using IndexTable = std::vector<std::vector<int>>;
 // synonyms, antonyms: each term's links as alphabetic indexes, by the term's own, in the order the library
 // gives them
 // walled: whether the term at an alphabetic index is a word of the walled dataset (read_links.h)
-PROPERTYx13_MATCHABLE(
+PROPERTYx11_MATCHABLE(
     std::string, workspace_dir,
-    std::string, data_dir,
-    std::string, datasets_dir,
     IndexTable, synonyms,
     IndexTable, antonyms,
     std::vector<bool>, walled,

@@ -126,7 +126,7 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   data_reader/data. Each folder of datasets is emptied before it is written
 - mini_q_library compares a dump of the library a mini build with `-q` installs with
   test/fixtures/reader0/expected/mini_library_q, as mini_library does for the mini build
-- build_and_install.py builds import_datasets beside the stage 0 data reader and runs it before that
+- build_and_install.py builds import_datasets beside the data reader and runs it before the
   reader: each source is written as a dataset into `datasets` of the stage 0 workspace, from the unpacked
   archives or from `--data_dir`, and a source the importers refuse stops the build. mini_datasets and
   mini_q_datasets find in a mini build and in one with `-q` the datasets of
@@ -144,6 +144,14 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   a dataset means, the wall around the hint words, the order of a term's links and the reflections.
   reader1_refuses_dataset and reader1_refuses_dataset_stops: a dataset that doesn't load stops the reader
   with the reason
+- reader_writes and reader_writes_q tests: data_reader on the fixture data and its datasets, run as a
+  build with every dictionary and as a build with `-q` run it. They hold how many tasks it runs and the
+  SHA-256 of every file it writes: each leaf header, the leaf list, the book vocabulary,
+  ordinal_summation.h and each file of the generated arrays, in the text form. The expected listings
+  are of what the stage 0 and the stage 1 data reader wrote. reader_defaults: given its four
+  directories alone, it writes what the arguments that state its defaults give. reader_refuses tests:
+  it prints its usage for an argument it can't take. reader_stops: it stops at a task that fails and
+  runs no task after it. The test suite builds data_reader
 
 ### Changed
 - Builds use the pinned toolchain for matchable, the data readers and both stages unless `-S` is given,
@@ -151,8 +159,8 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   install loads into programs built with any compiler. Libraries link with lld unless `--linker` names
   another. Toolchain builds need cmake 3.21 or newer and ninja. The tests keep the system compiler, and
   mini_export_units builds its units with the toolchain
-- Running stage 1 again (`-r -f`) compiles only the generated files whose content changed: files it
-  writes with the same content keep their earlier modification times
+- Running the data reader again (`-r -f`) compiles only the generated files whose content changed:
+  files it writes with the same content keep their earlier modification times
 - `--time_compiles=<file>` works with `-r` and `-l`: a kept build logs to the file given, and changing the
   file no longer compiles everything again
 - Requires matchable 16.0.0 (unreleased: matchable's dev branch at 852c80c), which compares
@@ -211,8 +219,8 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
 - The stage 0 data reader takes its words from the datasets import_datasets writes, where it read the
   sources itself: each word with its parts of speech and flags, passing over a word with a byte outside
   printable ASCII, in the order and the dictionary modes it read the sources in, so every leaf header is
-  as it was. Its second argument is the folder of the datasets. A dataset that doesn't load stops it
-  with the reason. It still reads the books from the data
+  as it was. A dataset that doesn't load stops it with the reason. It still reads the books from the
+  data
 - The two words the stage 0 reader added by hand while saving are the dataset `shtroizel`, written by
   hand and kept beside the sources as data_reader/data/shtroizel; a `--data_dir` holds its own. The
   reader adds its words while saving, in every mode, as before
@@ -224,8 +232,7 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   them. A file a third party named keeps its name
 - The stage 0 data reader keeps its words in one table, each with its parts of speech and its flags,
   where it sorted them into a bucket for each parent prefix while it read. Every leaf header is as it
-  was. Its arguments after the output directory move up by one, since the parent prefix file is gone,
-  and so is its task `preparing prefixes`
+  was. Its task `preparing prefixes` is gone, with the parent prefix file
 - The reader0 expected files list each word without its bucket
 - The Crumbs keys are the Crumbs hints. The file is someone's notes on the book's terms, helpful and no
   authority, and "key" stays the name of a word's sort key. It is `hints/hints` in
@@ -236,10 +243,28 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   hints, 51155 and 3202 itself. It adds each dataset's links word by word: a word means its exact
   spelling when the dictionary has it, otherwise its only case form, and the hint words take links from
   `crumbs-hints` alone, as before. A term's synonyms and antonyms keep their order, and the generated
-  arrays of a build with every dictionary are as they were. Its second argument is the folder of the
-  datasets, ahead of the workspace directory and the arguments after it. Its tasks `reading Keys`,
-  `reading 51155` and `reading 3202` are `linking hints`, `linking 51155` and `linking 3202`, and its
-  build unpacks the Crumbs archive alone. A dataset that doesn't load stops it with the reason
+  arrays of a build with every dictionary are as they were. Its tasks `reading Keys`, `reading 51155`
+  and `reading 3202` are `linking hints`, `linking 51155` and `linking 3202`. A dataset that doesn't
+  load stops it with the reason
+- One data reader, `data_reader`, does the work of the stage 0 and the stage 1 data reader, which are
+  its tasks up to `saving matchables` and its tasks after it. It reads the datasets and the books for
+  their words and saves the leaf headers, and then, with every word known, takes the links, reads the
+  books' text and writes the generated arrays. The tasks after saving take each term's alphabetic index
+  from the reader's word table (data_reader/src/terms.h), where the stage 1 reader asked a stage 0
+  library that had to be compiled first: the reader needs no library, and a `-q` build no reader of its
+  own. Its arguments are the data directory, the datasets directory, the workspace for the leaves and
+  the workspace for the arrays, and then, each optional, the thread count, the dictionary usage, the
+  books, the leaf budget, the array budget and the array form. A run empties the folders of the leaf
+  headers, the book vocabulary and the arrays before it writes them. It builds from
+  data_reader/CMakeLists.txt with data_reader/scripts/build_and_install.py; the projects and build
+  scripts of data_reader/stage_0 and data_reader/stage_1 are gone, and their sources stay where they
+  were. Every leaf header and every generated array is as the two readers wrote it
+- build_and_install.py builds and runs the data reader before stage 0 compiles, with both workspaces
+  made first, and builds no reader between the stages. `-f` with `-r` or `-l` builds and runs the data
+  reader again, so the datasets are imported and the leaves written again too, and with `-r` both
+  workspaces are made again. A file either workspace gets with what it held keeps its time: the same
+  data compiles nothing again, and moved book text only the arrays that hold it, as before. The stage
+  1 workspace has no copy of the book vocabulary
 
 ### Removed
 - The README's supported systems list, until builds with the pinned toolchain are tested on them
@@ -254,6 +279,8 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
 ### Fixed
 - The stage 1 reader read one element before the start of its longest order while finding the terms of
   each length
+- The data reader stops when it can't write ordinal_summation.h. The task said so and ended with
+  success, so the build went on to a compile that had no such header
 - A 51155 key that means a hint word gives no links. Its synonyms and antonyms went to the key of the
   entry before it. No key did that in a build with every dictionary. In a `-q` build two did, through
   their only case form: `anon` had the lists of Anonymous and `rooted` those of Rot, 18 links with their

@@ -4,6 +4,9 @@
 
 
 
-bool read_crumbs(SerialTask::Type);
+namespace crumbs_text
+{
+    bool read_crumbs(SerialTask::Type);
+}
 
-MATCHABLE_VARIANT_PROPERTY_VALUE(SerialTask, reading_spc_crumbs, run, &read_crumbs)
+MATCHABLE_VARIANT_PROPERTY_VALUE(SerialTask, reading_spc_crumbs, run, &crumbs_text::read_crumbs)

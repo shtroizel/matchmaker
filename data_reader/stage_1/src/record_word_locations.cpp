@@ -7,11 +7,7 @@
 #include <string>
 #include <vector>
 
-#ifdef Q_ONLY
-    #include <matchmaker_q/matchmaker.h>
-#else
-    #include <matchmaker/matchmaker.h>
-#endif
+#include <terms.h>
 
 #include "Stage1Data.h"
 #include "write_array.h"

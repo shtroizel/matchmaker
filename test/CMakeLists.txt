@@ -32,8 +32,9 @@ cmake_minimum_required(VERSION 3.16.3)
 #                MM_TOOLCHAIN in the environment), else build_toolchain.py's, which the first run
 #                builds (about 7 CPU hours, once per user)
 #
-# reader0_* tests compare what the reader keeps with test/fixtures/reader0/expected; after a deliberate
-# change, UPDATE_EXPECTED=1 ctest -R reader0_ rewrites those files (review the diff)
+# reader0_* and reader_writes* tests compare what the reader keeps and writes with
+# test/fixtures/reader0/expected; after a deliberate change, UPDATE_EXPECTED=1 ctest -R "reader0_|reader_"
+# rewrites those files (review the diff)
 #
 # cmake -S test -B <build dir> && cmake --build <build dir> && ctest --test-dir <build dir> -L <label>
 
@@ -203,33 +204,41 @@ add_test(NAME embedded_split COMMAND embedded_split_check)
 set_tests_properties(embedded_split PROPERTIES LABELS reader1)
 
 
-# the stage 0 reader without its main, with the loader of the datasets it reads, and MatchableMaker, which
+# the data reader without its main, with the loader of the datasets it reads, and MatchableMaker, which
 # it saves leaves with; an object library, so every task's object is linked and sets its own run function,
-# as in data_reader_stage_0
+# as in data_reader, which the suite builds too
+set(READER_SRC ${MATCHMAKER_ROOT}/data_reader/src)
 set(READER0_SRC ${MATCHMAKER_ROOT}/data_reader/stage_0/src)
+set(READER1_SRC ${MATCHMAKER_ROOT}/data_reader/stage_1/src)
 set(IMPORTERS_SRC ${MATCHMAKER_ROOT}/data_reader/importers/src)
-file(GLOB reader0_srcs ${READER0_SRC}/*.cpp)
-list(REMOVE_ITEM reader0_srcs ${READER0_SRC}/data_reader_stage_0.cpp)
+file(GLOB reader_srcs ${READER_SRC}/*.cpp ${READER0_SRC}/*.cpp ${READER1_SRC}/*.cpp)
+list(REMOVE_ITEM reader_srcs ${READER_SRC}/data_reader.cpp)
+find_package(Threads REQUIRED)
 add_library(matchablemaker_for_tests STATIC ${MATCHMAKER_ROOT}/matchable/src/MatchableMaker.cpp)
-add_library(reader0 OBJECT ${reader0_srcs} ${IMPORTERS_SRC}/dataset.cpp)
-target_include_directories(reader0 PUBLIC
+add_library(reader OBJECT ${reader_srcs} ${IMPORTERS_SRC}/dataset.cpp)
+target_include_directories(reader PUBLIC
+    ${READER_SRC}
     ${READER0_SRC}
+    ${READER1_SRC}
     ${IMPORTERS_SRC}
     ${MATCHMAKER_ROOT}/data_reader/stage_0/include
     ${MATCHMAKER_ROOT}/data_reader/common
 )
-target_compile_options(reader0 PUBLIC -Wall -Werror -Wextra)
+target_compile_options(reader PUBLIC -Wall -Werror -Wextra)
 if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-    target_compile_options(reader0 PUBLIC -Wno-dangling-reference)
+    target_compile_options(reader PUBLIC -Wno-dangling-reference)
 endif()
-target_link_libraries(reader0 PUBLIC matchablemaker_for_tests)
+target_link_libraries(reader PUBLIC matchablemaker_for_tests Threads::Threads)
+
+add_executable(data_reader ${READER_SRC}/data_reader.cpp)
+target_link_libraries(data_reader reader)
 
 add_executable(reader0_fixture reader0_fixture.cpp)
-target_link_libraries(reader0_fixture reader0)
+target_link_libraries(reader0_fixture reader)
 
-# crumbs_hour: the post hour conversion both data readers share (data_reader/common)
+# crumbs_hour: the post hour conversion both book tasks share (data_reader/common)
 add_executable(crumbs_hour_check crumbs_hour_check.cpp)
-target_link_libraries(crumbs_hour_check reader0)
+target_link_libraries(crumbs_hour_check reader)
 add_test(NAME crumbs_hour COMMAND crumbs_hour_check)
 set_tests_properties(crumbs_hour PROPERTIES LABELS reader0)
 
@@ -288,7 +297,7 @@ set_tests_properties(reader0_refuses_dataset_stops PROPERTIES LABELS reader0 WIL
 # reader0_header: the leaf list and the leaf header saving writes for words added as the reading tasks add
 # them, byte for byte
 add_executable(reader0_header_check reader0_header_check.cpp)
-target_link_libraries(reader0_header_check reader0)
+target_link_libraries(reader0_header_check reader)
 add_test(
     NAME reader0_header
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py ${READER0_EXPECTED}/header
@@ -297,9 +306,10 @@ add_test(
 set_tests_properties(reader0_header PROPERTIES LABELS reader0)
 
 # reader0_lookups: the stage 0 reader's word table passes the lookup checks mini_library_check runs on a
-# library, and it holds the terms of the mini library's dump at the dump's indexes
+# library, itself and through the functions of terms.h, and it holds the terms of the mini library's dump
+# at the dump's indexes
 add_executable(reader0_lookups_check reader0_lookups_check.cpp)
-target_link_libraries(reader0_lookups_check reader0)
+target_link_libraries(reader0_lookups_check reader)
 add_test(
     NAME reader0_lookups
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_terms.py
@@ -309,32 +319,13 @@ add_test(
 )
 set_tests_properties(reader0_lookups PROPERTIES LABELS reader0)
 
-# reader1_links: the stage 1 reader's link tasks and its reflections on the datasets of
-# test/fixtures/reader1/datasets, with no library: the dictionary is the hint words and the words of the
-# dataset `dictionary`. It holds which word each word of a dataset means, the wall around the hint
-# words, the order of a term's links and the reflections. The expected lists are the ones the reader's
-# tasks gave when they read the sources those datasets were imported from
-set(READER1_SRC ${MATCHMAKER_ROOT}/data_reader/stage_1/src)
-add_executable(
-    reader1_links_check
-    reader1_links_check.cpp
-    ${READER1_SRC}/SerialTask.cpp
-    ${READER1_SRC}/read_links.cpp
-    ${READER1_SRC}/fill_reflections.cpp
-    ${IMPORTERS_SRC}/dataset.cpp
-)
-# ahead of the stage 0 reader's sources, which have a SerialTask.h too
-target_include_directories(reader1_links_check BEFORE PRIVATE
-    ${READER1_SRC}
-    ${IMPORTERS_SRC}
-    ${MATCHMAKER_ROOT}/data_reader/stage_0/include
-    ${MATCHMAKER_ROOT}/data_reader/common
-)
-target_compile_options(reader1_links_check PRIVATE -Wall -Werror -Wextra)
-if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-    target_compile_options(reader1_links_check PRIVATE -Wno-dangling-reference)
-endif()
-target_link_libraries(reader1_links_check matchablemaker_for_tests)
+# reader1_links: the data reader's link tasks and its reflections on the datasets of
+# test/fixtures/reader1/datasets, with a dictionary of the test's in the word table: the hint words and
+# the words of the dataset `dictionary`. It holds which word each word of a dataset means, the wall
+# around the hint words, the order of a term's links and the reflections. The expected lists are the
+# ones the reader's tasks gave when they read the sources those datasets were imported from
+add_executable(reader1_links_check reader1_links_check.cpp)
+target_link_libraries(reader1_links_check reader)
 add_test(
     NAME reader1_links
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
@@ -355,6 +346,70 @@ set_tests_properties(reader1_refuses_dataset PROPERTIES
     LABELS reader1 PASS_REGULAR_EXPRESSION "expected/crumbs-hints: cannot be read"
 )
 set_tests_properties(reader1_refuses_dataset_stops PROPERTIES LABELS reader1 WILL_FAIL TRUE)
+
+# reader_writes: every file data_reader writes from the fixture data and its datasets, run as
+# build_and_install.py runs it, by the SHA-256 of its content: the leaf headers, the leaf list, the book
+# vocabulary, ordinal_summation.h and the generated arrays, here in the text form, which is the same on
+# every machine. A leaf budget of 10 gives several leaves, and an array budget of 350 a file or a few
+# for each array. reader_writes_q: the same as a build with -q runs it. The expected files list what the
+# two readers wrote that this one was made of
+function(add_reader_writes_test name dictionary books)
+    add_test(
+        NAME ${name}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+                ${READER0_EXPECTED}/${name}
+                ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/reader_writes.py
+                $<TARGET_FILE:data_reader> ${READER0_DATA} ${READER0_DATASETS}
+                ${CMAKE_CURRENT_BINARY_DIR}/${name} 3 ${dictionary} ${books} 10 350 text
+    )
+    set_tests_properties(${name} PROPERTIES LABELS "reader0;reader1")
+endfunction()
+add_reader_writes_test(reader_writes all all)
+add_reader_writes_test(reader_writes_q none Crumbs)
+
+# reader_defaults: given its four directories alone, data_reader writes what the arguments that state its
+# defaults give
+add_test(
+    NAME reader_defaults
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/reader_defaults_check.py
+            $<TARGET_FILE:data_reader> ${READER0_DATA} ${READER0_DATASETS}
+            ${CMAKE_CURRENT_BINARY_DIR}/reader_defaults
+)
+set_tests_properties(reader_defaults PROPERTIES LABELS "reader0;reader1")
+
+# reader_stops: data_reader stops at a task that fails, here the task that can't write ordinal_summation.h
+# where a folder of that name is, and runs no task after it
+add_test(
+    NAME reader_stops
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/reader_stops_check.py
+            $<TARGET_FILE:data_reader> ${READER0_DATA} ${READER0_DATASETS}
+            ${CMAKE_CURRENT_BINARY_DIR}/reader_stops
+)
+set_tests_properties(reader_stops PROPERTIES LABELS "reader0;reader1")
+
+# reader_refuses_<argument>: data_reader prints its usage for an argument it can't take, and for too few
+# and too many
+function(add_reader_refuses_test name)
+    add_test(
+        NAME reader_refuses_${name}
+        COMMAND data_reader ${READER0_DATA} ${READER0_DATASETS}
+                ${CMAKE_CURRENT_BINARY_DIR}/reader_refuses/leaves
+                ${CMAKE_CURRENT_BINARY_DIR}/reader_refuses/arrays ${ARGN}
+    )
+    set_tests_properties(reader_refuses_${name} PROPERTIES
+        LABELS "reader0;reader1" PASS_REGULAR_EXPRESSION "program expects 4 to 10 arguments"
+    )
+endfunction()
+add_reader_refuses_test(dictionary 3 some all 10 350 text)
+add_reader_refuses_test(books 3 all Tome 10 350 text)
+add_reader_refuses_test(leaf_budget 3 all all 0 350 text)
+add_reader_refuses_test(array_budget 3 all all 10 0 text)
+add_reader_refuses_test(array_form 3 all all 10 350 octal)
+add_reader_refuses_test(an_eleventh_argument 3 all all 10 350 text more)
+add_test(NAME reader_refuses_three_arguments COMMAND data_reader ${READER0_DATA} ${READER0_DATASETS} leaves)
+set_tests_properties(reader_refuses_three_arguments PROPERTIES
+    LABELS "reader0;reader1" PASS_REGULAR_EXPRESSION "program expects 4 to 10 arguments"
+)
 
 # reader0_saved: saving writes one header per leaf with words, declaring exactly its words and their
 # property values, and the leaf list; the word table has the words in strict term order, each looking
@@ -629,14 +684,9 @@ add_test(
             --toolchain=t --system_compiler -h
 )
 add_test(
-    NAME options_long_values_stage_0
-    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/data_reader/stage_0/scripts/build_and_install.py
+    NAME options_long_values_reader
+    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/data_reader/scripts/build_and_install.py
             --build_dir=b --install_dir=i --matchable_dir=m --jobs=2 -h
-)
-add_test(
-    NAME options_long_values_stage_1
-    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/data_reader/stage_1/scripts/build_and_install.py
-            --build_dir=b --install_dir=i --matchable_dir=m --stage_0_dir=s --jobs=2 -h
 )
 add_test(NAME options_refuse_m COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -m -h)
 add_test(
@@ -860,7 +910,7 @@ add_test(
     NAME options_refuse_memory_usage_limit
     COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --memory_usage_limit -h
 )
-set_tests_properties(options_long_values options_long_values_stage_0 options_long_values_stage_1
+set_tests_properties(options_long_values options_long_values_reader
     PROPERTIES LABELS options
 )
 set_tests_properties(options_refuse_m PROPERTIES

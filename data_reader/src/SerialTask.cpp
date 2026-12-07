@@ -1,4 +1,4 @@
-#include "SerialTask.h"
+#include <SerialTask.h>
 
 #include <iostream>
 
@@ -22,8 +22,6 @@ namespace SerialTask
         }
     }
 
-
-
     void check_progress(SerialTask::Type task)
     {
         // a goal smaller than the steps (a small or empty input) has no progress to show
@@ -41,11 +39,11 @@ namespace SerialTask
         prev_mod_progress.set(task, mod_progress.at(task));
     }
 
-
-
     Buch::Type book_of(SerialTask::Type task)
     {
-        if (MATCHABLE_INSTANCE_IN(SerialTask, task, reading_spc_crumbs, linking_spc_hints))
+        if (MATCHABLE_INSTANCE_IN(
+                SerialTask, task, reading_spc_Crumbs, reading_spc_hints, linking_spc_hints,
+                reading_spc_crumbs))
             return Buch::Crumbs::grab();
         return Buch::nil;
     }
