@@ -750,6 +750,19 @@ set_tests_properties(options_refuse_c PROPERTIES
     LABELS options
     PASS_REGULAR_EXPRESSION "^option -c not recognized"
 )
+add_test(NAME options_refuse_l COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -l -h)
+set_tests_properties(options_refuse_l PROPERTIES
+    LABELS options
+    PASS_REGULAR_EXPRESSION "^option -l not recognized"
+)
+add_test(
+    NAME options_refuse_retain_leaves
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --retain_leaves -h
+)
+set_tests_properties(options_refuse_retain_leaves PROPERTIES
+    LABELS options
+    PASS_REGULAR_EXPRESSION "^option --retain_leaves not recognized"
+)
 add_test(
     NAME options_toolchain_refuses_system
     COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --toolchain=t -S
@@ -767,7 +780,7 @@ set_tests_properties(options_jobs_needs_number PROPERTIES
     PASS_REGULAR_EXPRESSION "^--jobs must be a whole number of at least 1"
 )
 
-# two_stage_refuses_<options>: build_and_install.py stops when -r or -l would continue a build made in two
+# two_stage_refuses_<options>: build_and_install.py stops when -r would continue a build made in two
 # stages, which kept a second folder beside its build directory, and says to start fresh
 function(add_two_stage_refuses_test name build_dir_name)
     add_test(
@@ -778,7 +791,6 @@ function(add_two_stage_refuses_test name build_dir_name)
     set_tests_properties(two_stage_refuses_${name} PROPERTIES LABELS options)
 endfunction()
 add_two_stage_refuses_test(r build -r)
-add_two_stage_refuses_test(l build -l)
 add_two_stage_refuses_test(r_f build -r -f)
 add_two_stage_refuses_test(r_q build_q -r -q)
 
@@ -1160,12 +1172,12 @@ set_tests_properties(mini_rerun_library PROPERTIES LABELS mini_build FIXTURES_RE
 set_tests_properties(mini_library mini_library_by_spelling mini_rerun mini_rerun_library
     PROPERTIES RESOURCE_LOCK mini_install)
 
-# mini_stopped: a run that writes the workspace anew (-r -f) on mini_build's build is stopped while the
-# data reader runs, twice. -r -f after it compiles no source of the library, and -r alone compiles nothing
-# and goes on from the workspace as it was. mini_leaves_kept: -l compiles nothing, and -l -f no source of
-# the library. mini_stopped_library: the library is as it was after them. mini_stopped_fresh: a build
-# that starts fresh, in a build directory of its own, is stopped the same way, and -r runs the data
-# reader again
+# mini_stopped: -r on mini_build's build compiles nothing. A run that writes the workspace anew (-r -f) is
+# stopped while the data reader runs, twice: -r -f after it compiles no source of the library, and -r
+# alone compiles nothing and goes on from the workspace as it was. Then -r writes an edited leaf table
+# again and compiles it alone. mini_stopped_library: the library is as it was after that.
+# mini_stopped_fresh: a build that starts fresh, in a build directory of its own, is stopped the same
+# way, and -r runs the data reader again
 set(MINI_STOPPED_CHECK ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_stopped_check.py
     ${BUILD_AND_INSTALL}
 )
@@ -1178,12 +1190,7 @@ add_test(
     COMMAND ${MINI_STOPPED_CHECK} ${MINI_BUILD}/build ${CMAKE_CURRENT_BINARY_DIR}/mini_stopped rerun
             ${MINI_STOPPED_OPTIONS} -b ${MINI_BUILD}/build -i ${MINI_BUILD}/install
 )
-add_test(
-    NAME mini_leaves_kept
-    COMMAND ${MINI_STOPPED_CHECK} ${MINI_BUILD}/build ${CMAKE_CURRENT_BINARY_DIR}/mini_leaves_kept leaves
-            ${MINI_STOPPED_OPTIONS} -b ${MINI_BUILD}/build -i ${MINI_BUILD}/install
-)
-set_tests_properties(mini_stopped mini_leaves_kept PROPERTIES
+set_tests_properties(mini_stopped PROPERTIES
     LABELS mini_build
     FIXTURES_REQUIRED mini_library
     FIXTURES_SETUP mini_stopped
@@ -1243,7 +1250,7 @@ set_tests_properties(mini_moved PROPERTIES
     DEPENDS "mini_library;mini_library_by_spelling;mini_array_units;mini_rerun;mini_rerun_library"
     TIMEOUT 3600
 )
-set_property(TEST mini_moved APPEND PROPERTY DEPENDS mini_stopped mini_leaves_kept mini_stopped_library)
+set_property(TEST mini_moved APPEND PROPERTY DEPENDS mini_stopped mini_stopped_library)
 add_test(
     NAME mini_moved_compiles
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_rerun_check.py

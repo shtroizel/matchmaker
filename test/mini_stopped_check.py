@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 # mini_stopped_check.py <build_and_install.py> <build dir> <work dir> <scenario> <option>...
-# Runs build_and_install.py with the options given (those of the build in <build dir>, without -r, -l, -f
-# and --time_compiles) and checks what a stopped run costs the next one. A run is stopped by killing it
+# Runs build_and_install.py with the options given (those of the build in <build dir>, without -r, -f and
+# --time_compiles) and checks what a stopped run costs the next one. A run is stopped by killing it
 # with everything it started when the data reader ends its first task, so the workspace is half written.
 # Each run that ends times its compiles into a log of its own in <work dir>; the sources of the library
 # are those of the build's workspace and of matchmaker's src.
-#   rerun   on a finished build: -r -f is stopped, and -r -f again compiles no source of the library;
-#           -r -f is stopped again, and -r alone says that the workspace is as it was and compiles
-#           nothing. A folder workspace_discard, which a run leaves when it is stopped while it removes
-#           the earlier workspace, is gone after the next run
+#   rerun   on a finished build: -r compiles nothing. -r -f is stopped, and -r -f again compiles no
+#           source of the library; -r -f is stopped again, and -r alone says that the workspace is as
+#           it was and compiles nothing. A folder workspace_discard, which a run leaves when it is
+#           stopped while it removes the earlier workspace, is gone after the next run. After each of
+#           these runs that ends, the build directory holds its workspace and no other folder of a
+#           workspace, and every file of the workspace has the size and the time it had at the start,
+#           since the data is the same throughout. Last, the leaf table is edited: -r writes it again
+#           from the leaf list and compiles it alone
 #   fresh   in an empty <build dir>: a build that starts fresh is stopped, and -r runs the data reader
 #           again (it is stopped there too)
-#   leaves  on a finished build: -l compiles nothing at all, and -l -f no source of the library
-# After each run of the scenarios rerun and leaves that ends, the build directory holds its workspace and
-# no other folder of a workspace, and every file of the workspace has the size and the time it had at the
-# start, since the data is the same throughout.
 
 import os
 import shutil
@@ -104,6 +104,8 @@ def expect_workspace(run, state):
 
 if scenario == 'rerun':
     state = workspace_state()
+    expect_none('-r on a finished build', finished('resumed', ['-r']))
+    expect_workspace('-r on a finished build', state)
     if stopped('stopped_1', ['-r', '-f'], '-r -f was not stopped while the data reader ran'):
         expect_none('-r -f after a stopped -r -f', of_library(finished('again_1', ['-r', '-f'])))
         expect_workspace('-r -f after a stopped -r -f', state)
@@ -114,15 +116,19 @@ if scenario == 'rerun':
         with open(log_of('again_2'), 'rb') as f:
             if b'the workspace is as it was before that' not in f.read():
                 failures.append('-r after a stopped -r -f does not say that the workspace is as it was')
+    table = os.path.join(workspace, 'generated_src', 'tree_data.cpp')
+    with open(table, 'a') as f:
+        f.write('// edited\n')
+    compiled = finished('table', ['-r'])
+    with open(table) as f:
+        if '// edited' in f.read():
+            failures.append('-r left an edited leaf table as it was')
+    if compiled != [table]:
+        failures.append('-r after an edit of the leaf table compiled %d sources: %s'
+                        % (len(compiled), ', '.join(compiled[:3])))
 elif scenario == 'fresh':
     if stopped('stopped', [], 'the fresh build was not stopped while the data reader ran'):
         stopped('again', ['-r'], '-r after a stopped fresh build did not run the data reader')
-elif scenario == 'leaves':
-    state = workspace_state()
-    expect_none('-l', finished('leaves', ['-l']))
-    expect_workspace('-l', state)
-    expect_none('-l -f', of_library(finished('leaves_forced', ['-l', '-f'])))
-    expect_workspace('-l -f', state)
 else:
     failures.append('unknown scenario ' + scenario)
 
