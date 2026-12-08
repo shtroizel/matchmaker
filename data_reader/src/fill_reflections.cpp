@@ -7,7 +7,7 @@
 
 #include <terms.h>
 
-#include "Stage1Data.h"
+#include "ArrayData.h"
 
 
 
@@ -45,8 +45,8 @@ bool fill_reflections(SerialTask::Type task)
 
     for (int const term : turns)
     {
-        reflect(Stage1Data::nil.as_mutable_synonyms(), term);
-        reflect(Stage1Data::nil.as_mutable_antonyms(), term);
+        reflect(ArrayData::nil.as_mutable_synonyms(), term);
+        reflect(ArrayData::nil.as_mutable_antonyms(), term);
 
         ++task.as_mutable_progress();
         SerialTask::check_progress(task);

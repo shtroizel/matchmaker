@@ -8,7 +8,7 @@
 
 
 
-// how the stage 0 reader cuts the words, in term order, into leaves, with nothing stored: a leaf ends
+// how the data reader cuts the words, in term order, into leaves, with nothing stored: a leaf ends
 // before a word whose hash is 0 mod the divisor once it holds the minimum, and always at the budget, so the
 // same words always give the same leaves and an added word usually changes only its own leaf
 // (experiments/leaf_cuts_cdc_2026-11-22)

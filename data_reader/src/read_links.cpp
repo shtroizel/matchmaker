@@ -11,9 +11,9 @@
 #include <terms.h>
 
 #include <dataset.h>
-#include <Stage0Data.h>
+#include <WordData.h>
 
-#include "Stage1Data.h"
+#include "ArrayData.h"
 
 
 
@@ -67,7 +67,7 @@ namespace
             meant.push_back(meant_by(word.spelling));
 
         bool const walled = name == walled_dataset;
-        std::vector<bool> & behind_wall = Stage1Data::nil.as_mutable_walled();
+        std::vector<bool> & behind_wall = ArrayData::nil.as_mutable_walled();
         if (walled)
             for (int const index : meant)
                 if (index >= 0)
@@ -89,8 +89,8 @@ namespace
             int const index = meant[position];
             if (stands(index))
             {
-                add(Stage1Data::nil.as_mutable_synonyms()[index], words[position].syn);
-                add(Stage1Data::nil.as_mutable_antonyms()[index], words[position].ant);
+                add(ArrayData::nil.as_mutable_synonyms()[index], words[position].syn);
+                add(ArrayData::nil.as_mutable_antonyms()[index], words[position].ant);
             }
             ++task.as_mutable_progress();
             SerialTask::check_progress(task);
@@ -106,7 +106,7 @@ bool read_links(SerialTask::Type task)
     size_t words{0};
     for (auto const & name : task.as_datasets_vect())
     {
-        datasets.push_back(loaded(std::filesystem::path{Stage0Data::datasets_dir()} / name));
+        datasets.push_back(loaded(std::filesystem::path{WordData::datasets_dir()} / name));
         words += datasets.back().words().size();
     }
     task.set_goal(words);

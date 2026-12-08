@@ -24,8 +24,8 @@ for line in lines:
 
 expected = {
     'matchable': 'src/MatchableMaker.cpp',
-    'stage 0 reader': 'data_reader/stage_0/',
-    'stage 1 reader': 'data_reader/stage_1/',
+    'the data reader': 'data_reader/src/',
+    'the importers': 'data_reader/importers/src/',
     'workspace': build + '/workspace/',
 }
 for part, fragment in expected.items():

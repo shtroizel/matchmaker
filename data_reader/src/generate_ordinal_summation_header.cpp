@@ -5,7 +5,7 @@
 
 #include <terms.h>
 
-#include "Stage1Data.h"
+#include "ArrayData.h"
 
 
 
@@ -29,7 +29,7 @@ bool generate_ordinal_summation_header(SerialTask::Type task)
     }
 
     std::string const ORDINAL_SUMMATION_HEADER{
-        Stage1Data::nil.as_workspace_dir() + "/generated_include/matchmaker/ordinal_summation.h"
+        ArrayData::nil.as_workspace_dir() + "/generated_include/matchmaker/ordinal_summation.h"
     };
 
     FILE * f = fopen(ORDINAL_SUMMATION_HEADER.c_str(), "w");

@@ -12,8 +12,8 @@
 #include <dataset.h>
 #include <fill_reflections.h>
 #include <SerialTask.h>
-#include <Stage0Data.h>
-#include <Stage1Data.h>
+#include <WordData.h>
+#include <ArrayData.h>
 #include <terms.h>
 
 
@@ -32,7 +32,7 @@ namespace
         }
         for (auto const & word : contributions.words())
             if (dataset::printable(word.spelling))
-                Stage0Data::words().add(word.spelling);
+                WordData::words().add(word.spelling);
         return true;
     }
 
@@ -64,10 +64,10 @@ int main(int argc, char ** argv)
             return 1;
 
     select_books("all");
-    Stage0Data::datasets_dir() = datasets_dir;
-    Stage1Data::nil.as_mutable_synonyms().resize(mm_count());
-    Stage1Data::nil.as_mutable_antonyms().resize(mm_count());
-    Stage1Data::nil.as_mutable_walled().resize(mm_count());
+    WordData::datasets_dir() = datasets_dir;
+    ArrayData::nil.as_mutable_synonyms().resize(mm_count());
+    ArrayData::nil.as_mutable_antonyms().resize(mm_count());
+    ArrayData::nil.as_mutable_walled().resize(mm_count());
     bool saved{false};
     for (auto const & task : SerialTask::variants_by_index())
     {
@@ -82,8 +82,8 @@ int main(int argc, char ** argv)
     for (int index = 0; index < mm_count(); ++index)
     {
         std::cout << "[" << mm_at(index, nullptr) << "]";
-        print("syn", Stage1Data::nil.as_synonyms()[index]);
-        print("ant", Stage1Data::nil.as_antonyms()[index]);
+        print("syn", ArrayData::nil.as_synonyms()[index]);
+        print("ant", ArrayData::nil.as_antonyms()[index]);
         std::cout << "\n";
     }
     return 0;

@@ -8,7 +8,7 @@
 #include <vector>
 
 #include <dataset.h>
-#include <Stage0Data.h>
+#include <WordData.h>
 
 
 
@@ -37,10 +37,10 @@ namespace
             if (!dataset::printable(word.spelling))
                 continue;
 
-            Stage0Data::word_attribute::Flags attributes;
+            WordData::word_attribute::Flags attributes;
             for (auto const & flag : word.flags.currently_set())
-                attributes.set(Stage0Data::word_attribute::from_string(flag.as_string()));
-            Stage0Data::add_word(word.spelling, attributes, task, word.pos);
+                attributes.set(WordData::word_attribute::from_string(flag.as_string()));
+            WordData::add_word(word.spelling, attributes, task, word.pos);
             SerialTask::check_progress(task);
         }
     }
@@ -54,7 +54,7 @@ bool read_datasets(SerialTask::Type task)
     size_t words{0};
     for (auto const & name : task.as_datasets_vect())
     {
-        datasets.push_back(loaded(std::filesystem::path{Stage0Data::datasets_dir()} / name));
+        datasets.push_back(loaded(std::filesystem::path{WordData::datasets_dir()} / name));
         words += datasets.back().words().size();
     }
     task.set_goal(words);

@@ -1,4 +1,4 @@
-#include "read_crumbs.h"
+#include "read_crumbs_text.h"
 
 #include <filesystem>
 #include <functional>
@@ -10,7 +10,7 @@
 
 
 #ifdef MATCHABLE_OMIT_BY_INDEX
-    matchable with by_index required for stage 1 reader
+    matchable with by_index required for the data reader
 #endif
 #include <matchable/matchable.h>
 
@@ -18,9 +18,9 @@
 
 #include <matchmaker/data_reader_common.h>
 
-#include <Stage0Data.h>
+#include <WordData.h>
 
-#include "Stage1Data.h"
+#include "ArrayData.h"
 
 
 
@@ -603,10 +603,10 @@ namespace crumbs_text
 
     bool read_crumbs(SerialTask::Type task)
     {
-        std::string const & DATA_DIR = Stage0Data::data_dir();
+        std::string const & DATA_DIR = WordData::data_dir();
 
-        Stage1Data::nil.as_mutable_books().push_back(Book());
-        Book & book = Stage1Data::nil.as_mutable_books().back();
+        ArrayData::nil.as_mutable_books().push_back(Book());
+        Book & book = ArrayData::nil.as_mutable_books().back();
 
         bool ok{true};
         int i = mm_lookup("Crumbs", &ok);
@@ -935,7 +935,7 @@ namespace crumbs_text
 
     bool read_link(std::string const & link_number_as_string, std::vector<std::string> & lines)
     {
-        std::string const & DATA_DIR = Stage0Data::data_dir();
+        std::string const & DATA_DIR = WordData::data_dir();
 
         std::string fn = DATA_DIR;
         fn += "/Crumbs/linked_text/";
@@ -995,7 +995,7 @@ namespace crumbs_text
         std::vector<BookWord> & paragraph
     )
     {
-        IndexTable const & embedded_words = Stage1Data::nil.as_embedded_words();
+        IndexTable const & embedded_words = ArrayData::nil.as_embedded_words();
 
         if (embedded_words[word].size() == 0)
         {

@@ -2,13 +2,13 @@
 
 #include <string>
 
-#include <Stage0Data.h>
+#include <WordData.h>
 
 
 
 int mm_count()
 {
-    return Stage0Data::words().count();
+    return WordData::words().count();
 }
 
 
@@ -17,7 +17,7 @@ char const * mm_at(int index, int * length)
 {
     static std::string const none;
     std::string const & spelling =
-        index >= 0 && index < mm_count() ? Stage0Data::words().at(index).spelling : none;
+        index >= 0 && index < mm_count() ? WordData::words().at(index).spelling : none;
     if (nullptr != length)
         *length = static_cast<int>(spelling.size());
     return spelling.c_str();
@@ -28,7 +28,7 @@ char const * mm_at(int index, int * length)
 int mm_lookup(char const * term, bool * found)
 {
     bool is_term{false};
-    int const index = Stage0Data::words().lookup(term, is_term);
+    int const index = WordData::words().lookup(term, is_term);
     if (nullptr != found)
         *found = is_term;
     return index;
@@ -38,7 +38,7 @@ int mm_lookup(char const * term, bool * found)
 
 void mm_lookup_any_case(char const * term, int * start, int * length)
 {
-    Stage0Data::words().lookup_any_case(term, *start, *length);
+    WordData::words().lookup_any_case(term, *start, *length);
 }
 
 
@@ -47,5 +47,5 @@ int mm_ordinal_summation(int index)
 {
     if (index < 0 || index >= mm_count())
         return 0;
-    return Stage0Data::ordinal_summation(Stage0Data::words().at(index).spelling);
+    return WordData::ordinal_summation(WordData::words().at(index).spelling);
 }

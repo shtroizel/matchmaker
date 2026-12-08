@@ -3,7 +3,7 @@
 
 
 #ifdef MATCHABLE_OMIT_BY_INDEX
-matchable with by_index required for stage 1 reader
+matchable with by_index required for the data reader
 #endif
 #include <matchable/matchable.h>
 
@@ -59,5 +59,5 @@ PROPERTYx11_MATCHABLE(
     int, array_budget,
     array_files::Form, array_form,
 
-    Stage1Data
+    ArrayData
 )

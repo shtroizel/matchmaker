@@ -14,7 +14,7 @@
 #include <matchmaker/data_reader_common.h>
 
 #include <SerialTask.h>
-#include <Stage0Data.h>
+#include <WordData.h>
 #include <terms.h>
 
 #include "lookup_checks.h"
@@ -57,14 +57,14 @@ namespace
     void check_terms()
     {
         int const before = problems;
-        Stage0Data::WordTable const & table = Stage0Data::words();
+        WordData::WordTable const & table = WordData::words();
         for (int i = 0; i < table.count(); ++i)
         {
             std::string const & spelling = table.at(i).spelling;
             int length{-1};
             if (mm_at(i, &length) != spelling || length != (int) spelling.size())
                 problem("mm_at(" + std::to_string(i) + ") is not " + spelling + " with its length");
-            if (mm_ordinal_summation(i) != Stage0Data::ordinal_summation(spelling))
+            if (mm_ordinal_summation(i) != WordData::ordinal_summation(spelling))
                 problem("mm_ordinal_summation(" + std::to_string(i) + ") is not that of " + spelling);
             if (mm_lookup(spelling.c_str(), nullptr) != i)
                 problem("mm_lookup(\"" + spelling + "\") is not " + std::to_string(i));
@@ -95,32 +95,32 @@ int main(int argc, char ** argv)
     std::filesystem::remove_all(work);
     std::filesystem::create_directories(work / "book_vocabulary");
     std::filesystem::create_directories(work / "out");
-    Stage0Data::data_dir() = argv[1];
-    Stage0Data::datasets_dir() = argv[2];
-    Stage0Data::book_vocab_dir() = (work / "book_vocabulary").string();
-    Stage0Data::output_dir() = (work / "out").string();
-    Stage0Data::leaves_filename() = (work / "leaf_list").string();
-    Stage0Data::dictionary_mode() = dictionary_usage::all::grab();
+    WordData::data_dir() = argv[1];
+    WordData::datasets_dir() = argv[2];
+    WordData::book_vocab_dir() = (work / "book_vocabulary").string();
+    WordData::output_dir() = (work / "out").string();
+    WordData::leaves_filename() = (work / "leaf_list").string();
+    WordData::dictionary_mode() = dictionary_usage::all::grab();
     select_books("all");
 
     // the reader's progress output goes to stderr, leaving stdout for the result
     auto * const out = std::cout.rdbuf(std::cerr.rdbuf());
     SerialTask::reset_progress();
-    for (auto const & task : Stage0Data::reading_order())
+    for (auto const & task : WordData::reading_order())
         run(task);
     check("after reading", table_lookups());
 
-    int const read = Stage0Data::words().count();
+    int const read = WordData::words().count();
     run(SerialTask::saving_spc_matchables::grab());
-    if (Stage0Data::words().count() == read)
+    if (WordData::words().count() == read)
         problem("saving added no word, so no lookup follows a word added after a lookup");
     check("after saving", table_lookups());
     check("through terms.h", terms_lookups());
     check_terms();
     std::cout.rdbuf(out);
 
-    std::cout << Stage0Data::words().count() << " terms\n";
-    for (int i = 0; i < Stage0Data::words().count(); ++i)
-        std::cout << "[" << Stage0Data::words().at(i).spelling << "]\n";
+    std::cout << WordData::words().count() << " terms\n";
+    for (int i = 0; i < WordData::words().count(); ++i)
+        std::cout << "[" << WordData::words().at(i).spelling << "]\n";
     return problems == 0 ? 0 : 1;
 }

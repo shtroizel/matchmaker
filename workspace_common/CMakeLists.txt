@@ -194,7 +194,7 @@ target_include_directories(
     PRIVATE
     ${MATCHMAKER_ROOT}/src
     ${MATCHMAKER_ROOT}/include
-    ${MATCHMAKER_ROOT}/data_reader/stage_0/include
+    ${MATCHMAKER_ROOT}/data_reader/include
 )
 foreach(lib ${lib_list})
     target_link_libraries(matchmaker ${lib})

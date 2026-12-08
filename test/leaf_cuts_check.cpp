@@ -1,4 +1,4 @@
-// leaf_cuts_check: the stage 0 reader's leaf cut rule (data_reader/stage_0/src/leaf_cuts.h) against its
+// leaf_cuts_check: the data reader's leaf cut rule (data_reader/src/leaf_cuts.h) against its
 // definition: published FNV-1a 64 values, leaf names computed independently, and cuts over generated word
 // lists checked leaf by leaf
 #include <cstdio>

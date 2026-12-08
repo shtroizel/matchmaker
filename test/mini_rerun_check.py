@@ -20,8 +20,8 @@ with open(log) as f:
     sources = [re.fullmatch(r'\S+ \S+ (.+)', line).group(1) for line in f.read().splitlines()]
 
 failures = []
-if not any('data_reader/stage_1/' in s for s in sources):
-    failures.append('no stage 1 reader compile timed into ' + log)
+if not any('data_reader/src/' in s for s in sources):
+    failures.append('no data reader compile timed into ' + log)
 for s in sources:
     if s.endswith('/MatchableMaker.cpp'):
         failures.append('matchable was built again: ' + s)

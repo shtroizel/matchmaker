@@ -9,9 +9,9 @@
 
 #include "discover_book_vocabulary.h"
 
-#include <Stage0Data.h>
+#include <WordData.h>
 
-#include "Stage1Data.h"
+#include "ArrayData.h"
 
 
 
@@ -32,7 +32,7 @@ bool discover_book_vocabulary(SerialTask::Type task)
     // for each selected book one bit per term, in ints of 32, set when the book uses the term: here the
     // terms of its vocabulary, and the words and phrases of its text once the books are created
     size_t const ints_per_book = ((size_t) mm_count() + 31) / 32;
-    std::vector<uint32_t> & used_in_book = Stage1Data::nil.as_mutable_used_in_book();
+    std::vector<uint32_t> & used_in_book = ArrayData::nil.as_mutable_used_in_book();
     used_in_book.assign(selected_books().currently_set().size() * ints_per_book, 0);
 
     std::vector<std::pair<size_t, std::filesystem::directory_entry>> dir_entries;
@@ -40,7 +40,7 @@ bool discover_book_vocabulary(SerialTask::Type task)
     size_t book_index = 0;
     for (auto const & book : selected_books().currently_set())
     {
-        std::string const BOOK_VOCAB_DIR{Stage0Data::book_vocab_dir() + "/" + book.as_string()};
+        std::string const BOOK_VOCAB_DIR{WordData::book_vocab_dir() + "/" + book.as_string()};
 
         for (auto const & entry : std::filesystem::recursive_directory_iterator(BOOK_VOCAB_DIR))
         {

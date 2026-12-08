@@ -6,7 +6,7 @@
 
 
 
-// how the stage 1 reader splits a term into the terms embedded in it: pieces that are terms and that
+// how the data reader splits a term into the terms embedded in it: pieces that are terms and that
 // concatenate to the whole term, cut only where the term is not inside a run of letters
 namespace embedded_split
 {

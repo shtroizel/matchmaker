@@ -16,13 +16,13 @@
 #include <matchmaker/parts_of_speech.h>
 
 #include <SerialTask.h>
-#include <Stage0Data.h>
+#include <WordData.h>
 
 
 
 namespace
 {
-    using Attribute = Stage0Data::word_attribute::Type;
+    using Attribute = WordData::word_attribute::Type;
 
 
     void add(
@@ -32,13 +32,13 @@ namespace
         std::vector<parts_of_speech::Type> const & pos = {}
     )
     {
-        Stage0Data::word_attribute::Flags attribute_flags;
+        WordData::word_attribute::Flags attribute_flags;
         for (auto const & attribute : attributes)
             attribute_flags.set(attribute);
         parts_of_speech::Flags pos_flags;
         for (auto const & part : pos)
             pos_flags.set(part);
-        Stage0Data::add_word(word, attribute_flags, task, pos_flags);
+        WordData::add_word(word, attribute_flags, task, pos_flags);
     }
 
 
@@ -63,12 +63,12 @@ int main(int argc, char ** argv)
     std::filesystem::path const work{argv[2]};
     std::filesystem::remove_all(work);
     std::filesystem::create_directories(work / "out");
-    Stage0Data::data_dir() = argv[1];
-    Stage0Data::output_dir() = (work / "out").string();
-    Stage0Data::leaves_filename() = (work / "leaf_list").string();
-    Stage0Data::dictionary_mode() = dictionary_usage::reduced::grab();
+    WordData::data_dir() = argv[1];
+    WordData::output_dir() = (work / "out").string();
+    WordData::leaves_filename() = (work / "leaf_list").string();
+    WordData::dictionary_mode() = dictionary_usage::reduced::grab();
 
-    namespace attribute = Stage0Data::word_attribute;
+    namespace attribute = WordData::word_attribute;
     auto const crumbs = SerialTask::reading_spc_Crumbs::grab();
     auto const single = SerialTask::reading_spc_3201_spc__parl_SINGLE_parr_::grab();
     auto const compound = SerialTask::reading_spc_3201_spc__parl_COMPOUND_parr_::grab();

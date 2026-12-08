@@ -2,7 +2,7 @@
 
 #include <string>
 
-#include <Stage0Data.h>
+#include <WordData.h>
 #include <terms.h>
 
 #include "lookup_checks.h"
@@ -12,7 +12,7 @@
 // the stage 0 reader's word table as a dictionary for the checks of lookup_checks.h
 inline lookup_checks::Dictionary table_lookups()
 {
-    Stage0Data::WordTable const & table = Stage0Data::words();
+    WordData::WordTable const & table = WordData::words();
     return {
         [&table] { return table.count(); },
         [&table](int index) { return table.at(index).spelling; },

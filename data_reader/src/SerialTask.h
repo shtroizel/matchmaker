@@ -17,7 +17,7 @@ MATCHABLE_FWD(SerialTask)
 using run_func = std::function<bool (SerialTask::Type)>;
 
 // The reader's tasks, in the order they are declared in. The tasks ahead of saving matchables read the
-// sources for their words, in Stage0Data::reading_order(); the tasks after it work on every word by its
+// sources for their words, in WordData::reading_order(); the tasks after it work on every word by its
 // alphabetic index (terms.h)
 // datasets: the datasets a task reads or takes links from, by name
 PROPERTYx6_MATCHABLE(

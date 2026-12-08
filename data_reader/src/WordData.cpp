@@ -1,4 +1,4 @@
-#include <Stage0Data.h>
+#include <WordData.h>
 
 #include <algorithm>
 #include <iostream>
@@ -9,7 +9,7 @@
 
 
 
-namespace Stage0Data
+namespace WordData
 {
     Word * WordTable::find(std::string const & spelling)
     {

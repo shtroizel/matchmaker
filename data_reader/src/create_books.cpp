@@ -7,7 +7,7 @@
 #include <terms.h>
 
 #include "array_cuts.h"
-#include "Stage1Data.h"
+#include "ArrayData.h"
 #include "write_array.h"
 
 
@@ -93,7 +93,7 @@ namespace
 
 bool create_books(SerialTask::Type task)
 {
-    std::vector<Book> const & books = Stage1Data::nil.as_books();
+    std::vector<Book> const & books = ArrayData::nil.as_books();
 
     {
         int goal{0};
@@ -118,7 +118,7 @@ bool create_books(SerialTask::Type task)
         std::vector<int> ints;
         for (Chapter const & chapter : book.chapters)
             ints.push_back(chapter_ints(chapter));
-        int const shift = array_cuts::group_shift(ints, group_ints, Stage1Data::nil.as_array_budget());
+        int const shift = array_cuts::group_shift(ints, group_ints, ArrayData::nil.as_array_budget());
 
         book_groups.push_back((int) groups.size());
         book_groups.push_back(shift);
@@ -153,7 +153,7 @@ bool create_books(SerialTask::Type task)
     book_author_starts.push_back((int) headings.size());
 
     // a book uses the terms of its vocabulary, and every word of its text with each phrase around it
-    std::vector<uint32_t> & used_in_book = Stage1Data::nil.as_mutable_used_in_book();
+    std::vector<uint32_t> & used_in_book = ArrayData::nil.as_mutable_used_in_book();
     size_t const ints_per_book = ((size_t) mm_count() + 31) / 32;
     used_in_book.resize(std::max(used_in_book.size(), books.size() * ints_per_book), 0);
     for (size_t b = 0; b < books.size(); ++b)
@@ -178,7 +178,7 @@ bool create_books(SerialTask::Type task)
            write_array("book_groups", book_groups) &&
            write_units("chapters", groups) &&
            write_units("used_in_book", used_ints,
-                       array_cuts::unit_shift(Stage1Data::nil.as_array_budget())) &&
+                       array_cuts::unit_shift(ArrayData::nil.as_array_budget())) &&
            write_array("headings", headings) &&
            write_array("book_title_starts", book_title_starts) &&
            write_array("book_author_starts", book_author_starts);

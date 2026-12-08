@@ -6,7 +6,7 @@
 
 
 
-// how the stage 1 reader cuts the arrays the library compiles in, so that no compiled file holds more
+// how the data reader cuts the arrays the library compiles in, so that no compiled file holds more
 // ints than a budget
 namespace array_cuts
 {

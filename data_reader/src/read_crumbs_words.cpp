@@ -1,4 +1,4 @@
-#include <read_crumbs.h>
+#include <read_crumbs_words.h>
 
 #include <filesystem>
 #include <functional>
@@ -8,7 +8,7 @@
 #include <matchable/matchable.h>
 #include <matchmaker/data_reader_common.h>
 
-#include <Stage0Data.h>
+#include <WordData.h>
 
 
 MATCHABLE(
@@ -22,66 +22,66 @@ ParseStatus::Type parse_post_start(
     SerialTask::Type task,
     bool within_linked_post,
     std::string const & line,
-    Stage0Data::word_attribute::Flags const & base_attributes,
+    WordData::word_attribute::Flags const & base_attributes,
     int & post,
     FILE * input_file,
     FILE * vocab_file,
-    std::map<std::string, Stage0Data::Encountered::Type> & encounters
+    std::map<std::string, WordData::Encountered::Type> & encounters
 );
 
 ParseStatus::Type parse_linked_post(
     SerialTask::Type task,
     bool within_linked_post,
     std::string const & line,
-    Stage0Data::word_attribute::Flags const & base_attributes,
+    WordData::word_attribute::Flags const & base_attributes,
     int & post,
     FILE * input_file,
     FILE * vocab_file,
-    std::map<std::string, Stage0Data::Encountered::Type> & encounters
+    std::map<std::string, WordData::Encountered::Type> & encounters
 );
 
 ParseStatus::Type parse_image(
     SerialTask::Type task,
     bool within_linked_post,
     std::string const & line,
-    Stage0Data::word_attribute::Flags const & base_attributes,
+    WordData::word_attribute::Flags const & base_attributes,
     int & post,
     FILE * input_file,
     FILE * vocab_file,
-    std::map<std::string, Stage0Data::Encountered::Type> & encounters
+    std::map<std::string, WordData::Encountered::Type> & encounters
 );
 
 ParseStatus::Type parse_link(
     SerialTask::Type task,
     bool within_linked_post,
     std::string const & line,
-    Stage0Data::word_attribute::Flags const & base_attributes,
+    WordData::word_attribute::Flags const & base_attributes,
     int & post,
     FILE * input_file,
     FILE * vocab_file,
-    std::map<std::string, Stage0Data::Encountered::Type> & encounters
+    std::map<std::string, WordData::Encountered::Type> & encounters
 );
 
 ParseStatus::Type parse_body_line(
     SerialTask::Type task,
     bool within_linked_post,
     std::string const & line,
-    Stage0Data::word_attribute::Flags const & base_attributes,
+    WordData::word_attribute::Flags const & base_attributes,
     int & post,
     FILE * input_file,
     FILE * vocab_file,
-    std::map<std::string, Stage0Data::Encountered::Type> & encounters
+    std::map<std::string, WordData::Encountered::Type> & encounters
 );
 
 
 using ParseFunc = std::function<ParseStatus::Type (SerialTask::Type,
                                                    bool within_linked_post,
                                                    std::string const & line,
-                                                   Stage0Data::word_attribute::Flags const &,
+                                                   WordData::word_attribute::Flags const &,
                                                    int &,
                                                    FILE *,
                                                    FILE *,
-                                                   std::map<std::string, Stage0Data::Encountered::Type> &)>;
+                                                   std::map<std::string, WordData::Encountered::Type> &)>;
 
 PROPERTYx1_MATCHABLE(
     ParseFunc, parse_func,
@@ -132,24 +132,24 @@ matchable::MatchBox<LineStartCode::Type, LineStart::Type> const code_as_LineStar
 
 bool read_crumbs(
     SerialTask::Type task,
-    Stage0Data::word_attribute::Flags const & base_attributes,
+    WordData::word_attribute::Flags const & base_attributes,
     FILE * input_file,
     FILE * vocab_file,
     int & post,
-    std::map<std::string, Stage0Data::Encountered::Type> & encounters
+    std::map<std::string, WordData::Encountered::Type> & encounters
 );
 
 bool read_crumbs_line(
     SerialTask::Type task,
     FILE * f,
     std::string & line,
-    Stage0Data::word_attribute::Flags & attributes
+    WordData::word_attribute::Flags & attributes
 );
 
 bool read_link_line(
     FILE * f,
     std::string & line,
-    Stage0Data::word_attribute::Flags & attributes
+    WordData::word_attribute::Flags & attributes
 );
 
 void find_quotes(std::string const & line, std::vector<std::string> & quotes);
@@ -172,9 +172,9 @@ bool add_embedded(
     int post,
     int linked_text,
     std::string const & line,
-    Stage0Data::word_attribute::Flags const & attributes,
+    WordData::word_attribute::Flags const & attributes,
     FILE * vocab_file,
-    std::map<std::string, Stage0Data::Encountered::Type> & encounters
+    std::map<std::string, WordData::Encountered::Type> & encounters
 );
 
 
@@ -187,9 +187,9 @@ bool read_crumbs(SerialTask::Type task)
     int post = 0;
     FILE * q_file = nullptr;
 
-    std::string const crumbs_path = Stage0Data::book_vocab_dir() + "/Crumbs";
+    std::string const crumbs_path = WordData::book_vocab_dir() + "/Crumbs";
     std::filesystem::create_directory(crumbs_path);
-    std::string const crumbs_vocab = Stage0Data::book_vocab_dir() + "/Crumbs/vocabulary";
+    std::string const crumbs_vocab = WordData::book_vocab_dir() + "/Crumbs/vocabulary";
     FILE * vocab_file = fopen(crumbs_vocab.c_str(), "w");
     if (nullptr == vocab_file)
     {
@@ -197,13 +197,13 @@ bool read_crumbs(SerialTask::Type task)
         exit(1);
     }
 
-    std::map<std::string, Stage0Data::Encountered::Type> encounters;
+    std::map<std::string, WordData::Encountered::Type> encounters;
 
     // add all line start codes...
     for (auto code : LineStartCode::variants())
-        Stage0Data::add_book_vocab(
+        WordData::add_book_vocab(
             code.as_string(),
-            Stage0Data::word_attribute::Flags(),
+            WordData::word_attribute::Flags(),
             task,
             vocab_file,
             encounters
@@ -218,7 +218,7 @@ bool read_crumbs(SerialTask::Type task)
     > q_files;
     for (
         auto const & entry :
-        std::filesystem::recursive_directory_iterator(Stage0Data::data_dir() + "/Crumbs/text")
+        std::filesystem::recursive_directory_iterator(WordData::data_dir() + "/Crumbs/text")
     )
     {
         if (entry.is_regular_file())
@@ -237,7 +237,7 @@ bool read_crumbs(SerialTask::Type task)
             perror(q_files.top().entry.path().c_str());
             abort();
         }
-        Stage0Data::word_attribute::Flags base_attributes;
+        WordData::word_attribute::Flags base_attributes;
         bool ok = read_crumbs(task, base_attributes, q_file, vocab_file, post, encounters);
         fclose(q_file);
         if (!ok)
@@ -250,10 +250,11 @@ bool read_crumbs(SerialTask::Type task)
         q_files.pop();
     }
 
-    // stage 1 looks up the book's title and author, so they must be words even when the text lacks them
+    // the task that reads the text looks up the book's title and author, so they must be words even when
+    // the text lacks them
     // (added last, so the vocabulary order of a text that has them is unchanged)
     for (std::string const word : {"Crumbs", "Q"})
-        Stage0Data::add_book_vocab(word, Stage0Data::word_attribute::Flags(), task, vocab_file, encounters);
+        WordData::add_book_vocab(word, WordData::word_attribute::Flags(), task, vocab_file, encounters);
 
     fclose(vocab_file);
     vocab_file = nullptr;
@@ -264,14 +265,14 @@ bool read_crumbs(SerialTask::Type task)
 
 bool read_crumbs(
     SerialTask::Type task,
-    Stage0Data::word_attribute::Flags const & base_attributes,
+    WordData::word_attribute::Flags const & base_attributes,
     FILE * input_file,
     FILE * vocab_file,
     int & post,
-    std::map<std::string, Stage0Data::Encountered::Type> & encounters
+    std::map<std::string, WordData::Encountered::Type> & encounters
 )
 {
-    Stage0Data::word_attribute::Flags attributes;
+    WordData::word_attribute::Flags attributes;
     std::string line;
     std::string code;
 
@@ -285,12 +286,12 @@ bool read_crumbs(
         if (line.empty())
             continue;
 
-        if (attributes.is_set(Stage0Data::word_attribute::unmatchable_symbols::grab()))
+        if (attributes.is_set(WordData::word_attribute::unmatchable_symbols::grab()))
         {
             std::cout << "encountered unmatchable symbols! text: " << post << " line: " << line << std::endl;
             return false;
         }
-        if (attributes.is_set(Stage0Data::word_attribute::invisible_ascii::grab()))
+        if (attributes.is_set(WordData::word_attribute::invisible_ascii::grab()))
         {
             std::cout << "encountered invisible_ascii! text: " << post << " line: " << line << std::endl;
             return false;
@@ -334,11 +335,11 @@ ParseStatus::Type parse_post_start(
     SerialTask::Type task,
     bool within_linked_post,
     std::string const & const_line,
-    Stage0Data::word_attribute::Flags const & base_attributes,
+    WordData::word_attribute::Flags const & base_attributes,
     int & post,
     FILE * input_file,
     FILE * vocab_file,
-    std::map<std::string, Stage0Data::Encountered::Type> & encounters
+    std::map<std::string, WordData::Encountered::Type> & encounters
 )
 {
     ++post;
@@ -358,19 +359,19 @@ ParseStatus::Type parse_post_start(
         return ParseStatus::Failed::grab();
     }
 
-    Stage0Data::word_attribute::Flags attributes = base_attributes;
-    Stage0Data::add_book_vocab(post_as_str, attributes, task, vocab_file, encounters);
+    WordData::word_attribute::Flags attributes = base_attributes;
+    WordData::add_book_vocab(post_as_str, attributes, task, vocab_file, encounters);
 
     // read date/time line
     if (!read_crumbs_line(task, input_file, line, attributes))
         return ParseStatus::Finished::grab();
 
-    if (attributes.is_set(Stage0Data::word_attribute::unmatchable_symbols::grab()))
+    if (attributes.is_set(WordData::word_attribute::unmatchable_symbols::grab()))
     {
         std::cout << "encountered unmatchable symbols! post: " << post << " line: " << line << std::endl;
         return ParseStatus::Failed::grab();
     }
-    if (attributes.is_set(Stage0Data::word_attribute::invisible_ascii::grab()))
+    if (attributes.is_set(WordData::word_attribute::invisible_ascii::grab()))
     {
         std::cout << "encountered invisible_ascii! post: " << post << " line: " << line << std::endl;
         return ParseStatus::Failed::grab();
@@ -412,7 +413,7 @@ ParseStatus::Type parse_post_start(
         return ParseStatus::Failed::grab();
     }
 
-    // the hour as stage 1 prints it: 24 hr clock (military is the only way), two digits
+    // the hour as a chapter subtitle has it: 24 hr clock (military is the only way), two digits
     tokenized_time[0] = crumbs_hour_24(tokenized_time[0], tokenized_date_time[2]);
     if (tokenized_time[0].empty())
     {
@@ -431,7 +432,7 @@ ParseStatus::Type parse_post_start(
     terms.insert(terms.end(), tokenized_date.begin(), tokenized_date.end());
     terms.insert(terms.end(), tokenized_time.begin(), tokenized_time.end());
     for (auto const & word : terms)
-        Stage0Data::add_book_vocab(word, attributes, task, vocab_file, encounters);
+        WordData::add_book_vocab(word, attributes, task, vocab_file, encounters);
 
     return ParseStatus::Success::grab();
 }
@@ -441,11 +442,11 @@ ParseStatus::Type parse_linked_post(
     SerialTask::Type task,
     bool within_linked_post,
     std::string const & line,
-    Stage0Data::word_attribute::Flags const & base_attributes,
+    WordData::word_attribute::Flags const & base_attributes,
     int & post,
     FILE * input_file,
     FILE * vocab_file,
-    std::map<std::string, Stage0Data::Encountered::Type> & encounters
+    std::map<std::string, WordData::Encountered::Type> & encounters
 )
 {
     // first add the link's number and extra chars if any (the start code is already added)
@@ -467,7 +468,7 @@ ParseStatus::Type parse_linked_post(
         else
             --i;
     }
-    Stage0Data::add_book_vocab(link_number_as_string, base_attributes, task, vocab_file, encounters);
+    WordData::add_book_vocab(link_number_as_string, base_attributes, task, vocab_file, encounters);
     std::string extra_chars;
     for (; i < line_without_start_code.size(); ++i)
         extra_chars += line_without_start_code[i];
@@ -487,7 +488,7 @@ ParseStatus::Type parse_linked_post(
         return ParseStatus::Success::grab();
 
     // now add the link's content
-    std::string const link_dir = Stage0Data::data_dir() + "/Crumbs/linked_text/" + link_number_as_string;
+    std::string const link_dir = WordData::data_dir() + "/Crumbs/linked_text/" + link_number_as_string;
     std::string const link_path = link_dir + "/post";
 
     FILE * link_file = fopen(link_path.c_str(), "r");
@@ -497,7 +498,7 @@ ParseStatus::Type parse_linked_post(
         return ParseStatus::Failed::grab();
     }
 
-    Stage0Data::word_attribute::Flags content_attributes;
+    WordData::word_attribute::Flags content_attributes;
     std::string content_line;
     while (true)
     {
@@ -508,13 +509,13 @@ ParseStatus::Type parse_linked_post(
         if (content_line.empty())
             continue;
 
-        if (content_attributes.is_set(Stage0Data::word_attribute::unmatchable_symbols::grab()))
+        if (content_attributes.is_set(WordData::word_attribute::unmatchable_symbols::grab()))
         {
             std::cout << "encountered unmatchable symbols in linked post: " << link_path << std::endl;
             fclose(link_file);
             return ParseStatus::Failed::grab();
         }
-        if (content_attributes.is_set(Stage0Data::word_attribute::invisible_ascii::grab()))
+        if (content_attributes.is_set(WordData::word_attribute::invisible_ascii::grab()))
         {
             std::cout << "encountered invisible_ascii in linked post: " << link_path << std::endl;
             fclose(link_file);
@@ -568,11 +569,11 @@ ParseStatus::Type parse_image(
     SerialTask::Type task,
     bool within_linked_post,
     std::string const & line,
-    Stage0Data::word_attribute::Flags const & base_attributes,
+    WordData::word_attribute::Flags const & base_attributes,
     int & post,
     FILE * input_file,
     FILE * vocab_file,
-    std::map<std::string, Stage0Data::Encountered::Type> & encounters
+    std::map<std::string, WordData::Encountered::Type> & encounters
 )
 {
     (void) input_file;
@@ -589,7 +590,7 @@ ParseStatus::Type parse_image(
     if (!within_linked_post)
         l.insert(start_code.as_string().size(), std::to_string(post) + "_");
 
-    Stage0Data::add_book_vocab(l, base_attributes, task, vocab_file, encounters);
+    WordData::add_book_vocab(l, base_attributes, task, vocab_file, encounters);
 
     return ParseStatus::Success::grab();
 }
@@ -599,11 +600,11 @@ ParseStatus::Type parse_link(
     SerialTask::Type task,
     bool within_linked_post,
     std::string const & line,
-    Stage0Data::word_attribute::Flags const & base_attributes,
+    WordData::word_attribute::Flags const & base_attributes,
     int & post,
     FILE * input_file,
     FILE * vocab_file,
-    std::map<std::string, Stage0Data::Encountered::Type> & encounters
+    std::map<std::string, WordData::Encountered::Type> & encounters
 )
 {
     (void) post;
@@ -611,7 +612,7 @@ ParseStatus::Type parse_link(
     (void) within_linked_post;
 
     for (char ch : line)
-        Stage0Data::add_book_vocab(std::string(1, ch), base_attributes, task, vocab_file, encounters);
+        WordData::add_book_vocab(std::string(1, ch), base_attributes, task, vocab_file, encounters);
     return ParseStatus::Success::grab();
 }
 
@@ -620,20 +621,20 @@ ParseStatus::Type parse_body_line(
     SerialTask::Type task,
     bool within_linked_post,
     std::string const & line,
-    Stage0Data::word_attribute::Flags const & base_attributes,
+    WordData::word_attribute::Flags const & base_attributes,
     int & post,
     FILE * input_file,
     FILE * vocab_file,
-    std::map<std::string, Stage0Data::Encountered::Type> & encounters
+    std::map<std::string, WordData::Encountered::Type> & encounters
 )
 {
     (void) input_file;
     (void) within_linked_post;
 
     // add entire line as a phrase
-    Stage0Data::word_attribute::Flags att = base_attributes;
-    att.set(Stage0Data::word_attribute::phrase::grab());
-    Stage0Data::add_book_vocab(line, att, task, vocab_file, encounters);
+    WordData::word_attribute::Flags att = base_attributes;
+    att.set(WordData::word_attribute::phrase::grab());
+    WordData::add_book_vocab(line, att, task, vocab_file, encounters);
 
     // add all of the line's embedded words
     if (!add_embedded(task, post, -1, line, base_attributes, vocab_file, encounters))
@@ -647,7 +648,7 @@ bool read_crumbs_line(
     SerialTask::Type task,
     FILE * f,
     std::string & line,
-    Stage0Data::word_attribute::Flags & attributes
+    WordData::word_attribute::Flags & attributes
 )
 {
     line.clear();
@@ -663,7 +664,7 @@ bool read_crumbs_line(
         if (ch == '\n')
             break;
 
-        Stage0Data::update_word_attribute(attributes, ch);
+        WordData::update_word_attribute(attributes, ch);
         line += (char) ch;
     }
 
@@ -675,7 +676,7 @@ bool read_crumbs_line(
 bool read_link_line(
     FILE * f,
     std::string & line,
-    Stage0Data::word_attribute::Flags & attributes
+    WordData::word_attribute::Flags & attributes
 )
 {
     line.clear();
@@ -690,7 +691,7 @@ bool read_link_line(
         if (ch == '\n')
             break;
 
-        Stage0Data::update_word_attribute(attributes, ch);
+        WordData::update_word_attribute(attributes, ch);
         line += (char) ch;
     }
 
@@ -829,9 +830,9 @@ bool add_embedded(
     int post,
     int linked_text,
     std::string const & line,
-    Stage0Data::word_attribute::Flags const & attributes,
+    WordData::word_attribute::Flags const & attributes,
     FILE * vocab_file,
-    std::map<std::string, Stage0Data::Encountered::Type> & encounters
+    std::map<std::string, WordData::Encountered::Type> & encounters
 )
 {
     {
@@ -859,7 +860,7 @@ bool add_embedded(
 
             if (token.rfind("http", 0) == 0)
             {
-                Stage0Data::add_book_vocab(token, attributes, task, vocab_file, encounters);
+                WordData::add_book_vocab(token, attributes, task, vocab_file, encounters);
             }
             else
             {
@@ -927,19 +928,19 @@ bool add_embedded(
                     else if (!has_left_bracket && has_right_bracket)
                         strip_word(']', slash_token);
 
-                    Stage0Data::add_book_vocab(slash_token, attributes, task, vocab_file, encounters);
+                    WordData::add_book_vocab(slash_token, attributes, task, vocab_file, encounters);
 
                     // split on '='
                     std::vector<std::string> tokenized_on_eq;
                     tokenize(slash_token, '=', tokenized_on_eq);
                     for (auto & eq_token : tokenized_on_eq)
-                        Stage0Data::add_book_vocab(eq_token, attributes, task, vocab_file, encounters);
+                        WordData::add_book_vocab(eq_token, attributes, task, vocab_file, encounters);
 
                     // for words with brackets, add version of word without brackets
                     bool had_brackets = strip_word('[', slash_token);
                     had_brackets = strip_word(']', slash_token) || had_brackets;
                     if (had_brackets)
-                        Stage0Data::add_book_vocab(slash_token, attributes, task, vocab_file, encounters);
+                        WordData::add_book_vocab(slash_token, attributes, task, vocab_file, encounters);
                 }
             }
 //                         std::cout << "adding word: " << token << std::endl;
@@ -958,11 +959,11 @@ bool add_embedded(
                     if (phrase[i] == ' ')
                         has_space = true;
 
-                Stage0Data::word_attribute::Flags att = attributes;
+                WordData::word_attribute::Flags att = attributes;
                 if (has_space)
-                    att.set(Stage0Data::word_attribute::phrase::grab());
+                    att.set(WordData::word_attribute::phrase::grab());
 
-                Stage0Data::add_book_vocab(phrase, att, task, vocab_file, encounters);
+                WordData::add_book_vocab(phrase, att, task, vocab_file, encounters);
                 // std::cout << "adding phrase: " << phrase << std::endl;
             }
         };

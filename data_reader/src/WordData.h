@@ -1,7 +1,7 @@
 #pragma once
 
 #ifdef MATCHABLE_OMIT_BY_INDEX
-matchable with by_index required for stage 0 reader
+matchable with by_index required for the data reader
 #endif
 
 #include <matchable/matchable_fwd.h>
@@ -20,7 +20,7 @@ matchable with by_index required for stage 0 reader
 
 
 
-namespace Stage0Data
+namespace WordData
 {
     MATCHABLE(Encountered, Yes)
 

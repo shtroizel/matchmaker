@@ -11,7 +11,7 @@
 #include <matchmaker/data_reader_common.h>
 
 #include "array_cuts.h"
-#include "Stage1Data.h"
+#include "ArrayData.h"
 #include "write_array.h"
 
 
@@ -40,7 +40,7 @@ bool calculate_longest_words(SerialTask::Type task)
     task.set_progress(0);
     task.set_goal(mm_count() * 2);
 
-    std::vector<int> & by_longest = Stage1Data::nil.as_mutable_by_longest();
+    std::vector<int> & by_longest = ArrayData::nil.as_mutable_by_longest();
 
     std::priority_queue<
         LengthIndex,
@@ -83,7 +83,7 @@ bool calculate_longest_words(SerialTask::Type task)
     std::reverse(length_firsts.begin(), length_firsts.end());
     std::reverse(length_counts.begin(), length_counts.end());
 
-    int const unit_shift = array_cuts::unit_shift(Stage1Data::nil.as_array_budget());
+    int const unit_shift = array_cuts::unit_shift(ArrayData::nil.as_array_budget());
     return write_units("from_longest", by_longest, unit_shift) &&
            write_units("as_longest", as_longest, unit_shift) &&
            write_array("lengths", lengths) &&

@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-#include "Stage1Data.h"
+#include "ArrayData.h"
 #include "write_array.h"
 
 
@@ -29,9 +29,9 @@ static bool write_relation(std::string const & name, IndexTable const & lists, S
 
 bool write_relations(SerialTask::Type task)
 {
-    IndexTable const & synonyms = Stage1Data::nil.as_synonyms();
-    IndexTable const & antonyms = Stage1Data::nil.as_antonyms();
-    IndexTable const & embedded = Stage1Data::nil.as_embedded_words();
+    IndexTable const & synonyms = ArrayData::nil.as_synonyms();
+    IndexTable const & antonyms = ArrayData::nil.as_antonyms();
+    IndexTable const & embedded = ArrayData::nil.as_embedded_words();
 
     task.set_goal(synonyms.size() + antonyms.size() + embedded.size());
     task.set_progress(0);

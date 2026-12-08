@@ -263,8 +263,9 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   books, the leaf budget, the array budget and the array form. A run empties the folders of the leaf
   headers, the book vocabulary and the arrays before it writes them. It builds from
   data_reader/CMakeLists.txt with data_reader/scripts/build_and_install.py; the projects and build
-  scripts of data_reader/stage_0 and data_reader/stage_1 are gone, and their sources stay where they
-  were. Every leaf header and every generated array is as the two readers wrote it
+  scripts of data_reader/stage_0 and data_reader/stage_1 are gone, and their sources are in
+  data_reader/src, with the header the library shares with the reader in data_reader/include. Every
+  leaf header and every generated array is as the two readers wrote it
 - `-f` with `-r` or `-l` builds and runs the data reader again, so the datasets are imported and the
   leaves written again too, and with `-r` the workspace is made again. A file the workspace gets with
   what it held keeps its time: the same data compiles nothing again, and moved book text only the

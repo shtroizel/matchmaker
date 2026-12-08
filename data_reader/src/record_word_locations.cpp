@@ -9,14 +9,14 @@
 
 #include <terms.h>
 
-#include "Stage1Data.h"
+#include "ArrayData.h"
 #include "write_array.h"
 
 
 
 bool record_word_locations(SerialTask::Type task)
 {
-    std::vector<Book> const & books = Stage1Data::nil.as_books();
+    std::vector<Book> const & books = ArrayData::nil.as_books();
     IndexTable book_indexes(mm_count());
     IndexTable chapter_indexes(mm_count());
     IndexTable paragraph_indexes(mm_count());

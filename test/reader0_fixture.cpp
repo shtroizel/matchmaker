@@ -22,7 +22,7 @@
 
 #include <leaf_cuts.h>
 #include <SerialTask.h>
-#include <Stage0Data.h>
+#include <WordData.h>
 
 #include "lookup_checks.h"
 #include "reader0_table.h"
@@ -45,16 +45,16 @@ namespace
 
 
     // the words kept, in term order
-    std::vector<Stage0Data::Word const *> kept_words()
+    std::vector<WordData::Word const *> kept_words()
     {
-        std::vector<Stage0Data::Word const *> words;
-        for (int i = 0; i < Stage0Data::words().count(); ++i)
-            words.push_back(&Stage0Data::words().at(i));
+        std::vector<WordData::Word const *> words;
+        for (int i = 0; i < WordData::words().count(); ++i)
+            words.push_back(&WordData::words().at(i));
         return words;
     }
 
 
-    std::string describe(Stage0Data::Word const & word)
+    std::string describe(WordData::Word const & word)
     {
         std::string pos;
         for (auto const & part : parts_of_speech::variants_by_string())
@@ -63,7 +63,7 @@ namespace
         std::string attributes;
         for (auto const & attribute : word.attributes)
             attributes += " " + attribute.as_string();
-        return "pos=" + pos + " os=" + std::to_string(Stage0Data::ordinal_summation(word.spelling)) +
+        return "pos=" + pos + " os=" + std::to_string(WordData::ordinal_summation(word.spelling)) +
                attributes;
     }
 
@@ -186,7 +186,7 @@ namespace
                 pos += std::string{pos.empty() ? "" : ","} + (word->pos.is_set(part) ? "1" : "0");
             k.values[{k.variant, "pos[]"}] = pos;
             k.values[{k.variant, "ordinal_summation"}] =
-                std::to_string(Stage0Data::ordinal_summation(word->spelling));
+                std::to_string(WordData::ordinal_summation(word->spelling));
             for (auto const & attribute : word->attributes)
                 k.values[{k.variant, "is_" + attribute.as_string()}] = "1";
             all.push_back(k);
@@ -194,7 +194,7 @@ namespace
         std::vector<std::string> terms;
         for (auto const & k : all)
             terms.push_back(k.term);
-        leaf_cuts::Rule const rule = leaf_cuts::rule(Stage0Data::leaf_budget());
+        leaf_cuts::Rule const rule = leaf_cuts::rule(WordData::leaf_budget());
         std::vector<size_t> const starts = leaf_cuts::starts(terms, rule);
 
         std::set<std::string> expected_headers;
@@ -203,7 +203,7 @@ namespace
         {
             size_t const leaf_end = l + 1 < starts.size() ? starts[l + 1] : all.size();
             std::string const name = leaf_cuts::name(terms[starts[l]]);
-            std::string const path = Stage0Data::output_dir() + "/" + name + "/" + name + ".h";
+            std::string const path = WordData::output_dir() + "/" + name + "/" + name + ".h";
             expected_headers.insert(std::filesystem::path(path).lexically_normal().string());
             expected_list.push_back(name + " " + terms[starts[l]]);
 
@@ -295,16 +295,16 @@ int main(int argc, char ** argv)
     std::filesystem::create_directories(work / "book_vocabulary");
     std::filesystem::create_directories(work / "out");
 
-    Stage0Data::data_dir() = argv[1];
-    Stage0Data::datasets_dir() = argv[2];
-    Stage0Data::book_vocab_dir() = (work / "book_vocabulary").string();
-    Stage0Data::output_dir() = (work / "out").string();
-    Stage0Data::leaves_filename() = (work / "leaf_list").string();
+    WordData::data_dir() = argv[1];
+    WordData::datasets_dir() = argv[2];
+    WordData::book_vocab_dir() = (work / "book_vocabulary").string();
+    WordData::output_dir() = (work / "out").string();
+    WordData::leaves_filename() = (work / "leaf_list").string();
     // LEAF_BUDGET, or a small budget so the fixture words fill several leaves
     char const * const budget = std::getenv("LEAF_BUDGET");
-    Stage0Data::leaf_budget() = nullptr == budget ? 10 : std::atoi(budget);
-    Stage0Data::dictionary_mode() = dictionary_usage::from_string(argv[3]);
-    if (Stage0Data::dictionary_mode().is_nil())
+    WordData::leaf_budget() = nullptr == budget ? 10 : std::atoi(budget);
+    WordData::dictionary_mode() = dictionary_usage::from_string(argv[3]);
+    if (WordData::dictionary_mode().is_nil())
     {
         std::cerr << "unknown dictionary usage: " << argv[3] << std::endl;
         return 2;
@@ -330,7 +330,7 @@ int main(int argc, char ** argv)
     // the reader's progress output goes to stderr, leaving stdout for the result
     auto * const out = std::cout.rdbuf(std::cerr.rdbuf());
     SerialTask::reset_progress();
-    for (auto const & task : Stage0Data::reading_order())
+    for (auto const & task : WordData::reading_order())
         if (std::find(wanted.begin(), wanted.end(), task) != wanted.end())
             run(task);
     if (save)

@@ -56,7 +56,7 @@ set(FIXTURES ${CMAKE_CURRENT_SOURCE_DIR}/fixtures)
 include_directories(
     ${MATCHMAKER_ROOT}/matchable/include
     ${MATCHMAKER_ROOT}/include
-    ${MATCHMAKER_ROOT}/data_reader/stage_0/src
+    ${MATCHMAKER_ROOT}/data_reader/src
     ${MATCHMAKER_ROOT}/src
 )
 
@@ -96,7 +96,6 @@ add_routing_test(small ${FIXTURES}/leaf_list_small)
 # holding one int that no other file has: the arrays written whole, the ones written in units (one unit
 # each) and the shifts
 add_executable(arrays_fixture arrays_fixture.cpp)
-target_include_directories(arrays_fixture PRIVATE ${MATCHMAKER_ROOT}/data_reader/stage_1/src)
 target_compile_options(arrays_fixture PRIVATE -Wall -Werror -Wextra)
 set(ARRAYS_WHOLE lengths length_firsts length_counts book_chapter_starts book_groups headings
     book_title_starts book_author_starts)
@@ -193,7 +192,6 @@ set_tests_properties(leaf_cuts PROPERTIES LABELS reader0)
 
 # array_cuts: the stage 1 reader's rule for cutting the generated arrays into units and groups
 add_executable(array_cuts_check array_cuts_check.cpp)
-target_include_directories(array_cuts_check PRIVATE ${MATCHMAKER_ROOT}/data_reader/stage_1/src)
 target_compile_options(array_cuts_check PRIVATE -Wall -Werror -Wextra)
 add_test(NAME array_cuts COMMAND array_cuts_check)
 set_tests_properties(array_cuts PROPERTIES LABELS reader1)
@@ -201,7 +199,6 @@ set_tests_properties(array_cuts PROPERTIES LABELS reader1)
 
 # embedded_split: the stage 1 reader's split of a term into the terms embedded in it
 add_executable(embedded_split_check embedded_split_check.cpp)
-target_include_directories(embedded_split_check PRIVATE ${MATCHMAKER_ROOT}/data_reader/stage_1/src)
 target_compile_options(embedded_split_check PRIVATE -Wall -Werror -Wextra)
 add_test(NAME embedded_split COMMAND embedded_split_check)
 set_tests_properties(embedded_split PROPERTIES LABELS reader1)
@@ -211,20 +208,16 @@ set_tests_properties(embedded_split PROPERTIES LABELS reader1)
 # it saves leaves with; an object library, so every task's object is linked and sets its own run function,
 # as in data_reader, which the suite builds too
 set(READER_SRC ${MATCHMAKER_ROOT}/data_reader/src)
-set(READER0_SRC ${MATCHMAKER_ROOT}/data_reader/stage_0/src)
-set(READER1_SRC ${MATCHMAKER_ROOT}/data_reader/stage_1/src)
 set(IMPORTERS_SRC ${MATCHMAKER_ROOT}/data_reader/importers/src)
-file(GLOB reader_srcs ${READER_SRC}/*.cpp ${READER0_SRC}/*.cpp ${READER1_SRC}/*.cpp)
+file(GLOB reader_srcs ${READER_SRC}/*.cpp)
 list(REMOVE_ITEM reader_srcs ${READER_SRC}/data_reader.cpp)
 find_package(Threads REQUIRED)
 add_library(matchablemaker_for_tests STATIC ${MATCHMAKER_ROOT}/matchable/src/MatchableMaker.cpp)
 add_library(reader OBJECT ${reader_srcs} ${IMPORTERS_SRC}/dataset.cpp)
 target_include_directories(reader PUBLIC
     ${READER_SRC}
-    ${READER0_SRC}
-    ${READER1_SRC}
     ${IMPORTERS_SRC}
-    ${MATCHMAKER_ROOT}/data_reader/stage_0/include
+    ${MATCHMAKER_ROOT}/data_reader/include
     ${MATCHMAKER_ROOT}/data_reader/common
 )
 target_compile_options(reader PUBLIC -Wall -Werror -Wextra)
@@ -503,7 +496,7 @@ list(REMOVE_ITEM importers_srcs ${IMPORTERS_SRC}/import_datasets.cpp)
 add_library(importers OBJECT ${importers_srcs})
 target_include_directories(importers PUBLIC
     ${IMPORTERS_SRC}
-    ${MATCHMAKER_ROOT}/data_reader/stage_0/include
+    ${MATCHMAKER_ROOT}/data_reader/include
 )
 target_compile_options(importers PUBLIC -Wall -Werror -Wextra)
 target_link_libraries(importers PUBLIC matchablemaker_for_tests)
@@ -627,7 +620,7 @@ add_executable(import_datasets_bare
 )
 target_include_directories(import_datasets_bare PRIVATE
     ${IMPORTERS_SRC}
-    ${MATCHMAKER_ROOT}/data_reader/stage_0/include
+    ${MATCHMAKER_ROOT}/data_reader/include
 )
 target_compile_options(import_datasets_bare PRIVATE -Wall -Werror -Wextra)
 target_link_libraries(import_datasets_bare matchablemaker_for_tests)

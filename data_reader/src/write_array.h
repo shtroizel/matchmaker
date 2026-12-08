@@ -7,13 +7,13 @@
 
 #include "array_cuts.h"
 #include "array_files.h"
-#include "Stage1Data.h"
+#include "ArrayData.h"
 
 
 
 inline std::filesystem::path arrays_dir()
 {
-    return std::filesystem::path{Stage1Data::nil.as_workspace_dir() + "/generated_src/arrays"};
+    return std::filesystem::path{ArrayData::nil.as_workspace_dir() + "/generated_src/arrays"};
 }
 
 
@@ -27,7 +27,7 @@ inline bool write_value(std::string const & name, int value)
 // writes one of the arrays the library compiles in whole, in the reader's array form
 inline bool write_array(std::string const & name, std::vector<int> const & values)
 {
-    return array_files::write_whole(arrays_dir(), Stage1Data::nil.as_array_form(), name, values);
+    return array_files::write_whole(arrays_dir(), ArrayData::nil.as_array_form(), name, values);
 }
 
 
@@ -35,7 +35,7 @@ inline bool write_array(std::string const & name, std::vector<int> const & value
 // file of its own that defines the array of ints <name>_<unit>, and the list that names the units in order
 inline bool write_units(std::string const & name, std::vector<std::vector<int>> const & units)
 {
-    return array_files::write_units(arrays_dir(), Stage1Data::nil.as_array_form(), name, units);
+    return array_files::write_units(arrays_dir(), ArrayData::nil.as_array_form(), name, units);
 }
 
 
@@ -55,7 +55,7 @@ bool write_term_blocks(
     item_ints.reserve(term_ints.size());
     for (int ints : term_ints)
         item_ints.push_back(1 + ints);
-    int const shift = array_cuts::group_shift(item_ints, 1, Stage1Data::nil.as_array_budget());
+    int const shift = array_cuts::group_shift(item_ints, 1, ArrayData::nil.as_array_budget());
 
     int const term_count = (int) term_ints.size();
     std::vector<std::vector<int>> blocks;

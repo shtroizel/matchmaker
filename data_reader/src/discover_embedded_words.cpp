@@ -10,7 +10,7 @@
 #include <terms.h>
 
 #include "embedded_split.h"
-#include "Stage1Data.h"
+#include "ArrayData.h"
 
 
 
@@ -25,7 +25,7 @@ void discover_embedded(SerialTask::Type task, std::vector<int> const & word_inde
 bool discover_embedded_words(SerialTask::Type task)
 {
     // create vector of indexes for each thread
-    int const CPU_COUNT = Stage1Data::nil.as_thread_count();
+    int const CPU_COUNT = ArrayData::nil.as_thread_count();
     std::vector<std::vector<int>> dealt_word_indexes;
     dealt_word_indexes.reserve(CPU_COUNT);
     for (int i = 0; i < CPU_COUNT; ++i)
@@ -33,7 +33,7 @@ bool discover_embedded_words(SerialTask::Type task)
 
     // deal out words to each thread
     int i = 0;
-    for (int w : Stage1Data::nil.as_mutable_by_longest())
+    for (int w : ArrayData::nil.as_mutable_by_longest())
     {
         dealt_word_indexes[i].push_back(w);
         ++i;
@@ -41,7 +41,7 @@ bool discover_embedded_words(SerialTask::Type task)
             i = 0;
     }
 
-    task.set_goal(Stage1Data::nil.as_by_longest().size());
+    task.set_goal(ArrayData::nil.as_by_longest().size());
     task.set_progress(0);
 
     // los gehts
@@ -59,7 +59,7 @@ bool discover_embedded_words(SerialTask::Type task)
 
 void discover_embedded(SerialTask::Type task, std::vector<int> const & word_indexes)
 {
-    IndexTable & embedded_words = Stage1Data::nil.as_mutable_embedded_words();
+    IndexTable & embedded_words = ArrayData::nil.as_mutable_embedded_words();
 
     std::string spelling;
     auto const lookup = [&](std::string_view piece)

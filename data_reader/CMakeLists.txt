@@ -14,7 +14,7 @@ find_package(Threads REQUIRED)
 # the repository's headers ahead of the install matchable is in, which holds the matchmaker headers of an
 # earlier build once that build has installed
 include_directories(
-    ${CMAKE_CURRENT_SOURCE_DIR}/stage_0/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
     ${CMAKE_CURRENT_SOURCE_DIR}/common
     ${CMAKE_CURRENT_SOURCE_DIR}/../include
     ${matchable_DIR}/../../../include
@@ -81,31 +81,31 @@ set(
     # compile these first
     src/SerialTask.h
     src/SerialTask.cpp
-    stage_0/src/Stage0Data.cpp
-    stage_0/src/Stage0Data.h
+    src/WordData.cpp
+    src/WordData.h
     src/data_reader.cpp
     src/terms.cpp
     src/terms.h
 
     # the tasks that read the sources for their words, and saving, which writes the leaf headers
-    stage_0/src/read_crumbs.cpp
-    stage_0/src/read_crumbs.h
-    stage_0/src/read_datasets.cpp
-    stage_0/src/read_datasets.h
-    stage_0/src/save_matchables.cpp
-    stage_0/src/save_matchables.h
+    src/read_crumbs_words.cpp
+    src/read_crumbs_words.h
+    src/read_datasets.cpp
+    src/read_datasets.h
+    src/save_matchables.cpp
+    src/save_matchables.h
 
     # the tasks that work on every word and write the generated arrays
-    stage_1/src/discover_book_vocabulary.cpp
-    stage_1/src/read_links.cpp
-    stage_1/src/fill_reflections.cpp
-    stage_1/src/calculate_longest_words.cpp
-    stage_1/src/discover_embedded_words.cpp
-    stage_1/src/generate_ordinal_summation_header.cpp
-    stage_1/src/read_crumbs.cpp
-    stage_1/src/create_books.cpp
-    stage_1/src/record_word_locations.cpp
-    stage_1/src/write_relations.cpp
+    src/discover_book_vocabulary.cpp
+    src/read_links.cpp
+    src/fill_reflections.cpp
+    src/calculate_longest_words.cpp
+    src/discover_embedded_words.cpp
+    src/generate_ordinal_summation_header.cpp
+    src/read_crumbs_text.cpp
+    src/create_books.cpp
+    src/record_word_locations.cpp
+    src/write_relations.cpp
 
     # the loader of the datasets the reader takes its words and links from
     importers/src/dataset.cpp
@@ -114,7 +114,7 @@ set(
 
 add_executable(${CMAKE_PROJECT_NAME} ${srcs})
 target_link_libraries(${CMAKE_PROJECT_NAME} matchablemaker_static Threads::Threads)
-include_directories(src stage_0/src stage_1/src importers/src)
+include_directories(src importers/src)
 add_dependencies(${CMAKE_PROJECT_NAME} ex_3201)
 add_dependencies(${CMAKE_PROJECT_NAME} ex_3202)
 add_dependencies(${CMAKE_PROJECT_NAME} ex_3203)
