@@ -1,4 +1,4 @@
-// embedded_split_check: the stage 1 reader's split of a term into the terms embedded in it, on small
+// embedded_split_check: the data reader's split of a term into the terms embedded in it, on small
 // dictionaries, with the lookups it makes counted
 #include <algorithm>
 #include <iostream>

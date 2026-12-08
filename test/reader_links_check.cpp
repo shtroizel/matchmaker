@@ -1,4 +1,4 @@
-// reader1_links_check <datasets dir> <dictionary dataset>...
+// reader_links_check <datasets dir> <dictionary dataset>...
 // The data reader's link tasks on a dictionary of the test's choice: the word table gets the words of the
 // dictionary datasets named, files of the datasets directory. Runs every task after saving that names
 // datasets and then the reflections, as the reader does, and prints the count of terms and each term
@@ -55,7 +55,7 @@ int main(int argc, char ** argv)
 {
     if (argc < 3)
     {
-        std::cerr << "usage: reader1_links_check <datasets dir> <dictionary dataset>..." << std::endl;
+        std::cerr << "usage: reader_links_check <datasets dir> <dictionary dataset>..." << std::endl;
         return 2;
     }
     std::string const datasets_dir{argv[1]};

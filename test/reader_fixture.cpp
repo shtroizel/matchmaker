@@ -1,9 +1,9 @@
-// reader0_fixture <data dir> <datasets dir> <none|reduced|all> <work dir> <task>...
-// Runs the named stage 0 reader tasks ("reading 3202", ...) over a data directory and the datasets written
-// from it, in the order data_reader_stage_0 runs them, and prints each word kept, in term order, with its
-// properties, then each book vocabulary written. With the task "saving matchables" it also saves, as the
-// reader does last, and checks what was written against the words kept, and that the word table has them
-// in strict term order with each word looking itself up.
+// reader_fixture <data dir> <datasets dir> <none|reduced|all> <work dir> <task>...
+// Runs the named reading tasks of the data reader ("reading 3202", ...) over a data directory and the
+// datasets written from it, in the order data_reader runs them, and prints each word kept, in term order,
+// with its properties, then each book vocabulary written. With the task "saving matchables" it also
+// saves, as the reader does once it has read, and checks what was written against the words kept, and
+// that the word table has them in strict term order with each word looking itself up.
 #include <algorithm>
 #include <cstdlib>
 #include <filesystem>
@@ -25,7 +25,7 @@
 #include <WordData.h>
 
 #include "lookup_checks.h"
-#include "reader0_table.h"
+#include "reader_table.h"
 
 
 

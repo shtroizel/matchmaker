@@ -1,4 +1,4 @@
-// array_cuts_check: the stage 1 reader's rules for cutting the generated arrays into compiled files: units
+// array_cuts_check: the data reader's rules for cutting the generated arrays into compiled files: units
 // of entries within a budget, and groups of whole items checked against the rule's definition over
 // generated item sizes
 #include <algorithm>

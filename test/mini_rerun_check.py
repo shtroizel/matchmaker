@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # mini_rerun_check.py <log> <build dir> [moved_text | recut | form]
-# Checks the --time_compiles log of a build that ran stage 1 again (-r -f) on mini_build's build: the stage
-# 1 reader was compiled and timed into this log, matchable wasn't, and no leaf was compiled again. With
-# the same data stage 1 writes the same files, so nothing the library embeds is compiled again either.
+# Checks the --time_compiles log of a build that ran the data reader again (-r -f) on mini_build's build:
+# the reader was compiled and timed into this log, matchable wasn't, and no leaf was compiled again. With
+# the same data the reader writes the same files, so nothing the library embeds is compiled again either.
 # With moved_text the data has the text of two posts at other locations: their groups of chapters and the
 # blocks holding their terms' locations are compiled again, and not the first post's group, the blocks of
 # other terms, the arrays the text leaves alone (each term's links among them) or the tables. With recut

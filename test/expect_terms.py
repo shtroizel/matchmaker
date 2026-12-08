@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # expect_terms.py <library dump> <command>...
 # Runs the command and compares its standard output, "<count> terms" and a "[<term>]" line per term, with
-# the terms of a dump mini_library_check printed (test/fixtures/reader0/expected/mini_library): the dump's
+# the terms of a dump mini_library_check printed (test/fixtures/reader/expected/mini_library): the dump's
 # count and its terms in the library's order, without what the dump says about each term.
 
 import difflib

@@ -1,5 +1,5 @@
-// reader0_lookups_check <data dir> <datasets dir> <work dir>
-// Fills the stage 0 reader's word table as a build with every dictionary and every book does: each reading
+// reader_lookups_check <data dir> <datasets dir> <work dir>
+// Fills the data reader's word table as a build with every dictionary and every book does: each reading
 // task in the reader's order, then saving, which adds the words of the dataset written by hand. Runs the
 // checks of lookup_checks.h on the table, which mini_library_check runs on a library, after the reading
 // tasks and again after saving, when words were added after lookups, and then through the functions of
@@ -18,7 +18,7 @@
 #include <terms.h>
 
 #include "lookup_checks.h"
-#include "reader0_table.h"
+#include "reader_table.h"
 
 
 

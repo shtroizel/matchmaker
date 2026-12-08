@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-# reader0_full.py <reader0_fixture> <data dir> <datasets dir> <work dir>
-# Runs the stage 0 reader over the full data and the datasets written from it, checks how its results
-# relate, then prints a summary
-# (counts per mode) for expect_output.py to compare:
-# - each mode saves exactly the words it keeps (reader0_fixture checks this)
+# reader_full.py <reader_fixture> <data dir> <datasets dir> <work dir>
+# Runs the data reader's reading tasks over the full data and the datasets written from it, checks how
+# their results relate, then prints a summary (counts per mode) for expect_output.py to compare:
+# - each mode saves exactly the words it keeps (reader_fixture checks this)
 # - every book vocabulary word is a word, and the vocabulary is the same in every mode
 # - none is the books (vocabulary and hints) and the words saving adds; reduced adds every dictionary but
 #   3201 SINGLE and COMPOUND; all adds SINGLE and COMPOUND
@@ -46,7 +45,7 @@ for name, (mode, tasks) in runs.items():
 problems = []
 for name, p in processes.items():
     if p.wait() != 0:
-        problems.append(name + ': reader0_fixture exited with ' + str(p.returncode) + ', see ' +
+        problems.append(name + ': reader_fixture exited with ' + str(p.returncode) + ', see ' +
                         os.path.join(work, name + '.err'))
 if problems:
     sys.exit('\n'.join(problems))

@@ -4,7 +4,7 @@
 // (synonyms, antonyms, embedded words) are terms, the longest and ordinal summation tables agree with the
 // terms, every book location holds the term that lists it (a phrase as an ancestor of the word there) and
 // every book word lists its location, completion finds exactly the terms with each prefix, and lookups
-// and completion allocate nothing. The lookup checks are those of lookup_checks.h, which the stage 0
+// and completion allocate nothing. The lookup checks are those of lookup_checks.h, which the data
 // reader's word table passes too. Each check reports its problem count on standard error. Prints every
 // term with its properties, then each book, for expect_output.py to compare. --by-spelling prints the
 // terms, synonyms and antonyms in std::string order instead of the library's, so dumps of libraries that
@@ -148,7 +148,7 @@ namespace
     }
 
 
-    // the library's lookups, for the checks it shares with the stage 0 reader's word table
+    // the library's lookups, for the checks it shares with the data reader's word table
     lookup_checks::Dictionary library_lookups()
     {
         return {
@@ -344,8 +344,8 @@ namespace
     }
 
 
-    // stage 1 records no locations for single characters but Q and q, the articles the, The, an and An, and
-    // the Crumbs markup http, >>, ~~~, ~~: and ]~~
+    // the reader records no locations for single characters but Q and q, the articles the, The, an and
+    // An, and the Crumbs markup http, >>, ~~~, ~~: and ]~~
     bool has_locations(std::string const & t)
     {
         static std::set<std::string> const skipped{

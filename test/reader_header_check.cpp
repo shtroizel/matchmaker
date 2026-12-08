@@ -1,7 +1,7 @@
-// reader0_header_check <data dir> <work dir>
-// Adds a few words as the stage 0 reader's tasks add them, in the dictionary mode reduced, then saves, as
+// reader_header_check <data dir> <work dir>
+// Adds a few words as the data reader's tasks add them, in the dictionary mode reduced, then saves, as
 // the reader does last, and prints the leaf list and each leaf header written
-// (test/fixtures/reader0/expected/header). The words are ones the fixture data lacks: a word of two
+// (test/fixtures/reader/expected/header). The words are ones the fixture data lacks: a word of two
 // sources has the parts of speech of both and its flags in the order the sources set them, a source that
 // only annotates adds no word, and a word with a byte outside printable ASCII is passed over.
 #include <algorithm>

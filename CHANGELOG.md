@@ -38,21 +38,21 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   so a unit can find the leaf a word belongs in
 - leaf_cuts and generator refusal tests, routing over leaf first words, and `--by-spelling` and
   `--no-checks` in mini_library_check with order tests (test/order.py) for a later sort order change
-- mini_moved tests: stage 1 run again on a mini build with book text moved compiles only the files of the
-  generated arrays that hold the moved posts and their terms' locations, the library shows the text where
-  it now is, and the fixture data brings the first library back
+- mini_moved tests: the data reader run again (`-r -f`) on a mini build with book text moved compiles only
+  the files of the generated arrays that hold the moved posts and their terms' locations, the library
+  shows the text where it now is, and the fixture data brings the first library back
 - `--check=<name>` in mini_library_check runs the one check named, so a check that finishes on a full-size
   library can run there alone; each check reports its problem count on standard error, and
   mini_library_one_check and mini_library_unknown_check test the option
 - `--array_budget=<ints>` in build_and_install.py (default 1000000): the most ints in a compiled file of
-  the generated arrays. The stage 1 reader cuts its arrays to fit, so each file compiles within bounded
+  the generated arrays. The data reader cuts its arrays to fit, so each file compiles within bounded
   memory however many books there are. Arrays read an entry at a time come in units of a power of two of
   entries, locations in blocks of a power of two of terms, and a book's chapters in groups of a power of
   two of chapters that the book's own sizes decide; a term or a chapter over the budget gets a file to
   itself
 - array_cuts tests for the cut rule, mini_array_units for the cut of a mini build, and mini_recut tests:
-  stage 1 run again with another budget compiles the generated arrays again and no leaf, and the library
-  answers as before
+  the reader run again with another budget compiles the generated arrays again and no leaf, and the
+  library answers as before
 - relations tests for reading each term's links from the generated arrays, mini_leaf_headers (no leaf
   header holds a link from a word to other words) and mini_added tests: a mini build from the
   fixture data with one more word has the same header for every leaf but the word's own, and every link
@@ -64,36 +64,36 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   two_stage_refuses tests: `-r` and `-l` stop at a build made in two stages before anything is built.
   generator_keeps_arrays: generate_code.py removes the source and the symbols header of a leaf that is
   no longer listed and keeps what the data reader wrote beside them
-- reader0_round_trip tests: each leaf header the stage 0 reader saves, loaded with MatchableMaker and
+- reader_round_trip tests: each leaf header the data reader saves, loaded with MatchableMaker and
   saved again, is the same file byte for byte, for the fixture's small leaves and for one leaf of every
   fixture word, whose header grows its type as a full build's do. leaf_round_trip_check runs the same
   on any build's leaf headers
-- reader0_header: the leaf list and the leaf header the stage 0 reader saves for a few words added as
+- reader_header: the leaf list and the leaf header the data reader saves for a few words added as
   its tasks add them, byte for byte. A word of two sources has the parts of speech of both and its flags
   in the order the sources set them, and a source that only annotates adds no word
-- The stage 0 reader's word table answers lookups as the library does, an index being a word's place in
+- The data reader's word table answers lookups as the library does, an index being a word's place in
   term order: its count, the word at an index, the index of a word or the index it would have, and the
-  case forms of a word. Saving takes the words in that order from the table. Only saving and the tests
-  read the lookups yet
-- reader0_lookups: the word table passes the lookup checks mini_library_check runs on a library, which
+  case forms of a word. Saving takes the words in that order from the table, and the tasks after saving
+  take each term's index from it
+- reader_lookups: the word table passes the lookup checks mini_library_check runs on a library, which
   test/lookup_checks.h holds for both, and it has the terms of the mini library's dump at the dump's
-  indexes. reader0_saved and reader0_full find the table in strict term order with each word looking
+  indexes. reader_saved and reader_full find the table in strict term order with each word looking
   itself up
 - The `lookup` check of mini_library_check: a lookup gives the first index whose term is not before the
   word, and finds the word only when it is the term there
 - `-DMINI_BUILD_JOBS=<n>` sets the -j of each mini build in the test suite (default: the processor count)
 - `--array_form=<binary|text>` in build_and_install.py (`ARRAY_FORM` in CMake): the form the generated
-  arrays are compiled in. In the binary form, the default, the stage 1 reader writes each file's ints in
+  arrays are compiled in. In the binary form, the default, the data reader writes each file's ints in
   this machine's byte order to `<name>.bin`, and a one-line `<name>.cpp` defines the array from it with
   the assembler's `.incbin` (ELF targets). The text form writes C++ arrays of ints as before. Both forms
   cut the arrays into the same files. The configure stops when the compiler can't assemble the binary
-  form, naming `--array_form=text`, and when the stage 1 reader wrote the other form (`-r` without
+  form, naming `--array_form=text`, and when the data reader wrote the other form (`-r` without
   `-f`). An install records its form as `matchmaker_ARRAY_FORM` in matchmaker-config.cmake
 - arrays_binary (the arrays test in the binary form, with both forms written by the reader's writer),
   array_form tests for the configure's checks, mini_array_form, and mini_text and mini_system_text:
-  stage 1 run again in the text form, with the toolchain and with `-S`, compiles every array source
+  the reader run again in the text form, with the toolchain and with `-S`, compiles every array source
   again and no leaf, and the library answers as before
-- embedded_split test (reader1): the stage 1 reader's split of a term into embedded terms on small
+- embedded_split test: the data reader's split of a term into embedded terms on small
   dictionaries, with its lookups counted. The fixture has jig-saw, and mini_library expects [jig, -, saw]
 - mini_api test: the functions the installed matchmaker.h declares are the ones the library exports, and
   the ones test/fixtures/api lists; mini_array_units fails on unit files of a kind it wasn't given
@@ -120,7 +120,7 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   aren't printable ASCII. The data readers keep to printable ASCII as before, so the library holds the
   same words
 - importers tests: each importer's rules on small inputs, every character of each encoding, the datasets
-  written from the reader0 fixture data (a test for each file of test/fixtures/importers/expected) and
+  written from the reader fixture data (a test for each file of test/fixtures/importers/expected) and
   from sources in Mac Roman and code page 437 (test/fixtures/importers/encodings, where they are kept
   as UTF-8; test/encode_fixtures.py writes them in their encoding when the tests run), what import_datasets
   refuses, the order it writes and lists in, and import_round_trips, which loads and saves each dataset
@@ -128,7 +128,7 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   among its words. import_full and import_full_round_trips (full_data) do the same over all of
   data_reader/data. Each folder of datasets is emptied before it is written
 - mini_q_library compares a dump of the library a mini build with `-q` installs with
-  test/fixtures/reader0/expected/mini_library_q, as mini_library does for the mini build
+  test/fixtures/reader/expected/mini_library_q, as mini_library does for the mini build
 - build_and_install.py builds import_datasets beside the data reader and runs it before the
   reader: each source is written as a dataset into `datasets` of the workspace, from the unpacked
   archives or from `--data_dir`, and a source the importers refuse stops the build. mini_datasets and
@@ -142,11 +142,11 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   or name a word the dataset doesn't declare. importers_rules checks each refusal, and that the words
   of every rule come back from the dataset they are saved as; import_round_trips and
   import_full_round_trips load each dataset and save it back byte for byte
-- reader1_links test: the stage 1 reader's link tasks and its reflections on the datasets of
-  test/fixtures/reader1/datasets, with a dictionary that is no library. It holds which word each word of
-  a dataset means, the wall around the hint words, the order of a term's links and the reflections.
-  reader1_refuses_dataset and reader1_refuses_dataset_stops: a dataset that doesn't load stops the reader
-  with the reason
+- reader_links test: the data reader's link tasks and its reflections on the datasets of
+  test/fixtures/reader_links/datasets, with a dictionary that is no library. It holds which word each
+  word of a dataset means, the wall around the hint words, the order of a term's links and the
+  reflections. reader_links_refuses_dataset and reader_links_refuses_dataset_stops: a dataset that
+  doesn't load stops the reader with the reason
 - reader_writes and reader_writes_q tests: data_reader on the fixture data and its datasets, run as a
   build with every dictionary and as a build with `-q` run it. They hold how many tasks it runs and the
   SHA-256 of every file it writes: each leaf header, the leaf list, the book vocabulary,
@@ -183,7 +183,7 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
 - A word of a thesaurus means its exact spelling when the dictionary has it, otherwise its only case
   form, otherwise it is skipped. 51155, a scanned book with stray capitals, is taken in lower case
   first, so a proper noun with no lower case form, such as Croesus, keeps its synonyms
-- Leaves are ranges of the sorted words instead of prefix tree nodes. The stage 0 reader cuts the words
+- Leaves are ranges of the sorted words instead of prefix tree nodes. The data reader cuts the words
   by content: a leaf ends before a word whose hash is 0 mod 60 once it holds 20 words, and always at the
   budget, so the same words always give the same leaves and an added word usually changes only its own
   leaf. Leaves are named by up to 4 bytes of their first word and 12 hex digits of its hash, and lookups
@@ -197,19 +197,18 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   headers. A build directory keeps the generator it was made with. The estimate follows the linker: lld
   and mold need less memory than gold
 - The longest order, book locations, book text and which books use each term are plain arrays of int:
-  the stage 1 reader writes them into the workspace (`generated_src/arrays`) and libmatchmaker compiles
+  the data reader writes them into the workspace (`generated_src/arrays`) and libmatchmaker compiles
   them in, in binary form by default (`--array_form`). The leaves no longer hold a longest-order index,
   book locations or book flags, so moved book text compiles no leaf, and books are no longer C++
   generated from templates. The large arrays are compiled in several files (`--array_budget`), and a
   lookup finds its file with a shift. mm_as_longest(), mm_locations() and mm_is_used_in_book() are O(1).
   The mm_* answers are unchanged
 - Each term's synonyms, antonyms and embedded terms are generated arrays of int as well.
-  The stage 1 reader writes each kind in blocks of a power of two of terms, cut within `--array_budget`
+  The data reader writes each kind in blocks of a power of two of terms, cut within `--array_budget`
   like locations, and libmatchmaker compiles them in. A leaf holds its own words and what is known of
-  each alone, so stage 1 compiles every leaf header as the stage 0 reader wrote it, and a word added to
-  the dictionary, which moves the index of every term after it, changes the header of the leaf it joins
-  and the arrays. mm_synonyms(), mm_antonyms() and mm_embedded() are O(1) where they searched for the
-  term's leaf. The mm_* answers are unchanged
+  each alone, so a word added to the dictionary, which moves the index of every term after it, changes
+  the header of the leaf it joins and the arrays. mm_synonyms(), mm_antonyms() and mm_embedded() are
+  O(1) where they searched for the term's leaf. The mm_* answers are unchanged
 - A build is one stage in one build directory, where it was two stages in two. build_and_install.py
   builds matchable once, runs the data reader into the one workspace, `<build_dir>/workspace` (the
   datasets, the leaves and the generated arrays), and compiles and links every library from it: each
@@ -219,39 +218,39 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   among the leaves' sources, where the reader's arrays are
 - `-r` and `-l` stop at a build made in two stages, which has a `<build_dir>_stage_0`, and say to start
   fresh; a build that starts fresh removes that directory with the build directory
-- The stage 1 reader finds embedded terms by looking up the pieces that end where a piece may end, in
+- The data reader finds embedded terms by looking up the pieces that end where a piece may end, in
   place of a scan back through the dictionary from each term, an mm_at call per term passed. A term with
   no separator is never looked up
-- The stage 0 data reader takes its words from the datasets import_datasets writes, where it read the
-  sources itself: each word with its parts of speech and flags, passing over a word with a byte outside
-  printable ASCII, in the order and the dictionary modes it read the sources in, so every leaf header is
-  as it was. A dataset that doesn't load stops it with the reason. It still reads the books from the
-  data
-- The two words the stage 0 reader added by hand while saving are the dataset `shtroizel`, written by
+- The data reader takes its words from the datasets import_datasets writes, where the stage 0 reader
+  read the sources itself: each word with its parts of speech and flags, passing over a word with a byte
+  outside printable ASCII, in the order and the dictionary modes the sources were read in, so every leaf
+  header is as it was. A dataset that doesn't load stops it with the reason. It still reads the books
+  from the data
+- The two words the reader added by hand while saving are the dataset `shtroizel`, written by
   hand and kept beside the sources as data_reader/data/shtroizel; a `--data_dir` holds its own. The
   reader adds its words while saving, in every mode, as before
 - The task `reading Keys` of the stage 0 reader is `reading hints`
-- The reader0 tests read the datasets of test/fixtures/importers/expected, and reader0_full those that
-  import_full writes; reader0_shtroizel finds the words of the dataset written by hand, and
-  reader0_refuses_dataset that a dataset which doesn't load stops the reader
+- The reader_words tests read the datasets of test/fixtures/importers/expected, and reader_full those
+  that import_full writes; reader_words_shtroizel finds the words of the dataset written by hand, and
+  reader_refuses_dataset that a dataset which doesn't load stops the reader
 - A file matchmaker names has no .txt, the test fixtures and the working files of the tests among
   them. A file a third party named keeps its name
-- The stage 0 data reader keeps its words in one table, each with its parts of speech and its flags,
-  where it sorted them into a bucket for each parent prefix while it read. Every leaf header is as it
-  was. Its task `preparing prefixes` is gone, with the parent prefix file
-- The reader0 expected files list each word without its bucket
+- The data reader keeps its words in one table, each with its parts of speech and its flags, where
+  the stage 0 reader sorted them into a bucket for each parent prefix while it read. Every leaf header
+  is as it was. The task `preparing prefixes` is gone, with the parent prefix file
+- The expected files of the reader_words tests list each word without its bucket
 - The Crumbs keys are the Crumbs hints. The file is someone's notes on the book's terms, helpful and no
   authority, and "key" stays the name of a word's sort key. It is `hints/hints` in
   data_reader/data/Crumbs/Crumbs.tar.gz, where it was `keys/keys`, and a `--data_dir` holds it under
   the same name. Its datasets are `crumbs-hints` (`Crumbs Hints`) and `crumbs-hint-definitions`
   (`Crumbs Hint Definitions`), written by import_crumbs_hints. No library changes
-- The stage 1 data reader takes its links from the datasets import_datasets writes, where it read the
-  hints, 51155 and 3202 itself. It adds each dataset's links word by word: a word means its exact
-  spelling when the dictionary has it, otherwise its only case form, and the hint words take links from
-  `crumbs-hints` alone, as before. A term's synonyms and antonyms keep their order, and the generated
-  arrays of a build with every dictionary are as they were. Its tasks `reading Keys`, `reading 51155`
-  and `reading 3202` are `linking hints`, `linking 51155` and `linking 3202`. A dataset that doesn't
-  load stops it with the reason
+- The data reader takes its links from the datasets import_datasets writes, where the stage 1 reader
+  read the hints, 51155 and 3202 itself. It adds each dataset's links word by word: a word means its
+  exact spelling when the dictionary has it, otherwise its only case form, and the hint words take links
+  from `crumbs-hints` alone, as before. A term's synonyms and antonyms keep their order, and the
+  generated arrays of a build with every dictionary are as they were. The stage 1 reader's tasks
+  `reading Keys`, `reading 51155` and `reading 3202` are `linking hints`, `linking 51155` and
+  `linking 3202`. A dataset that doesn't load stops the reader with the reason
 - One data reader, `data_reader`, does the work of the stage 0 and the stage 1 data reader, which are
   its tasks up to `saving matchables` and its tasks after it. It reads the datasets and the books for
   their words and saves the leaf headers, and then, with every word known, takes the links, reads the
@@ -270,21 +269,26 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   leaves written again too, and with `-r` the workspace is made again. A file the workspace gets with
   what it held keeps its time: the same data compiles nothing again, and moved book text only the
   arrays that hold it, as before
+- The tests of the data reader have the one label `reader` and names that begin with `reader_`, where
+  the labels were `reader0` and `reader1`: `reader_words_<name>` for the words the reader keeps
+  (`reader0_<name>`), `reader_links` and `reader_links_refuses_dataset` for the `reader1` tests of
+  those names, and the others without the digit. Their fixtures are test/fixtures/reader and
+  test/fixtures/reader_links, and `UPDATE_EXPECTED=1 ctest -R reader_` rewrites the expected files
 
 ### Removed
 - The README's supported systems list, until builds with the pinned toolchain are tested on them
 - `-c` (`--clang`) in build_and_install.py: the pinned toolchain builds every library by default, and
   `-S` with `CC` and `CXX` in the environment picks a system compiler
 - mm_definition(). The only definitions were those of 26 Crumbs hints, each a list of terms, and the
-  library no longer holds them. The stage 1 reader passes over the definition lines of the hints file;
-  the stage 0 reader still adds their words to the dictionary, so no term's index changes
-- scripts/parent_prefixes.txt, which defined the prefix tree and last only sorted the stage 0 reader's
-  words into buckets while it read, and the reader_refuses tests of that file
+  library no longer holds them. The data reader takes no links from the definition lines of the hints
+  and still adds their words to the dictionary, so no term's index changes
+- scripts/parent_prefixes.txt, which defined the prefix tree and last only sorted the reader's words
+  into buckets while it read, and the reader_refuses tests of that file
 - The stage 0 mode of the library (`STAGE0` in CMake): a library without the generated arrays, which
   the stage 1 reader asked for each term's index, and the relations_empty test of such a library
 
 ### Fixed
-- The stage 1 reader read one element before the start of its longest order while finding the terms of
+- The data reader read one element before the start of its longest order while finding the terms of
   each length
 - The data reader stops when it can't write ordinal_summation.h. The task said so and ended with
   success, so the build went on to a compile that had no such header
@@ -293,7 +297,7 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   their only case form: `anon` had the lists of Anonymous and `rooted` those of Rot, 18 links with their
   reflections, which a `-q` library no longer holds
 - mm_is_used_in_book() is true for every word of a book's text and every phrase around one. It answered
-  from the stage 0 reader's vocabulary alone, so a term could have locations in a book that didn't use
+  from the book's vocabulary alone, so a term could have locations in a book that didn't use
   it: a word inside a longer token, such as bark in "4bark", or a dictionary phrase such as ice cream. The
   vocabulary's marks stay, so no term loses one. The fixture has a post with both, and the locations
   check of mini_library_check expects a book to use each phrase around its words

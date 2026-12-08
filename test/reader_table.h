@@ -9,7 +9,7 @@
 
 
 
-// the stage 0 reader's word table as a dictionary for the checks of lookup_checks.h
+// the data reader's word table as a dictionary for the checks of lookup_checks.h
 inline lookup_checks::Dictionary table_lookups()
 {
     WordData::WordTable const & table = WordData::words();

@@ -11,7 +11,7 @@
 
 
 // The checks of a dictionary's lookups. mini_library_check runs them on a library and
-// reader0_lookups_check on the stage 0 reader's word table, so the table answers as the library does.
+// reader_lookups_check on the data reader's word table, so the table answers as the library does.
 namespace lookup_checks
 {
     // a dictionary's lookups; an index is a term's place in term order (word_order.h)

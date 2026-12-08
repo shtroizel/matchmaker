@@ -1,7 +1,7 @@
 // routing_check <leaf list> <tree.cmake>
-// Checks that the generated leaf table (generate_code.py from a stage 0 leaf list, read by src/tree.cpp)
-// sends each term to the last leaf whose first word is not after it: linked with a tree_data.cpp built on
-// stub_leaves.h, and tree::leaf_of() gives the leaf a term reaches.
+// Checks that the generated leaf table (generate_code.py from the data reader's leaf list, read by
+// src/tree.cpp) sends each term to the last leaf whose first word is not after it: linked with a
+// tree_data.cpp built on stub_leaves.h, and tree::leaf_of() gives the leaf a term reaches.
 #include <algorithm>
 #include <fstream>
 #include <iostream>
