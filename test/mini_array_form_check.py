@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # mini_array_form_check.py <build dir> <library dir> <binary | text>
-# Checks the form of a mini build's generated arrays (workspace/generated_src/arrays): the stage 1 reader
+# Checks the form of a mini build's generated arrays (workspace/generated_src/arrays): the data reader
 # recorded the form it wrote them in, and the install records the same. In the binary form every file of
 # ints is <name>.bin, which <name>.cpp alone includes, a whole array's <name>.inc holds its count, and
 # libmatchmaker.so holds the symbol mm_arrays_<name> for each binary file and no other. In the text form
@@ -26,7 +26,7 @@ def read(path):
 
 
 if read(os.path.join(arrays, 'form')) != form + '\n':
-    failures.append('the stage 1 reader did not record the %s form' % form)
+    failures.append('the data reader did not record the %s form' % form)
 config = os.path.join(lib_dir, 'cmake', 'matchmaker-config.cmake')
 if 'set(matchmaker_ARRAY_FORM %s)' % form not in read(config):
     failures.append('%s does not record the %s form' % (config, form))

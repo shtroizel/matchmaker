@@ -2,7 +2,7 @@
 
 
 
-// each term's links to other terms as alphabetic indexes, read from the arrays the stage 1 reader writes
+// each term's links to other terms as alphabetic indexes, read from the arrays the data reader writes
 namespace relations
 {
     enum Kind

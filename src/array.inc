@@ -1,8 +1,6 @@
-// defines the array named by MM_ARRAY, which the stage 1 reader writes whole, from its file of that name
+// defines the array named by MM_ARRAY, which the data reader writes whole, from its file of that name
 
-#ifdef STAGE0
-std::span<int const> const arrays::MM_ARRAY{};
-#elif defined(MM_ARRAYS_BINARY)
+#ifdef MM_ARRAYS_BINARY
 // the file holds the array's count, and its ints are defined from the binary file of that name
 extern int const MM_CAT(MM_ARRAY, _values)[] MM_INCBIN_SYMBOL(MM_ARRAY);
 std::span<int const> const arrays::MM_ARRAY{

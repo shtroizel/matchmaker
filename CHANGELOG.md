@@ -279,6 +279,8 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   the stage 0 reader still adds their words to the dictionary, so no term's index changes
 - scripts/parent_prefixes.txt, which defined the prefix tree and last only sorted the stage 0 reader's
   words into buckets while it read, and the reader_refuses tests of that file
+- The stage 0 mode of the library (`STAGE0` in CMake): a library without the generated arrays, which
+  the stage 1 reader asked for each term's index, and the relations_empty test of such a library
 
 ### Fixed
 - The stage 1 reader read one element before the start of its longest order while finding the terms of

@@ -2,11 +2,11 @@ cmake_minimum_required(VERSION 3.16.3)
 
 # matchmaker checks, labeled by the point in the build they check:
 #     generator  scripts/generate_code.py and src/tree.cpp (the leaf table), with no data read, and
-#                src/arrays.cpp and src/relations.cpp on arrays laid out as the stage 1 reader writes
+#                src/arrays.cpp and src/relations.cpp on arrays laid out as the data reader writes
 #                them, in each form
 #     options    option parsing in the build scripts (-h comes last, so nothing is built)
 #     array_form workspace_common's check of the form the generated arrays are compiled in (ARRAY_FORM),
-#                and of the form a stage 1 reader wrote them in
+#                and of the form the data reader wrote them in
 #     time_compiles  scripts/time_compile.py, the launcher build_and_install.py --time_compiles runs
 #                each compile through
 #     link       workspace_common's linker choice, link pool estimate and library size check
@@ -91,7 +91,7 @@ endfunction()
 add_routing_test(small ${FIXTURES}/leaf_list_small)
 
 
-# arrays, arrays_binary: the library gives each array the stage 1 reader writes the ints of its own file,
+# arrays, arrays_binary: the library gives each array the data reader writes the ints of its own file,
 # in the text form and in the binary form. arrays_fixture writes the files with the reader's writer, each
 # holding one int that no other file has: the arrays written whole, the ones written in units (one unit
 # each) and the shifts
@@ -142,16 +142,11 @@ add_arrays_test(arrays_binary binary)
 
 
 # relations: the library reads each term's synonyms, antonyms and embedded terms from arrays of alphabetic
-# indexes cut into blocks of terms; relations_empty: a library without the arrays, as stage 0 builds it,
-# has no list for any term
+# indexes cut into blocks of terms
 add_executable(relations_check relations_check.cpp ${MATCHMAKER_ROOT}/src/relations.cpp)
 target_compile_options(relations_check PRIVATE -Wall -Werror -Wextra)
 add_test(NAME relations COMMAND relations_check)
-add_executable(relations_empty_check relations_check.cpp ${MATCHMAKER_ROOT}/src/relations.cpp)
-target_compile_definitions(relations_empty_check PRIVATE RELATIONS_EMPTY)
-target_compile_options(relations_empty_check PRIVATE -Wall -Werror -Wextra)
-add_test(NAME relations_empty COMMAND relations_empty_check)
-set_tests_properties(relations relations_empty PROPERTIES LABELS generator)
+set_tests_properties(relations PROPERTIES LABELS generator)
 
 
 # generate_code.py refuses bad leaf lists with a message naming the problem
@@ -883,11 +878,11 @@ add_array_form_test(needs_incbin binary
 )
 add_array_form_test(record_same binary "array form: ok" -DRECORD=${ARRAY_FORM_RECORDS}/binary)
 add_array_form_test(record_other text
-    "the stage 1 reader wrote the generated arrays in binary form, not text: run it again with -r -f"
+    "the data reader wrote the generated arrays in binary form, not text: run it again with -r -f"
     -DRECORD=${ARRAY_FORM_RECORDS}/binary
 )
 add_array_form_test(no_record binary
-    "the stage 1 reader wrote the generated arrays in text form, not binary: run it again with -r -f"
+    "the data reader wrote the generated arrays in text form, not binary: run it again with -r -f"
     -DRECORD=${ARRAY_FORM_RECORDS}/none
 )
 add_array_form_test(no_record_text text "array form: ok" -DRECORD=${ARRAY_FORM_RECORDS}/none)

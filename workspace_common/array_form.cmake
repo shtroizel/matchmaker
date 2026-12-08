@@ -1,4 +1,4 @@
-# The form the generated arrays are compiled in (ARRAY_FORM): binary, the stage 1 reader's binary files
+# The form the generated arrays are compiled in (ARRAY_FORM): binary, the data reader's binary files
 # included whole by the assembler (.incbin), or text, C++ arrays of ints
 
 # stops the configure for another form, or for the binary form where the compiler can't assemble it
@@ -25,7 +25,7 @@ function(mm_check_array_form form)
     endif()
 endfunction()
 
-# stops the configure when the stage 1 reader recorded another form in the file record; a workspace
+# stops the configure when the data reader recorded another form in the file record; a workspace
 # without the record holds text
 function(mm_check_written_array_form form record)
     set(written text)
@@ -33,7 +33,7 @@ function(mm_check_written_array_form form record)
         file(STRINGS ${record} written LIMIT_COUNT 1)
     endif()
     if(NOT "${written}" STREQUAL "${form}")
-        message(FATAL_ERROR "the stage 1 reader wrote the generated arrays in ${written} form, "
+        message(FATAL_ERROR "the data reader wrote the generated arrays in ${written} form, "
                             "not ${form}: run it again with -r -f")
     endif()
 endfunction()

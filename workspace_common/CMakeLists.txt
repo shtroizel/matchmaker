@@ -16,7 +16,6 @@ endif()
 
 option(ATOMIC_LIBS "builds a library for every prefix" OFF)
 option(q "suffix lib & inc destination with _q" OFF)
-option(STAGE0 "build stage 0" OFF)
 option(EXPORT_ALL "export every symbol and install a type header per leaf, for loading units of words" OFF)
 set(ARRAY_FORM binary CACHE STRING
     "the form the generated arrays are compiled in: binary (the assembler's .incbin) or text")
@@ -30,10 +29,6 @@ set(inc_destination include/matchmaker)
 if(q)
     set(lib_destination "${lib_destination}_q")
     set(inc_destination "${inc_destination}_q")
-endif()
-
-if(STAGE0)
-    add_definitions(-DSTAGE0)
 endif()
 
 if(NOT MATCHMAKER_ROOT)
@@ -147,26 +142,24 @@ list(PREPEND matchmaker_srcs
     ${MATCHMAKER_ROOT}/src/relations.cpp
 )
 
-# the stage 1 reader's arrays are in generated_src/arrays: the ones it writes whole and the lists of the
+# the data reader's arrays are in generated_src/arrays: the ones it writes whole and the lists of the
 # others' units are included, and each unit is a source of its own. In the binary form each array and
 # unit is a source that includes its binary file, so the source is compiled again when the file changes
-if(NOT STAGE0)
-    mm_check_written_array_form(${ARRAY_FORM} ${CMAKE_CURRENT_SOURCE_DIR}/generated_src/arrays/form)
-    set_source_files_properties(${MATCHMAKER_ROOT}/src/arrays.cpp PROPERTIES
-        INCLUDE_DIRECTORIES ${CMAKE_CURRENT_SOURCE_DIR}/generated_src
+mm_check_written_array_form(${ARRAY_FORM} ${CMAKE_CURRENT_SOURCE_DIR}/generated_src/arrays/form)
+set_source_files_properties(${MATCHMAKER_ROOT}/src/arrays.cpp PROPERTIES
+    INCLUDE_DIRECTORIES ${CMAKE_CURRENT_SOURCE_DIR}/generated_src
+)
+file(GLOB array_units ${CMAKE_CURRENT_SOURCE_DIR}/generated_src/arrays/*.cpp)
+list(SORT array_units)
+list(APPEND matchmaker_srcs ${array_units})
+if(ARRAY_FORM STREQUAL "binary")
+    set_property(SOURCE ${MATCHMAKER_ROOT}/src/arrays.cpp APPEND PROPERTY
+        COMPILE_DEFINITIONS MM_ARRAYS_BINARY
     )
-    file(GLOB array_units ${CMAKE_CURRENT_SOURCE_DIR}/generated_src/arrays/*.cpp)
-    list(SORT array_units)
-    list(APPEND matchmaker_srcs ${array_units})
-    if(ARRAY_FORM STREQUAL "binary")
-        set_property(SOURCE ${MATCHMAKER_ROOT}/src/arrays.cpp APPEND PROPERTY
-            COMPILE_DEFINITIONS MM_ARRAYS_BINARY
-        )
-        foreach(unit ${array_units})
-            string(REGEX REPLACE "cpp$" "bin" binary ${unit})
-            set_property(SOURCE ${unit} APPEND PROPERTY OBJECT_DEPENDS ${binary})
-        endforeach()
-    endif()
+    foreach(unit ${array_units})
+        string(REGEX REPLACE "cpp$" "bin" binary ${unit})
+        set_property(SOURCE ${unit} APPEND PROPERTY OBJECT_DEPENDS ${binary})
+    endforeach()
 endif()
 
 if(ATOMIC_LIBS)

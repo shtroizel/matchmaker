@@ -1,5 +1,5 @@
 // arrays_fixture <dir> <binary | text> <whole arrays> -- <arrays in units> -- <shifts>
-// Writes <dir>/arrays as the stage 1 reader writes its arrays in the form given: each array written whole,
+// Writes <dir>/arrays as the data reader writes its arrays in the form given: each array written whole,
 // each array in units (one unit each) and each shift holds one int that no other holds, counting up from
 // 1 in the order named. <dir>/arrays_expected.inc then lists what each must hold, for arrays_check.
 #include <filesystem>

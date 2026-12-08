@@ -42,13 +42,6 @@
 #define MM_UNITS embedded
 #include "units.inc"
 
-#ifdef STAGE0
-int const arrays::unit_shift{0};
-int const arrays::location_shift{0};
-int const arrays::synonyms_shift{0};
-int const arrays::antonyms_shift{0};
-int const arrays::embedded_shift{0};
-#else
 int const arrays::unit_shift{
 #include "arrays/unit_shift.inc"
 };
@@ -64,4 +57,3 @@ int const arrays::antonyms_shift{
 int const arrays::embedded_shift{
 #include "arrays/embedded_shift.inc"
 };
-#endif

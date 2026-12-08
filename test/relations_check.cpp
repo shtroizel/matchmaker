@@ -1,8 +1,7 @@
 // relations_check
 // Checks that the library reads each term's links as alphabetic indexes from arrays laid out here as the
-// stage 1 reader writes them, each kind in blocks of another size: every list holds its terms in order,
-// repeats included, and a term without a list has none. With RELATIONS_EMPTY the arrays are empty, as
-// they are in a stage 0 library, and no term has a list.
+// data reader writes them, each kind in blocks of another size: every list holds its terms in order,
+// repeats included, and a term without a list has none.
 #include <algorithm>
 #include <iostream>
 #include <map>
@@ -21,9 +20,6 @@ namespace
     char const * const terms[] = {"a", "Ab", "abc", "b", "bee", "c", "cat"};
     int const term_count = (int) (sizeof(terms) / sizeof(terms[0]));
 
-#ifdef RELATIONS_EMPTY
-    std::map<std::pair<relations::Kind, int>, std::vector<int>> const expected{};
-#else
     // each term's links, by the indexes of terms
     std::map<std::pair<relations::Kind, int>, std::vector<int>> const expected{
         {{relations::synonyms, 0}, {6, 1}},
@@ -34,7 +30,6 @@ namespace
         {{relations::antonyms, 5}, {2}},
         {{relations::synonyms, 6}, {0, 2, 4, 6}},
     };
-#endif
 
     std::vector<int> links(relations::Kind kind, int term)
     {
@@ -47,11 +42,6 @@ namespace
     // list begins, and one entry more for where the last term's ends
     std::span<int const * const> blocks(relations::Kind kind, int shift)
     {
-#ifdef RELATIONS_EMPTY
-        (void) kind;
-        (void) shift;
-        return {};
-#else
         static std::vector<std::vector<int>> storage[relations::kind_count];
         static std::vector<int const *> pointers[relations::kind_count];
         for (int first = 0; first < term_count; first += 1 << shift)
@@ -73,7 +63,6 @@ namespace
         for (auto const & block : storage[kind])
             pointers[kind].push_back(block.data());
         return {pointers[kind].data(), pointers[kind].size()};
-#endif
     }
 }
 
