@@ -20,25 +20,23 @@ namespace
 {
     void print_usage()
     {
-        std::cout << "program expects 4 to 10 arguments:\n"
+        std::cout << "program expects 3 to 9 arguments:\n"
                   << "    [1]  data directory: the books and the dataset written by hand\n"
                   << "    [2]  datasets directory: the datasets import_datasets wrote from the data"
                   << " directory\n"
-                  << "    [3]  leaves directory: the workspace that gets the leaf headers, the leaf list\n"
-                  << "         and the book vocabulary\n"
-                  << "    [4]  arrays directory: the workspace that gets the generated arrays and\n"
-                  << "         ordinal_summation.h\n"
-                  << "    [5]  thread count (optional, defaults to the number of hardware threads)\n"
-                  << "    [6]  dictionary usage (optional, defaults to all), one of:";
+                  << "    [3]  workspace: the directory that gets the leaf headers, the leaf list, the\n"
+                  << "         book vocabulary, the generated arrays and ordinal_summation.h\n"
+                  << "    [4]  thread count (optional, defaults to the number of hardware threads)\n"
+                  << "    [5]  dictionary usage (optional, defaults to all), one of:";
         for (auto v : dictionary_usage::variants_by_string())
             std::cout << " " << v;
-        std::cout << "\n    [7]  books (optional, defaults to all), all or a comma separated list of:";
+        std::cout << "\n    [6]  books (optional, defaults to all), all or a comma separated list of:";
         for (auto v : Buch::variants_by_index())
             std::cout << " " << v;
-        std::cout << "\n    [8]  leaf budget (optional, defaults to 170), the most words in a leaf"
-                  << "\n    [9]  array budget (optional, defaults to 1000000), the most ints in a compiled"
+        std::cout << "\n    [7]  leaf budget (optional, defaults to 170), the most words in a leaf"
+                  << "\n    [8]  array budget (optional, defaults to 1000000), the most ints in a compiled"
                   << " file of the generated arrays, at least 1"
-                  << "\n    [10] array form (optional, defaults to binary), the form the library compiles"
+                  << "\n    [9]  array form (optional, defaults to binary), the form the library compiles"
                   << " the generated arrays in: binary or text" << std::endl;
     }
 
@@ -92,27 +90,26 @@ namespace
 
 int main(int argc, char ** argv)
 {
-    if (argc < 5 || argc > 11)
+    if (argc < 4 || argc > 10)
     {
         print_usage();
         return 2;
     }
 
-    std::string const leaves_dir{argv[3]};
-    std::string const arrays_workspace{argv[4]};
+    std::string const workspace{argv[3]};
     Stage0Data::data_dir() = argv[1];
     Stage0Data::datasets_dir() = argv[2];
-    Stage0Data::book_vocab_dir() = leaves_dir + "/book_vocabulary";
-    Stage0Data::output_dir() = leaves_dir + "/generated_include/matchmaker/generated_matchables";
-    Stage0Data::leaves_filename() = leaves_dir + "/leaf_list";
-    Stage1Data::nil.as_mutable_workspace_dir() = arrays_workspace;
+    Stage0Data::book_vocab_dir() = workspace + "/book_vocabulary";
+    Stage0Data::output_dir() = workspace + "/generated_include/matchmaker/generated_matchables";
+    Stage0Data::leaves_filename() = workspace + "/leaf_list";
+    Stage1Data::nil.as_mutable_workspace_dir() = workspace;
 
-    int thread_count = argc >= 6 ? std::atoi(argv[5]) : (int) std::thread::hardware_concurrency();
+    int thread_count = argc >= 5 ? std::atoi(argv[4]) : (int) std::thread::hardware_concurrency();
     if (thread_count < 1)
         thread_count = 1;
     Stage1Data::nil.as_mutable_thread_count() = thread_count;
 
-    Stage0Data::dictionary_mode() = dictionary_usage::from_string(argc >= 7 ? argv[6] : "all");
+    Stage0Data::dictionary_mode() = dictionary_usage::from_string(argc >= 6 ? argv[5] : "all");
     if (Stage0Data::dictionary_mode().is_nil())
     {
         print_usage();
@@ -120,17 +117,17 @@ int main(int argc, char ** argv)
     }
     std::cout << "dictionary usage: " << Stage0Data::dictionary_mode() << std::endl;
 
-    if (!select_books(argc >= 8 ? argv[7] : "all"))
+    if (!select_books(argc >= 7 ? argv[6] : "all"))
     {
         print_usage();
         return 2;
     }
-    if (argc >= 9)
-        Stage0Data::leaf_budget() = std::atoi(argv[8]);
-    int const array_budget = argc >= 10 ? std::atoi(argv[9]) : 1000000;
+    if (argc >= 8)
+        Stage0Data::leaf_budget() = std::atoi(argv[7]);
+    int const array_budget = argc >= 9 ? std::atoi(argv[8]) : 1000000;
     array_files::Form array_form{array_files::Form::binary};
     if (Stage0Data::leaf_budget() < 1 || array_budget < 1 ||
-            (argc == 11 && !array_files::parse_form(argv[10], array_form)))
+            (argc == 10 && !array_files::parse_form(argv[9], array_form)))
     {
         print_usage();
         return 2;
@@ -152,7 +149,7 @@ int main(int argc, char ** argv)
         std::filesystem::remove_all(written);
         std::filesystem::create_directories(written);
     }
-    std::filesystem::create_directories(arrays_workspace + "/generated_include/matchmaker");
+    std::filesystem::create_directories(workspace + "/generated_include/matchmaker");
     if (!array_files::write_form(arrays_dir(), array_form) ||
             !write_value("unit_shift", array_cuts::unit_shift(array_budget)))
         return 1;

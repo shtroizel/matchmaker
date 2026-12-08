@@ -27,7 +27,7 @@ def usage():
     print('                                    * default: build_toolchain.py\'s, built first when it')
     print('                                      isn\'t there yet (once per user, about 7 CPU hours)')
     print('                                    * its clang, lld and libc++ build matchable, the data')
-    print('                                      reader and both stages')
+    print('                                      reader and the libraries')
     print('                                    * libc++ is linked into each library, so the install loads')
     print('                                      into programs built with any compiler')
     print('                                    * the tests build with the system compiler\n')
@@ -35,9 +35,12 @@ def usage():
     print('                                    * cmake\'s choice, which CC and CXX in the environment set')
     print('                                    * links with gold when installed, unless --linker\n')
     print('    -r  --retain                  continue the previous build')
-    print('                                    * the data reader is skipped when both workspaces exist,')
+    print('                                    * the data reader is skipped when the workspace exists,')
     print('                                      unless -f')
-    print('                                    * compiles continue incrementally\n')
+    print('                                    * compiles continue incrementally')
+    print('                                    * a build made in two stages, which kept a second')
+    print('                                      directory <build_dir>_stage_0, is started fresh: leave')
+    print('                                      out -r and -l\n')
     print('    -l  --retain_leaves           retain most of previous build')
     print('                                    * the leaf table is regenerated')
     print('                                    * matchmaker interface is rebuilt')
@@ -47,7 +50,7 @@ def usage():
     print('                                      unless -f\n')
     print('    -f  --force_stage_1           run the data reader again even when incremental')
     print('                                    * with -r or -l: the data reader is built and run again;')
-    print('                                      with -r both workspaces are also recreated')
+    print('                                      with -r the workspace is also recreated')
     print('                                    * a file that holds what it held keeps its time, so only')
     print('                                      what changed is compiled again\n')
     print('    -j  --jobs                    max jobs')
@@ -106,7 +109,7 @@ def usage():
     print('                                    * takes effect when the data reader runs: a new build,')
     print('                                      or -r with -f\n')
     print('    --time_compiles=<file>        append "<seconds> <peak RSS KB> <source>" to file per compile')
-    print('                                    * covers matchable, the data reader and both stages')
+    print('                                    * covers matchable, the data reader and the libraries')
     print('                                    * turning it on or off for a kept build (-r, -l) compiles')
     print('                                      everything again; changing the file does not')
     print('                                    * Linux and macOS\n')
@@ -141,7 +144,7 @@ def file_states(root):
 
 
 # gives each file under root that holds what it held before its earlier modification time, so a build
-# whose data reader writes the workspaces again compiles only the files whose content changed
+# whose data reader writes the workspace again compiles only the files whose content changed
 def keep_unchanged_times(root, before):
     if not before:
         return
@@ -192,15 +195,11 @@ def run_tests(matchmaker_root, test_build_dir, jobs):
 
 
 
-def build_and_install(retain, retain_leaves, force_stage_1, jobs,
-                      build_dir, install_dir, atomic_libs, q, debug, dictionary, books, skip_tests,
-                      data_dir, export, linker, leaf_budget, array_budget, array_form):
+MATCHMAKER_ROOT = os.path.dirname(os.path.realpath(__file__)) + '/../'
 
-    start_dir = os.getcwd()
 
-    matchmaker_root = os.path.dirname(os.path.realpath(__file__)) + '/../'
-    os.chdir(matchmaker_root)
 
+def named_build_dir(build_dir, q, atomic_libs):
     suffix = ''
     if q:
         suffix = '_q'
@@ -208,14 +207,29 @@ def build_and_install(retain, retain_leaves, force_stage_1, jobs,
         suffix = suffix + '_atomic'
 
     if build_dir == '':
-        build_dir = matchmaker_root + 'build'
+        build_dir = MATCHMAKER_ROOT + 'build'
     if build_dir[0] != '/':
-        build_dir = matchmaker_root + build_dir
+        build_dir = MATCHMAKER_ROOT + build_dir
     while build_dir[-1] == '/':
         build_dir = build_dir[:-1]
-    build_dir = build_dir + suffix
-    stage_0_build_dir = build_dir + '_stage_0/'
-    build_dir = build_dir + '/'
+    return build_dir + suffix + '/'
+
+
+
+# where a build made in two stages kept its first stage, beside the build directory
+def two_stage_dir(build_dir):
+    return build_dir[:-1] + '_stage_0'
+
+
+
+def build_and_install(retain, retain_leaves, force_stage_1, jobs,
+                      build_dir, install_dir, atomic_libs, q, debug, dictionary, books, skip_tests,
+                      data_dir, export, linker, leaf_budget, array_budget, array_form):
+
+    start_dir = os.getcwd()
+
+    matchmaker_root = MATCHMAKER_ROOT
+    os.chdir(matchmaker_root)
 
     if install_dir == '':
         install_dir = matchmaker_root + 'install'
@@ -225,31 +239,20 @@ def build_and_install(retain, retain_leaves, force_stage_1, jobs,
     abs_install_dir = install_dir
     if abs_install_dir[0] != '/':
         abs_install_dir = build_dir + install_dir
-    stage_0_install_prefix = stage_0_build_dir + 'install/'
 
-    stage_0_matchable_build_dir = stage_0_build_dir + 'matchable_build'
-    stage_1_matchable_build_dir = build_dir + 'matchable_build'
-    data_reader_build_dir = stage_0_build_dir + 'data_reader_build'
-    data_reader_install_dir = stage_0_build_dir + 'data_reader_install'
+    matchable_build_dir = build_dir + 'matchable_build'
+    data_reader_build_dir = build_dir + 'data_reader_build'
+    data_reader_install_dir = build_dir + 'data_reader_install'
 
     try:
-        if not retain and not retain_leaves and os.path.exists(stage_0_build_dir):
-            shutil.rmtree(stage_0_build_dir)
-        if not os.path.exists(stage_0_build_dir):
-            os.makedirs(stage_0_build_dir)
-        if not os.path.exists(stage_0_install_prefix):
-            os.makedirs(stage_0_install_prefix)
-    except OSError as error:
-        print("Failed to create matchmaker stage 0 build directory '%s'" % os.path.abspath(stage_0_build_dir))
-        exit(1)
-
-    try:
-        if not retain and not retain_leaves and os.path.exists(build_dir):
-            shutil.rmtree(build_dir)
+        if not retain and not retain_leaves:
+            for earlier in [two_stage_dir(build_dir), build_dir]:
+                if os.path.exists(earlier):
+                    shutil.rmtree(earlier)
         if not os.path.exists(build_dir):
             os.makedirs(build_dir)
     except OSError as error:
-        print("Failed to create matchmaker stage 1 build directory '%s'" % os.path.abspath(build_dir))
+        print("Failed to create matchmaker build directory '%s'" % os.path.abspath(build_dir))
         exit(1)
 
     try:
@@ -258,62 +261,51 @@ def build_and_install(retain, retain_leaves, force_stage_1, jobs,
     except OSError as error:
         pass
 
-    stage_0_workspace_dir = stage_0_build_dir + 'workspace/'
-    stage_1_workspace_dir = build_dir + 'workspace/'
-    workspace_dirs = [stage_0_workspace_dir, stage_1_workspace_dir]
-    leaf_list = stage_0_workspace_dir + 'leaf_list'
-    workspaces_exist = all(os.path.exists(workspace_dir) for workspace_dir in workspace_dirs)
-    stage_0_before, stage_1_before = [file_states(workspace_dir) if os.path.exists(workspace_dir) else {}
-                                      for workspace_dir in workspace_dirs]
+    workspace_dir = build_dir + 'workspace/'
+    leaf_list = workspace_dir + 'leaf_list'
+    workspace_exists = os.path.exists(workspace_dir)
+    before = file_states(workspace_dir) if workspace_exists else {}
 
-    def copy_cmake_files(workspace_dir):
+    def copy_cmake_files():
         shutil.copy(matchmaker_root + 'workspace_common/CMakeLists.txt', workspace_dir + 'CMakeLists.txt')
         shutil.copy(matchmaker_root + 'workspace_common/config.cmake.in', workspace_dir + 'config.cmake.in')
 
     # always update cmake files
-    for workspace_dir in workspace_dirs:
-        if os.path.exists(workspace_dir):
-            copy_cmake_files(workspace_dir)
+    if workspace_exists:
+        copy_cmake_files()
 
     # a build that doesn't continue an earlier one starts with the tests and matchable; the data reader,
-    # which fills both workspaces, runs for it too, and again whenever -f asks
-    new_build = not retain or not workspaces_exist
+    # which fills the workspace, runs for it too, and again whenever -f asks
+    new_build = not retain or not workspace_exists
     if new_build or force_stage_1:
 
-        # create the workspaces as needed
-        for workspace_dir in workspace_dirs:
-            if not retain_leaves:
-                shutil.rmtree(workspace_dir, ignore_errors=True)
-            if not os.path.exists(workspace_dir):
-                os.makedirs(workspace_dir)
-                copy_cmake_files(workspace_dir)
+        # create the workspace as needed
+        if not retain_leaves:
+            shutil.rmtree(workspace_dir, ignore_errors=True)
+        if not os.path.exists(workspace_dir):
+            os.makedirs(workspace_dir)
+            copy_cmake_files()
 
         if new_build and not retain_leaves and not skip_tests:
-            if not run_tests(matchmaker_root, stage_0_build_dir + 'test_build', jobs):
+            if not run_tests(matchmaker_root, build_dir + 'test_build', jobs):
                 os.chdir(start_dir)
                 exit(1)
 
         if new_build and not retain_leaves:
 
-            # first build and install matchable for each stage
-            # matchable is included (installed with) all stages
-            # for the final stage omit '-l' when building to offer a full install
+            # first build and install matchable, which is installed with matchmaker
             print('\n\nbuild and install matchable:\n\n')
 
-            for stage, matchable_build_dir, matchable_install_dir in [
-                ('0', stage_0_matchable_build_dir, stage_0_install_prefix),
-                ('1', stage_1_matchable_build_dir, abs_install_dir),
-            ]:
-                build_matchable_cmd = ['matchable/scripts/build_and_install.py']
-                build_matchable_cmd.append('-j' + jobs)
-                build_matchable_cmd.append('-l')
-                build_matchable_cmd.append('-b')
-                build_matchable_cmd.append(matchable_build_dir)
-                build_matchable_cmd.append('-i')
-                build_matchable_cmd.append(matchable_install_dir)
-                if subprocess.run(build_matchable_cmd).returncode != 0:
-                    print('matchable failed to build for stage ' + stage)
-                    exit(1)
+            build_matchable_cmd = ['matchable/scripts/build_and_install.py']
+            build_matchable_cmd.append('-j' + jobs)
+            build_matchable_cmd.append('-l')
+            build_matchable_cmd.append('-b')
+            build_matchable_cmd.append(matchable_build_dir)
+            build_matchable_cmd.append('-i')
+            build_matchable_cmd.append(abs_install_dir)
+            if subprocess.run(build_matchable_cmd).returncode != 0:
+                print('matchable failed to build')
+                exit(1)
 
         if not retain_leaves or force_stage_1:
 
@@ -325,7 +317,7 @@ def build_and_install(retain, retain_leaves, force_stage_1, jobs,
             build_data_reader_cmd.append('-i')
             build_data_reader_cmd.append(data_reader_install_dir)
             build_data_reader_cmd.append('-m')
-            build_data_reader_cmd.append(stage_0_install_prefix + '/lib/matchable/cmake')
+            build_data_reader_cmd.append(abs_install_dir + '/lib/matchable/cmake')
             if debug:
                 build_data_reader_cmd.append('-d')
             if subprocess.run(build_data_reader_cmd).returncode != 0:
@@ -340,7 +332,7 @@ def build_and_install(retain, retain_leaves, force_stage_1, jobs,
 
             # write each source as a dataset
             print('\n\nimporting datasets...\n')
-            datasets_dir = stage_0_workspace_dir + 'datasets'
+            datasets_dir = workspace_dir + 'datasets'
             import_datasets_cmd = [data_reader_install_dir + '/bin/import_datasets', data_reader_data,
                                    datasets_dir]
             if subprocess.run(import_datasets_cmd).returncode != 0:
@@ -348,12 +340,10 @@ def build_and_install(retain, retain_leaves, force_stage_1, jobs,
                 print('  run command was: ' + ' '.join(import_datasets_cmd))
                 exit(1)
 
-            # run the data reader, which writes the leaves into stage 0's workspace and the generated
-            # arrays into stage 1's
+            # run the data reader, which writes the leaves and the generated arrays into the workspace
             print('\n\nreading data...\n')
-            run_data_reader_cmd = [data_reader, data_reader_data, datasets_dir, stage_0_workspace_dir,
-                                   stage_1_workspace_dir, jobs, dictionary, books, leaf_budget,
-                                   array_budget, array_form]
+            run_data_reader_cmd = [data_reader, data_reader_data, datasets_dir, workspace_dir, jobs,
+                                   dictionary, books, leaf_budget, array_budget, array_form]
             if subprocess.run(run_data_reader_cmd).returncode != 0:
                 print('\ndata_reader failed')
                 print('\nbuild command was: ' + ' '.join(build_data_reader_cmd))
@@ -364,78 +354,20 @@ def build_and_install(retain, retain_leaves, force_stage_1, jobs,
 
         # generate code for the leaves the reader filled
         generate_code_cmd = [sys.executable, matchmaker_root + 'scripts/generate_code.py',
-                             '-w', stage_0_workspace_dir, '-l', leaf_list]
+                             '-w', workspace_dir, '-l', leaf_list]
         if retain_leaves and not force_stage_1:
             generate_code_cmd.append('-p')
         if subprocess.run(generate_code_cmd).returncode != 0:
             print('generate_code.py failed')
             exit(1)
 
-
-        # create ordinal_summation.h for stage 0
-        stage_0_ord_sum_file = stage_0_workspace_dir + 'generated_include/matchmaker/ordinal_summation.h'
-        with open(stage_0_ord_sum_file, 'w') as f:
-            f.write('#pragma once\n#include<array>\n#include<vector>\n')
-            f.write('inline std::array<std::vector<int>, 1> const ORDINAL_SUMMATIONS;\n\n')
-
-    keep_unchanged_times(stage_0_workspace_dir, stage_0_before)
+    keep_unchanged_times(workspace_dir, before)
 
 
-
-    os.chdir(stage_0_build_dir)
-
-    print('\n\nbegin first stage matchmaker build - this will take a while...\n\n')
-
-    cmake_cmd = ['cmake', '-DCMAKE_INSTALL_PREFIX=' + stage_0_install_prefix]
-    cmake_cmd += generator_args('.')
-    cmake_cmd += launcher_args()
-
-    if debug:
-        cmake_cmd.append('-DCMAKE_BUILD_TYPE=Debug')
-    else:
-        cmake_cmd.append('-DCMAKE_BUILD_TYPE=Release')
-
-    cmake_cmd.append('-DMATCHMAKER_ROOT=' + matchmaker_root)
-
-    if q:
-        cmake_cmd.append('-Dq=ON')
-    if atomic_libs:
-        cmake_cmd.append('-DATOMIC_LIBS=ON')
-
-    cmake_cmd.append('-DSTAGE0=ON')
-    cmake_cmd.append('-DMM_LINKER=' + linker)
-    cmake_cmd.append('-DARRAY_FORM=' + array_form)
-
-    cmake_cmd.append('-Dmatchable_DIR=' + stage_0_install_prefix + '/lib/matchable/cmake')
-    cmake_cmd.append(stage_0_workspace_dir)
-
-    if subprocess.run(cmake_cmd).returncode != 0:
-        print('cmake failed')
-        os.chdir(start_dir)
-        exit(1)
-
-    if subprocess.run(['cmake', '--build', '.', '-j', jobs, '--target', 'install']).returncode != 0:
-        print('build failed')
-        os.chdir(start_dir)
-        exit(1)
-
-
-    print('\n\n\n\n\n\n\n******* STAGE 0 COMPLETE *******\n\n\n\n\n\n')
-    print('begin stage 1 ...\n\n')
-
-
-    # stage 0 finished, begin stage 1...
-    os.chdir(matchmaker_root)
-
-    print('\n\nMATCHMAKER!\n\n')
-
-    shutil.copy(stage_0_workspace_dir + 'tree.cmake', stage_1_workspace_dir + 'tree.cmake')
-    shutil.copy(stage_0_workspace_dir + 'generated_src/tree_data.cpp',
-                stage_1_workspace_dir + 'generated_src/tree_data.cpp')
-    shutil.copy(stage_0_workspace_dir + 'leaf_list', stage_1_workspace_dir + 'leaf_list')
-    keep_unchanged_times(stage_1_workspace_dir, stage_1_before)
 
     os.chdir(build_dir)
+
+    print('\n\nMATCHMAKER!\n\nbegin matchmaker build - this will take a while...\n\n')
 
     cmake_cmd = ['cmake', '-DCMAKE_INSTALL_PREFIX=' + abs_install_dir]
     cmake_cmd += generator_args('.')
@@ -457,11 +389,9 @@ def build_and_install(retain, retain_leaves, force_stage_1, jobs,
     cmake_cmd.append('-DEXPORT_ALL=' + ('ON' if export else 'OFF'))
     cmake_cmd.append('-DMM_LINKER=' + linker)
     cmake_cmd.append('-DARRAY_FORM=' + array_form)
-    # the leaves stay in the stage 0 workspace: stage 1 links the objects stage 0 made of them
-    cmake_cmd.append('-DLEAF_OBJECTS=' + stage_0_build_dir + 'leaf_objects.cmake')
 
     cmake_cmd.append('-Dmatchable_DIR=' + abs_install_dir + '/lib/matchable/cmake')
-    cmake_cmd.append(stage_1_workspace_dir)
+    cmake_cmd.append(workspace_dir)
 
     if subprocess.run(cmake_cmd).returncode != 0:
         print('cmake failed')
@@ -602,6 +532,14 @@ def main():
     if not jobs.isdigit() or int(jobs) < 1:
         print('--jobs must be a whole number of at least 1')
         sys.exit(2)
+
+    build_dir = named_build_dir(build_dir, q, atomic_libs)
+    if (retain or retain_leaves) and os.path.exists(two_stage_dir(build_dir)):
+        print(two_stage_dir(build_dir) + ' holds the first stage of a build made in two stages; a build')
+        print('keeps to one directory now, so start fresh: leave out -r and -l, and both directories are')
+        print('removed and built anew')
+        sys.exit(1)
+
     if system_compiler:
         if toolchain is not None:
             print('--toolchain names the pinned toolchain and can\'t be combined with -S')

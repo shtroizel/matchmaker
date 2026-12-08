@@ -11,12 +11,9 @@ import sys
 
 reader, data, datasets, work = sys.argv[1:5]
 shutil.rmtree(work, ignore_errors=True)
-leaves, arrays = os.path.join(work, 'leaves'), os.path.join(work, 'arrays')
-os.makedirs(leaves)
-os.makedirs(os.path.join(arrays, 'generated_include', 'matchmaker', 'ordinal_summation.h'))
+os.makedirs(os.path.join(work, 'generated_include', 'matchmaker', 'ordinal_summation.h'))
 
-run = subprocess.run([reader, data, datasets, leaves, arrays], stdout=subprocess.PIPE,
-                     stderr=subprocess.STDOUT)
+run = subprocess.run([reader, data, datasets, work], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
 said = run.stdout.decode('latin-1')
 tasks = [line[len('       ------> '):] for line in said.splitlines() if line.startswith('       ------> ')]
 

@@ -53,14 +53,17 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
 - array_cuts tests for the cut rule, mini_array_units for the cut of a mini build, and mini_recut tests:
   stage 1 run again with another budget compiles the generated arrays again and no leaf, and the library
   answers as before
-- relations tests for reading each term's links from the generated arrays, mini_leaf_headers (stage 1
-  compiles each leaf header as the stage 0 reader wrote it) and mini_added tests: a mini build from the
+- relations tests for reading each term's links from the generated arrays, mini_leaf_headers (no leaf
+  header holds a link from a word to other words) and mini_added tests: a mini build from the
   fixture data with one more word has the same header for every leaf but the word's own, and every link
   on the terms where they now are
 - arrays test: libmatchmaker gives each generated array and each shift the ints of its own file
-- leaf_objects tests for the check of the leaf objects one build takes from another, mini_leaf_libraries
-  (stage 1 installs the leaf libraries stage 0 built and compiles no leaf), and mini_build_compiles finds
-  each leaf compiled once
+- mini_build_compiles finds each source of the libraries compiled once, each leaf among them.
+  mini_folders and mini_q_folders: a mini build keeps to its build directory and its install directory,
+  and one that starts fresh removes the `<build_dir>_stage_0` a build in two stages left.
+  two_stage_refuses tests: `-r` and `-l` stop at a build made in two stages before anything is built.
+  generator_keeps_arrays: generate_code.py removes the source and the symbols header of a leaf that is
+  no longer listed and keeps what the data reader wrote beside them
 - reader0_round_trip tests: each leaf header the stage 0 reader saves, loaded with MatchableMaker and
   saved again, is the same file byte for byte, for the fixture's small leaves and for one leaf of every
   fixture word, whose header grows its type as a full build's do. leaf_round_trip_check runs the same
@@ -127,7 +130,7 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
 - mini_q_library compares a dump of the library a mini build with `-q` installs with
   test/fixtures/reader0/expected/mini_library_q, as mini_library does for the mini build
 - build_and_install.py builds import_datasets beside the data reader and runs it before the
-  reader: each source is written as a dataset into `datasets` of the stage 0 workspace, from the unpacked
+  reader: each source is written as a dataset into `datasets` of the workspace, from the unpacked
   archives or from `--data_dir`, and a source the importers refuse stops the build. mini_datasets and
   mini_q_datasets find in a mini build and in one with `-q` the datasets of
   test/fixtures/importers/expected
@@ -148,13 +151,13 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   build with every dictionary and as a build with `-q` run it. They hold how many tasks it runs and the
   SHA-256 of every file it writes: each leaf header, the leaf list, the book vocabulary,
   ordinal_summation.h and each file of the generated arrays, in the text form. The expected listings
-  are of what the stage 0 and the stage 1 data reader wrote. reader_defaults: given its four
+  are of what the stage 0 and the stage 1 data reader wrote. reader_defaults: given its three
   directories alone, it writes what the arguments that state its defaults give. reader_refuses tests:
   it prints its usage for an argument it can't take. reader_stops: it stops at a task that fails and
   runs no task after it. The test suite builds data_reader
 
 ### Changed
-- Builds use the pinned toolchain for matchable, the data readers and both stages unless `-S` is given,
+- Builds use the pinned toolchain for matchable, the data reader and the libraries unless `-S` is given,
   building it first when it isn't there yet. libc++, libc++abi and libunwind are linked into each library, so an
   install loads into programs built with any compiler. Libraries link with lld unless `--linker` names
   another. Toolchain builds need cmake 3.21 or newer and ninja. The tests keep the system compiler, and
@@ -207,12 +210,15 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   the dictionary, which moves the index of every term after it, changes the header of the leaf it joins
   and the arrays. mm_synonyms(), mm_antonyms() and mm_embedded() are O(1) where they searched for the
   term's leaf. The mm_* answers are unchanged
-- Every leaf is compiled once. Stage 0 compiles the leaves and writes `leaf_objects.cmake` into its build
-  directory: the workspace the leaves are in, and each leaf library's leaves and objects. Stage 1 is
-  given that file (`LEAF_OBJECTS` in CMake) and links its leaf libraries from those objects, so the leaf
-  libraries it installs are the ones stage 0 built, and with `-e` it links the same objects with every
-  symbol exported. Its workspace holds no source or header of a leaf, so running stage 1 again (`-r -f`)
-  has no leaf to compile. The configure stops when the file lists other leaves than the leaf table names
+- A build is one stage in one build directory, where it was two stages in two. build_and_install.py
+  builds matchable once, runs the data reader into the one workspace, `<build_dir>/workspace` (the
+  datasets, the leaves and the generated arrays), and compiles and links every library from it: each
+  leaf and each source of libmatchmaker is compiled once, and no stage 0 library is built for a reader
+  to ask. `<build_dir>_stage_0` is gone, and the tests, the data reader and matchable build in folders
+  of the build directory. The install holds what it held. scripts/generate_code.py keeps the folders
+  among the leaves' sources, where the reader's arrays are
+- `-r` and `-l` stop at a build made in two stages, which has a `<build_dir>_stage_0`, and say to start
+  fresh; a build that starts fresh removes that directory with the build directory
 - The stage 1 reader finds embedded terms by looking up the pieces that end where a piece may end, in
   place of a scan back through the dictionary from each term, an mm_at call per term passed. A term with
   no separator is never looked up
@@ -252,19 +258,17 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   books' text and writes the generated arrays. The tasks after saving take each term's alphabetic index
   from the reader's word table (data_reader/src/terms.h), where the stage 1 reader asked a stage 0
   library that had to be compiled first: the reader needs no library, and a `-q` build no reader of its
-  own. Its arguments are the data directory, the datasets directory, the workspace for the leaves and
-  the workspace for the arrays, and then, each optional, the thread count, the dictionary usage, the
+  own. Its arguments are the data directory, the datasets directory and the workspace, and then, each
+  optional, the thread count, the dictionary usage, the
   books, the leaf budget, the array budget and the array form. A run empties the folders of the leaf
   headers, the book vocabulary and the arrays before it writes them. It builds from
   data_reader/CMakeLists.txt with data_reader/scripts/build_and_install.py; the projects and build
   scripts of data_reader/stage_0 and data_reader/stage_1 are gone, and their sources stay where they
   were. Every leaf header and every generated array is as the two readers wrote it
-- build_and_install.py builds and runs the data reader before stage 0 compiles, with both workspaces
-  made first, and builds no reader between the stages. `-f` with `-r` or `-l` builds and runs the data
-  reader again, so the datasets are imported and the leaves written again too, and with `-r` both
-  workspaces are made again. A file either workspace gets with what it held keeps its time: the same
-  data compiles nothing again, and moved book text only the arrays that hold it, as before. The stage
-  1 workspace has no copy of the book vocabulary
+- `-f` with `-r` or `-l` builds and runs the data reader again, so the datasets are imported and the
+  leaves written again too, and with `-r` the workspace is made again. A file the workspace gets with
+  what it held keeps its time: the same data compiles nothing again, and moved book text only the
+  arrays that hold it, as before
 
 ### Removed
 - The README's supported systems list, until builds with the pinned toolchain are tested on them

@@ -77,9 +77,13 @@ def prepare_leaves(workspace_root, tree_only, leaf_list):
     generated_symbols = generated_include / 'matchmaker' / 'generated_symbols'
 
     if not tree_only:
-        for location in [generated_symbols, generated_src]:
-            shutil.rmtree(location, ignore_errors=True)
-            os.makedirs(location)
+        shutil.rmtree(generated_symbols, ignore_errors=True)
+        os.makedirs(generated_symbols)
+        os.makedirs(generated_src, exist_ok=True)
+        # the sources of an earlier run's leaves go, and the folders beside them stay
+        for entry in os.scandir(generated_src):
+            if entry.is_file():
+                os.remove(entry.path)
 
         matchmaker_root = Path(os.path.dirname(os.path.realpath(__file__))).parent
         templates = {}
