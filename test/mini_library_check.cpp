@@ -1,13 +1,15 @@
 // mini_library_check [--by-spelling] [--no-checks] [--check=<name>] <libmatchmaker.so>
 // Loads a matchmaker library built from small data and checks how its parts agree: every term looks itself
-// up, terms are in strict order, cross-links (synonyms, antonyms, embedded words) are terms, the longest
-// and ordinal summation tables agree with the terms, every book location holds the term that lists it (a
-// phrase as an ancestor of the word there) and every book word lists its location, completion finds exactly
-// the terms with each prefix, and lookups and completion allocate nothing. Each check reports its problem
-// count on standard error. Prints every term with its properties, then each book, for expect_output.py to
-// compare. --by-spelling prints the terms, synonyms and antonyms in std::string order instead of the
-// library's, so dumps of libraries that differ only in order compare equal. For full-size libraries,
-// --no-checks skips the checks and --check=<name> runs the one named, such as locations.
+// up, terms are in strict order, a word that is no term has the index it would have, cross-links
+// (synonyms, antonyms, embedded words) are terms, the longest and ordinal summation tables agree with the
+// terms, every book location holds the term that lists it (a phrase as an ancestor of the word there) and
+// every book word lists its location, completion finds exactly the terms with each prefix, and lookups
+// and completion allocate nothing. The lookup checks are those of lookup_checks.h, which the data
+// reader's word table passes too. Each check reports its problem count on standard error. Prints every
+// term with its properties, then each book, for expect_output.py to compare. --by-spelling prints the
+// terms, synonyms and antonyms in std::string order instead of the library's, so dumps of libraries that
+// differ only in order compare equal. For full-size libraries, --no-checks skips the checks and
+// --check=<name> runs the one named, such as locations.
 #include <dlfcn.h>
 
 #include <algorithm>
@@ -22,6 +24,8 @@
 
 #include <matchable/matchable.h>
 #include <matchmaker/word_order.h>
+
+#include "lookup_checks.h"
 
 
 
@@ -144,6 +148,19 @@ namespace
     }
 
 
+    // the library's lookups, for the checks it shares with the data reader's word table
+    lookup_checks::Dictionary library_lookups()
+    {
+        return {
+            [] { return mm_count(); },
+            [](int index) { return std::string{mm_at(index, nullptr)}; },
+            [](std::string const & t, bool & found) { return mm_lookup(t.c_str(), &found); },
+            [](std::string const & t, int & start, int & length)
+                { mm_lookup_any_case(t.c_str(), &start, &length); },
+        };
+    }
+
+
     void check_terms()
     {
         int const count = mm_count();
@@ -153,12 +170,14 @@ namespace
             std::string const t = mm_at(i, &length);
             if (length != (int) t.size())
                 problem("mm_at length of " + t + " is " + std::to_string(length));
-            bool found = false;
-            if (mm_lookup(t.c_str(), &found) != i || !found)
-                problem("mm_lookup(mm_at(" + std::to_string(i) + ")) does not find " + t);
-            if (i > 0 && !mm_word_less(mm_at(i - 1, nullptr), t))
-                problem("terms out of order: " + term(i - 1) + ", " + t);
         }
+        lookup_checks::terms(library_lookups(), problem);
+    }
+
+
+    void check_lookup()
+    {
+        lookup_checks::lookup(library_lookups(), problem);
     }
 
 
@@ -319,41 +338,14 @@ namespace
     }
 
 
-    // lookup in any case: the terms whose key equals the term's key, which sit together; with none, start
-    // is where such a term would go
     void check_lookup_any_case()
     {
-        std::vector<std::string> keys;
-        for (int i = 0; i < mm_count(); ++i)
-            keys.push_back(mm_word_key(term(i)));
-        std::set<std::string> probes{"", "zzzz", "ZZZZ", " "};
-        for (int i = 0; i < mm_count(); ++i)
-        {
-            std::string upper = term(i);
-            for (char & c : upper)
-                if (c >= 'a' && c <= 'z')
-                    c = (char) (c - 'a' + 'A');
-            probes.insert({term(i), upper, keys[i], term(i) + "zz", term(i).substr(1)});
-        }
-        for (auto const & probe : probes)
-        {
-            int start = -1;
-            int length = -1;
-            mm_lookup_any_case(probe.c_str(), &start, &length);
-            std::string const key = mm_word_key(probe);
-            auto const range = std::equal_range(keys.begin(), keys.end(), key);
-            int const expected_start = (int) (range.first - keys.begin());
-            int const expected_end = (int) (range.second - keys.begin());
-            if (start != expected_start || length != expected_end - expected_start)
-                problem("mm_lookup_any_case(\"" + probe + "\") gives " + std::to_string(start) + " +" +
-                        std::to_string(length) + ", expected " + std::to_string(expected_start) + " +" +
-                        std::to_string(expected_end - expected_start));
-        }
+        lookup_checks::lookup_any_case(library_lookups(), problem);
     }
 
 
-    // stage 1 records no locations for single characters but Q and q, the articles the, The, an and An, and
-    // the Crumbs markup http, >>, ~~~, ~~: and ]~~
+    // the reader records no locations for single characters but Q and q, the articles the, The, an and
+    // An, and the Crumbs markup http, >>, ~~~, ~~: and ]~~
     bool has_locations(std::string const & t)
     {
         static std::set<std::string> const skipped{
@@ -504,6 +496,7 @@ namespace
         {"longest", check_longest},
         {"ordinal_summation", check_ordinal_summation},
         {"completion", check_completion},
+        {"lookup", check_lookup},
         {"lookup_any_case", check_lookup_any_case},
         {"no_allocations", check_no_allocations},
         {"locations", check_locations},

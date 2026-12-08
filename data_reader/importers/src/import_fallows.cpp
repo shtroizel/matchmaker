@@ -29,7 +29,7 @@ bool import_fallows(
     std::string & error
 )
 {
-    dataset::Word * key{nullptr};
+    int key{-1};
     size_t at{0};
     while (at < input.size())
     {
@@ -41,21 +41,22 @@ bool import_fallows(
             at = end;
         }
         else if (
-            nullptr != key && (input.compare(at, 5, "SYN: ") == 0 || input.compare(at, 5, "ANT: ") == 0)
+            key >= 0 && (input.compare(at, 5, "SYN: ") == 0 || input.compare(at, 5, "ANT: ") == 0)
         )
         {
-            std::vector<std::string> & list = input[at] == 'S' ? key->syn : key->ant;
-            std::vector<std::string> words;
+            std::vector<int> & list = input[at] == 'S' ? contributions[key].syn : contributions[key].ant;
+            std::vector<int> words;
             for (at += 5; ; ++at)
             {
                 size_t const end = input.find_first_of(" .,\r\n", at);
                 if (end == std::string::npos)
                 {
-                    error = "the file ends before a period ends the list under '" + key->spelling + "'";
+                    error = "the file ends before a period ends the list under '" +
+                            contributions[key].spelling + "'";
                     return false;
                 }
-                std::string const word = plain(input.substr(at, end - at));
-                if (nullptr != contributions.add(word))
+                int const word = contributions.add(plain(input.substr(at, end - at)));
+                if (word >= 0)
                     words.push_back(word);
                 at = end;
                 if (input[at] == '.')

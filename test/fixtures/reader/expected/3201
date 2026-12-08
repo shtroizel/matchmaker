@@ -1,0 +1,31 @@
+[$100-a-plate dinner] pos= os=119 compound
+[&c] pos= os=3 acronym
+['em] pos= os=18
+[-s] pos= os=19
+[3D] pos= os=4 acronym
+[a-b] pos= os=3
+[AAA] pos= os=3 acronym
+[Abbe] pos= os=10 name male_name
+[Abbey] pos= os=35 name female_name
+[About] pos= os=59
+[about] pos= os=59
+[about-face] pos= os=74 compound
+[abouts] pos= os=78
+[Abu Dhabi] pos= os=48 place
+[aw] pos= os=24
+[ice cream] pos= os=57 compound
+[jig] pos= os=26
+[jig-saw] pos= os=69 compound
+[qua] pos= os=39
+[Quebec] pos= os=53 place
+[quu] pos= os=59
+[quux] pos= os=83
+[saw] pos= os=43
+[T] pos= os=20
+[tail] pos= os=42
+[the] pos= os=33
+[Thea] pos= os=34 name female_name
+[thee] pos= os=38
+[Theo] pos= os=48 name male_name
+[x y] pos= os=49
+[zz] pos= os=52

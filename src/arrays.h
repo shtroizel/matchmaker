@@ -4,9 +4,8 @@
 
 
 
-// data the stage 1 reader writes as arrays of int, compiled into the library; every array is empty in a
-// stage 0 library. The reader cuts the large ones, so that no compiled file holds more ints than its
-// budget
+// what the data reader writes as arrays of int, compiled into the library. The reader cuts the large
+// ones, so that no compiled file holds more ints than its budget
 namespace arrays
 {
     // the lengths terms have, ascending, with the length index of the first term of each length and how

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 # mini_build_compiles_check.py <log> <build dir>
 # Checks the log that build_and_install.py --time_compiles wrote during mini_build: every line well formed,
-# compiles timed from matchable, both data readers and both stage workspaces, and each leaf compiled once,
-# by stage 0.
+# compiles timed from matchable, the data reader and the workspace, and each source of the libraries, a
+# leaf's or another of the workspace or one of matchmaker's src, compiled once.
 
+import os
 import re
 import sys
 
@@ -23,23 +24,28 @@ for line in lines:
 
 expected = {
     'matchable': 'src/MatchableMaker.cpp',
-    'stage 0 reader': 'data_reader/stage_0/',
-    'stage 1 reader': 'data_reader/stage_1/',
-    'stage 0 workspace': build + '_stage_0/workspace/',
-    'stage 1 workspace': build + '/workspace/',
+    'the data reader': 'data_reader/src/',
+    'the importers': 'data_reader/importers/src/',
+    'workspace': build + '/workspace/',
 }
 for part, fragment in expected.items():
     if not any(fragment in s for s in sources):
         failures.append('no compile timed from ' + part + ' (' + fragment + ')')
 
-with open(build + '_stage_0/workspace/leaf_list', encoding='latin-1') as f:
+src = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), 'src') + os.sep
+library = [s for s in sources
+           if s.startswith(build + '/workspace/') or os.path.realpath(s).startswith(src)]
+for source in sorted(set(library)):
+    if library.count(source) != 1:
+        failures.append('compiled %d times: %s' % (library.count(source), source))
+
+with open(build + '/workspace/leaf_list', encoding='latin-1') as f:
     leaves = [line.split(' ')[0] for line in f.read().splitlines() if line]
 if not leaves:
     failures.append('no leaves in the leaf list')
 for leaf in leaves:
-    compiles = [s for s in sources if s.endswith('/generated_src/' + leaf + '.cpp')]
-    if compiles != [build + '_stage_0/workspace/generated_src/' + leaf + '.cpp']:
-        failures.append('leaf %s was compiled %d times: %s' % (leaf, len(compiles), ' '.join(compiles)))
+    if build + '/workspace/generated_src/' + leaf + '.cpp' not in sources:
+        failures.append('leaf %s was not compiled' % leaf)
 
 for failure in failures:
     print(failure)

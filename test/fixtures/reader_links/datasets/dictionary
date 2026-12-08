@@ -1,0 +1,35 @@
+# matchable text 1
+attribute dataset dictionary
+attribute source written by hand for the test reader_links: the words its dictionary holds beside the hint words
+matchable contributions
+  names strings
+  property int8_t pos
+  property int8_t is_name
+  property int8_t is_male_name
+  property int8_t is_female_name
+  property int8_t is_place
+  property int8_t is_compound
+  property int8_t is_acronym
+  property int8_t is_phrase
+  property contributions::Type syn
+  property contributions::Type ant
+about
+around
+near
+far
+close
+by
+at hand
+distant
+Zulu
+apple
+fruit
+Pat
+pat
+tap
+barrier
+fence
+quiet
+warrior
+fighter
+tribe

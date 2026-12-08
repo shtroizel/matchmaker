@@ -95,7 +95,7 @@ scripts/build_toolchain.py --tarball=<LLVM source release>  # from a release alr
 scripts/build_and_install.py --toolchain=<LLVM install>     # use another install of the same LLVM
 ```
 `MM_TOOLCHAIN_CACHE` in the environment names another parent directory. The toolchain builds matchable,
-the data readers and both stages. libc++ is linked into each library, so the install needs no C++ runtime
+the data reader and the libraries. libc++ is linked into each library, so the install needs no C++ runtime
 beside it and loads into programs built with any compiler. The tests build with the system compiler.
 `scripts/build_and_install.py -S` builds with the system compiler in place of the toolchain
 

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # mini_rerun_check.py <log> <build dir> [moved_text | recut | form]
-# Checks the --time_compiles log of a build that ran stage 1 again (-r -f) on mini_build's build: the stage
-# 1 reader was compiled and timed into this log, and no leaf was compiled again. With the same data stage
-# 1 writes the same files, so nothing the library embeds is compiled again either. With moved_text the
-# data has the text of two posts at other locations: their groups of chapters and the blocks holding
-# their terms' locations are compiled again, and not the first post's group, the blocks of other terms,
-# the arrays the text leaves alone (each term's links among them) or the tables. With recut the budget
-# differs, so the units and the tables are compiled again. With form the arrays are in the other form, so
-# every source of theirs and the tables are compiled again.
+# Checks the --time_compiles log of a build that ran the data reader again (-r -f) on mini_build's build:
+# the reader was compiled and timed into this log, matchable wasn't, and no leaf was compiled again. With
+# the same data the reader writes the same files, so nothing the library embeds is compiled again either.
+# With moved_text the data has the text of two posts at other locations: their groups of chapters and the
+# blocks holding their terms' locations are compiled again, and not the first post's group, the blocks of
+# other terms, the arrays the text leaves alone (each term's links among them) or the tables. With recut
+# the budget differs, so the units and the tables are compiled again. With form the arrays are in the
+# other form, so every source of theirs and the tables are compiled again.
 
 import os
 import re
@@ -20,8 +20,11 @@ with open(log) as f:
     sources = [re.fullmatch(r'\S+ \S+ (.+)', line).group(1) for line in f.read().splitlines()]
 
 failures = []
-if not any('data_reader/stage_1/' in s for s in sources):
-    failures.append('no stage 1 reader compile timed into ' + log)
+if not any('data_reader/src/' in s for s in sources):
+    failures.append('no data reader compile timed into ' + log)
+for s in sources:
+    if s.endswith('/MatchableMaker.cpp'):
+        failures.append('matchable was built again: ' + s)
 units = [s for s in sources if '/workspace/generated_src/arrays/' in s]
 tables = [s for s in sources if s.endswith('/src/arrays.cpp')]
 for s in sources:

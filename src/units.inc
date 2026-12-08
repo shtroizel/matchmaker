@@ -1,9 +1,6 @@
-// defines the array named by MM_UNITS, which the stage 1 reader writes in units: a source file each, and
+// defines the array named by MM_UNITS, which the data reader writes in units: a source file each, and
 // the list of them this includes
 
-#ifdef STAGE0
-std::span<int const * const> const arrays::MM_UNITS{};
-#else
 namespace arrays
 {
 #ifdef MM_ARRAYS_BINARY
@@ -25,6 +22,5 @@ std::span<int const * const> const arrays::MM_UNITS{
     MM_CAT(MM_UNITS, _units) + 1,
     sizeof(MM_CAT(MM_UNITS, _units)) / sizeof(int const *) - 1
 };
-#endif
 
 #undef MM_UNITS
