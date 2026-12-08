@@ -1160,6 +1160,56 @@ set_tests_properties(mini_rerun_library PROPERTIES LABELS mini_build FIXTURES_RE
 set_tests_properties(mini_library mini_library_by_spelling mini_rerun mini_rerun_library
     PROPERTIES RESOURCE_LOCK mini_install)
 
+# mini_stopped: a run that writes the workspace anew (-r -f) on mini_build's build is stopped while the
+# data reader runs, twice. -r -f after it compiles no source of the library, and -r alone compiles nothing
+# and goes on from the workspace as it was. mini_leaves_kept: -l compiles nothing, and -l -f no source of
+# the library. mini_stopped_library: the library is as it was after them. mini_stopped_fresh: a build
+# that starts fresh, in a build directory of its own, is stopped the same way, and -r runs the data
+# reader again
+set(MINI_STOPPED_CHECK ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_stopped_check.py
+    ${BUILD_AND_INSTALL}
+)
+set(MINI_STOPPED_OPTIONS
+    -s ${MINI_TOOLCHAIN} -j ${MINI_BUILD_JOBS} --data_dir=${READER_DATA}
+    --leaf_budget=${MINI_LEAF_BUDGET} --array_budget=${MINI_ARRAY_BUDGET}
+)
+add_test(
+    NAME mini_stopped
+    COMMAND ${MINI_STOPPED_CHECK} ${MINI_BUILD}/build ${CMAKE_CURRENT_BINARY_DIR}/mini_stopped rerun
+            ${MINI_STOPPED_OPTIONS} -b ${MINI_BUILD}/build -i ${MINI_BUILD}/install
+)
+add_test(
+    NAME mini_leaves_kept
+    COMMAND ${MINI_STOPPED_CHECK} ${MINI_BUILD}/build ${CMAKE_CURRENT_BINARY_DIR}/mini_leaves_kept leaves
+            ${MINI_STOPPED_OPTIONS} -b ${MINI_BUILD}/build -i ${MINI_BUILD}/install
+)
+set_tests_properties(mini_stopped mini_leaves_kept PROPERTIES
+    LABELS mini_build
+    FIXTURES_REQUIRED mini_library
+    FIXTURES_SETUP mini_stopped
+    DEPENDS "mini_rerun;mini_rerun_library"
+    RESOURCE_LOCK mini_install
+    TIMEOUT 3600
+)
+add_test(
+    NAME mini_stopped_library
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+            ${READER_EXPECTED}/mini_library
+            $<TARGET_FILE:mini_library_check> ${MINI_BUILD}/install/lib/matchmaker/libmatchmaker.so
+)
+set_tests_properties(mini_stopped_library PROPERTIES
+    LABELS mini_build FIXTURES_REQUIRED mini_stopped RESOURCE_LOCK mini_install
+)
+set(MINI_STOPPED_FRESH ${CMAKE_CURRENT_BINARY_DIR}/mini_stopped_fresh)
+add_test(
+    NAME mini_stopped_fresh
+    COMMAND ${MINI_STOPPED_CHECK} ${MINI_STOPPED_FRESH}/build ${MINI_STOPPED_FRESH}/logs fresh
+            ${MINI_STOPPED_OPTIONS} -b ${MINI_STOPPED_FRESH}/build -i ${MINI_STOPPED_FRESH}/install
+)
+set_tests_properties(mini_stopped_fresh PROPERTIES
+    LABELS mini_build FIXTURES_REQUIRED mini_toolchain TIMEOUT 3600
+)
+
 # mini_moved: the data reader again (-r -f) on the same build, with the text of two posts trading places.
 # No leaf holds a location, so mini_moved_compiles finds only the units of the arrays that hold the two
 # posts and their terms' locations compiled again (no term's links among them), and mini_moved_library
@@ -1193,6 +1243,7 @@ set_tests_properties(mini_moved PROPERTIES
     DEPENDS "mini_library;mini_library_by_spelling;mini_array_units;mini_rerun;mini_rerun_library"
     TIMEOUT 3600
 )
+set_property(TEST mini_moved APPEND PROPERTY DEPENDS mini_stopped mini_leaves_kept mini_stopped_library)
 add_test(
     NAME mini_moved_compiles
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_rerun_check.py

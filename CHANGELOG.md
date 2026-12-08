@@ -64,6 +64,11 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   two_stage_refuses tests: `-r` and `-l` stop at a build made in two stages before anything is built.
   generator_keeps_arrays: generate_code.py removes the source and the symbols header of a leaf that is
   no longer listed and keeps what the data reader wrote beside them
+- mini_stopped: `-r -f` on a mini build is stopped while the data reader runs, and neither `-r -f`
+  nor `-r` after it compiles a source of the library. mini_stopped_fresh: `-r` after a build that
+  starts fresh was stopped there runs the data reader. mini_leaves_kept, the first test to run `-l`:
+  `-l` compiles nothing and `-l -f` no source of the library. generator_keeps_arrays also finds the
+  leaf table left alone by a run for the same leaf list
 - reader_round_trip tests: each leaf header the data reader saves, loaded with MatchableMaker and
   saved again, is the same file byte for byte, for the fixture's small leaves and for one leaf of every
   fixture word, whose header grows its type as a full build's do. leaf_round_trip_check runs the same
@@ -266,9 +271,14 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   data_reader/src, with the header the library shares with the reader in data_reader/include. Every
   leaf header and every generated array is as the two readers wrote it
 - `-f` with `-r` or `-l` builds and runs the data reader again, so the datasets are imported and the
-  leaves written again too, and with `-r` the workspace is made again. A file the workspace gets with
+  leaves written again too, and the workspace is written anew. A file the workspace gets with
   what it held keeps its time: the same data compiles nothing again, and moved book text only the
   arrays that hold it, as before
+- A run that writes the workspace anew keeps the earlier one beside it (`<build_dir>/workspace_before`)
+  until the new one is whole, and the next run puts it back when it finds it. So a run that is stopped,
+  or whose data reader fails, leaves the workspace as it was: `-r` goes on from it and compiles
+  nothing again, and `-r -f` compiles only what changed. A build that starts fresh and is stopped
+  while its data reader runs has no workspace yet, so `-r` runs the reader for it
 - The tests of the data reader have the one label `reader` and names that begin with `reader_`, where
   the labels were `reader0` and `reader1`: `reader_words_<name>` for the words the reader keeps
   (`reader0_<name>`), `reader_links` and `reader_links_refuses_dataset` for the `reader1` tests of

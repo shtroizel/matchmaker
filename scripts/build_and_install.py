@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-import hashlib
+import filecmp
 import os
 import multiprocessing
 import shutil
@@ -49,10 +49,13 @@ def usage():
     print('                                    * skips building and running of the data reader,')
     print('                                      unless -f\n')
     print('    -f  --force_stage_1           run the data reader again even when incremental')
-    print('                                    * with -r or -l: the data reader is built and run again;')
-    print('                                      with -r the workspace is also recreated')
+    print('                                    * with -r or -l: the data reader is built and run again,')
+    print('                                      and the workspace is written anew')
     print('                                    * a file that holds what it held keeps its time, so only')
-    print('                                      what changed is compiled again\n')
+    print('                                      what changed is compiled again')
+    print('                                    * the earlier workspace is kept until the new one is whole:')
+    print('                                      after a run that ended before that, the next run goes on')
+    print('                                      from the earlier workspace\n')
     print('    -j  --jobs                    max jobs')
     print('                                    * default is cpu count [' +                                 \
             str(multiprocessing.cpu_count()) + ']\n')
@@ -130,28 +133,70 @@ def generator_args(build_dir):
 
 
 
-# the content digest and modification time of each file under root, by path relative to root
-def file_states(root):
-    def state(path):
-        with open(path, 'rb') as f:
-            digest = hashlib.blake2b(f.read()).digest()
-        return digest, os.stat(path).st_mtime_ns
-    paths = [os.path.join(d, n) for d, _, names in os.walk(root) for n in names]
-    with ThreadPoolExecutor() as pool:
-        states = list(pool.map(state, paths))
-    return {os.path.relpath(p, root): st for p, st in zip(paths, states)}
+# A run that writes the workspace anew sets the earlier one aside as <build_dir>/workspace_before, or
+# makes that folder empty when there was none, writes the new workspace in its place, where the files
+# that name their own path are right, and takes the earlier one away once the new one is whole. So a
+# run that was stopped in between left workspace_before, and the next run puts it back: the workspace
+# is whole or it isn't there, and what was compiled from it is still current. workspace_discard is the
+# earlier workspace on its way out
+def workspace_before(build_dir):
+    return build_dir + 'workspace_before'
 
 
 
-# gives each file under root that holds what it held before its earlier modification time, so a build
-# whose data reader writes the workspace again compiles only the files whose content changed
-def keep_unchanged_times(root, before):
-    if not before:
+def workspace_discard(build_dir):
+    return build_dir + 'workspace_discard'
+
+
+
+def take_back_workspace(build_dir):
+    workspace = build_dir + 'workspace'
+    shutil.rmtree(workspace_discard(build_dir), ignore_errors=True)
+    if not os.path.exists(workspace_before(build_dir)):
         return
-    for path, (digest, mtime) in file_states(root).items():
-        if path in before and before[path][0] == digest and before[path][1] != mtime:
-            full = os.path.join(root, path)
-            os.utime(full, ns=(os.stat(full).st_atime_ns, before[path][1]))
+    print('the last run ended before its new workspace was whole: the workspace is as it was before that')
+    print('run, and -f runs the data reader again\n')
+    shutil.rmtree(workspace, ignore_errors=True)
+    if os.listdir(workspace_before(build_dir)):
+        os.rename(workspace_before(build_dir), workspace)
+    else:
+        os.rmdir(workspace_before(build_dir))
+
+
+
+def set_workspace_aside(build_dir):
+    workspace = build_dir + 'workspace'
+    if os.path.exists(workspace):
+        os.rename(workspace, workspace_before(build_dir))
+    else:
+        os.makedirs(workspace_before(build_dir))
+    os.makedirs(workspace)
+
+
+
+# gives each file of the new workspace that holds what it held in the earlier one its earlier modification
+# time, so only the files whose content changed are compiled again, and takes the earlier workspace away
+def finish_workspace(build_dir):
+    workspace = build_dir + 'workspace'
+    before = workspace_before(build_dir)
+
+    def keep_time(path):
+        new, old = os.path.join(workspace, path), os.path.join(before, path)
+        if os.path.isfile(old) and filecmp.cmp(new, old, shallow=False):
+            os.utime(new, ns=(os.stat(new).st_atime_ns, os.stat(old).st_mtime_ns))
+
+    paths = [os.path.relpath(os.path.join(d, n), workspace) for d, _, names in os.walk(workspace)
+             for n in names]
+    with ThreadPoolExecutor() as pool:
+        list(pool.map(keep_time, paths))
+    os.rename(before, workspace_discard(build_dir))
+    shutil.rmtree(workspace_discard(build_dir))
+
+
+
+def copy_if_changed(source, destination):
+    if not os.path.exists(destination) or not filecmp.cmp(source, destination, shallow=False):
+        shutil.copy(source, destination)
 
 
 
@@ -263,12 +308,12 @@ def build_and_install(retain, retain_leaves, force_stage_1, jobs,
 
     workspace_dir = build_dir + 'workspace/'
     leaf_list = workspace_dir + 'leaf_list'
+    take_back_workspace(build_dir)
     workspace_exists = os.path.exists(workspace_dir)
-    before = file_states(workspace_dir) if workspace_exists else {}
 
     def copy_cmake_files():
-        shutil.copy(matchmaker_root + 'workspace_common/CMakeLists.txt', workspace_dir + 'CMakeLists.txt')
-        shutil.copy(matchmaker_root + 'workspace_common/config.cmake.in', workspace_dir + 'config.cmake.in')
+        for name in ['CMakeLists.txt', 'config.cmake.in']:
+            copy_if_changed(matchmaker_root + 'workspace_common/' + name, workspace_dir + name)
 
     # always update cmake files
     if workspace_exists:
@@ -277,12 +322,10 @@ def build_and_install(retain, retain_leaves, force_stage_1, jobs,
     # a build that doesn't continue an earlier one starts with the tests and matchable; the data reader,
     # which fills the workspace, runs for it too, and again whenever -f asks
     new_build = not retain or not workspace_exists
+    reader_runs = force_stage_1 or (new_build and not retain_leaves)
     if new_build or force_stage_1:
 
-        # create the workspace as needed
-        if not retain_leaves:
-            shutil.rmtree(workspace_dir, ignore_errors=True)
-        if not os.path.exists(workspace_dir):
+        if not reader_runs and not workspace_exists:
             os.makedirs(workspace_dir)
             copy_cmake_files()
 
@@ -307,7 +350,7 @@ def build_and_install(retain, retain_leaves, force_stage_1, jobs,
                 print('matchable failed to build')
                 exit(1)
 
-        if not retain_leaves or force_stage_1:
+        if reader_runs:
 
             # then build and install the data reader
             build_data_reader_cmd = ['data_reader/scripts/build_and_install.py']
@@ -329,6 +372,10 @@ def build_and_install(retain, retain_leaves, force_stage_1, jobs,
             data_reader_data = data_reader_install_dir + '/share/matchmaker/data_reader/data'
             if data_dir is not None:
                 data_reader_data = data_dir
+
+            # the workspace is written anew from here on
+            set_workspace_aside(build_dir)
+            copy_cmake_files()
 
             # write each source as a dataset
             print('\n\nimporting datasets...\n')
@@ -361,7 +408,8 @@ def build_and_install(retain, retain_leaves, force_stage_1, jobs,
             print('generate_code.py failed')
             exit(1)
 
-    keep_unchanged_times(workspace_dir, before)
+        if reader_runs:
+            finish_workspace(build_dir)
 
 
 

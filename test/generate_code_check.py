@@ -3,7 +3,9 @@
 # Checks what generate_code.py removes and keeps in a workspace that an earlier run filled. The source and
 # the symbols header of a leaf that is no longer listed go. What the data reader wrote beside them stays:
 # the generated arrays, a folder among the leaves' sources, and ordinal_summation.h. Each listed leaf gets
-# its source and its symbols header, and the leaf table is written.
+# its source and its symbols header, and the leaf table is written. A run for the leaf table alone (-p)
+# leaves its two files as they are when the leaf list is the same, so nothing is compiled for it, and
+# writes them for another leaf list.
 
 import os
 import shutil
@@ -46,6 +48,22 @@ for leaf in ('l00', 'l01'):
 for path in written:
     if not os.path.exists(os.path.join(work, path)):
         failures.append('not written: ' + path)
+
+table = [os.path.join(work, 'generated_src', 'tree_data.cpp'), os.path.join(work, 'tree.cmake')]
+earlier = 10 ** 18
+for path in table:
+    os.utime(path, ns=(earlier, earlier))
+subprocess.run([sys.executable, script, '-p', '-w', work, '-l', leaf_list])
+for path in table:
+    if os.stat(path).st_mtime_ns != earlier:
+        failures.append('written again for the same leaf list: ' + path)
+with open(leaf_list, 'a') as f:
+    f.write('l02 t\n')
+subprocess.run([sys.executable, script, '-p', '-w', work, '-l', leaf_list])
+for path in table:
+    with open(path) as f:
+        if 'l02' not in f.read():
+            failures.append('not written for another leaf list: ' + path)
 
 for failure in failures:
     print(failure)
