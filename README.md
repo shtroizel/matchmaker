@@ -96,10 +96,8 @@ reader gets into the library.
 
 ### bases
 A base lists the datasets and the books a library is built from, and `--base` gives a build from nothing
-the path of its file. `data_reader/bases` holds three:
+the path of its file. `data_reader/bases` holds two:
 * `all`: every dataset adds its words, and the Fallows thesaurus adds its links to them
-* `reduced`: the two largest word lists annotate too, adding parts of speech and flags to the words the
-  other datasets supply
 * `q`: the Crumbs book and its hints supply the words and every dictionary annotates them, a small
   library that builds quickly
 

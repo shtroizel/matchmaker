@@ -1,5 +1,5 @@
 # matchable text 1
-# every dataset but the two largest word lists adds its words, and those two and Fallows annotate them
+# what data_reader/bases/all lists, with its two largest word lists marked to annotate
 attribute base reduced
 matchable base
   names strings

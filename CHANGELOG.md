@@ -13,9 +13,8 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   or of a book (`crumbs`, the Crumbs book), in the order the entries are read in, and a `base` attribute
   for its name. A dataset marked `annotate_only=1` adds no word and gives its parts of speech, flags and
   links to the words the other entries supply; the words of a dataset marked `wall=1` take links from it
-  alone. data_reader/bases holds `all` (every dataset adds its words, and Fallows annotates them),
-  `reduced` (the word lists SINGLE and COMPOUND annotate too) and `q` (the Crumbs book and its hints add
-  their words, and every dictionary annotates them)
+  alone. data_reader/bases holds `all` (every dataset adds its words, and Fallows annotates them) and `q`
+  (the Crumbs book and its hints add their words, and every dictionary annotates them)
 - `--base=<file>` in build_and_install.py: the base a build from nothing builds, by the path of its file.
   The build directory keeps its base as `<build_dir>/base`, `-r` and `-f` go on with it, and it is
   installed beside the library as `lib/matchmaker/base`
@@ -25,11 +24,12 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
 - A build from nothing says which build directory it is about to remove, and that `-r` goes on with it
 - A library can have no book: a base that lists none builds, and its library answers every call
   (reader_writes_no_book, mini_no_book and mini_no_book_library)
-- base tests: the three bases of data_reader/bases against the fixture data and its datasets, a base that
-  declares one mark or none, and a refusal for each reason a file is no base the reader can take: other
-  than the one matchable, names that are no strings, a property that is no mark, no `base` attribute, no
-  entry, a mark that is no 0 or 1, a name that is neither a dataset's nor a book's or is both's, and a
-  mark on a book. reader_refuses_base: data_reader stops at such a file before it writes anything
+- base tests: the two bases of data_reader/bases against the fixture data and its datasets, a base that
+  marks two word lists of `all` to annotate, a base that declares one mark or none, and a refusal for
+  each reason a file is no base the reader can take: other than the one matchable, names that are no
+  strings, a property that is no mark, no `base` attribute, no entry, a mark that is no 0 or 1, a name
+  that is neither a dataset's nor a book's or is both's, and a mark on a book. reader_refuses_base:
+  data_reader stops at such a file before it writes anything
 - options tests for `--base` (a path, one from the current directory, a name that is no path, no file,
   with `-r` and with `-f`), for the long names of `-r` and `-f`, and for each option that is gone;
   base_required tests: a build from nothing without `--base` stops and leaves a build directory as it
@@ -341,10 +341,10 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
 
 ### Removed
 - `-q`, `--dictionary` and `--books` in build_and_install.py: a base says which datasets add words and
-  which books are read. The base `q` of data_reader/bases builds what `-q` built, `reduced` what
-  `--dictionary=reduced` did, and a base of your own any other choice. With `-q` go the `_q` it put on the
-  build directory and on the installed names (`lib/matchmaker_q`, `include/matchmaker_q`) and the cmake
-  option `q`
+  which books are read. The base `q` of data_reader/bases builds what `-q` built, a copy of `all` with
+  `moby-word-single` and `moby-word-compound` marked `annotate_only=1` what `--dictionary=reduced` did,
+  and a base of your own any other choice. With `-q` go the `_q` it put on the build directory and on the
+  installed names (`lib/matchmaker_q`, `include/matchmaker_q`) and the cmake option `q`
 - `-a` (`--atomic_libs`) in build_and_install.py, the `_atomic` it put on the build directory and the
   cmake option `ATOMIC_LIBS`: a library for each leaf, which hadn't built since a build took its
   matchable from the install directory

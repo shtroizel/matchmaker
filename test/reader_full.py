@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-# reader_full.py <reader_fixture> <data dir> <datasets dir> <bases dir> <work dir>
-# Reads the words of the full data and the datasets written from it by each base of <bases dir> (all,
-# reduced, q) and by bases written here that list a part of them, checks how the results relate, then
-# prints a summary (counts per base) for expect_output.py to compare:
+# reader_full.py <reader_fixture> <data dir> <datasets dir> <bases dir> <reduced> <work dir>
+# Reads the words of the full data and the datasets written from it by each base of <bases dir> (all, q),
+# by the base <reduced>, which is all with the word lists SINGLE and COMPOUND marked to annotate, and by
+# bases written here that list a part of them, checks how the results relate, then prints a summary
+# (counts per base) for expect_output.py to compare:
 # - each base saves exactly the words it keeps (reader_fixture checks this)
 # - every book vocabulary word is a word, and the vocabulary is the same for every base
 # - q is the book (its vocabulary and the hints) and the words of shtroizel; reduced adds every
@@ -14,7 +15,7 @@ import os
 import subprocess
 import sys
 
-fixture, data, datasets, bases, work = sys.argv[1:6]
+fixture, data, datasets, bases, reduced, work = sys.argv[1:7]
 
 # the default leaf budget, so the leaf counts are those of a real build
 env = dict(os.environ, LEAF_BUDGET='170')
@@ -32,7 +33,7 @@ PARTS = {
 BASES = ['q', 'reduced', 'all']
 
 os.makedirs(work, exist_ok=True)
-runs = {name: (os.path.join(bases, name), ['save']) for name in BASES}
+runs = {name: (reduced if name == 'reduced' else os.path.join(bases, name), ['save']) for name in BASES}
 for name, entries in PARTS.items():
     path = os.path.join(work, 'base_' + name)
     with open(path, 'w') as f:
