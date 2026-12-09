@@ -1,0 +1,47 @@
+46 terms
+[$100-a-plate dinner] pos= os=119 compound
+[&c] pos= os=3 acronym
+['em] pos= os=18
+[-s] pos= os=19
+[3D] pos= os=4 acronym
+[4-H'er] pos=Noun; os=31
+[A] pos= os=1
+[a-b] pos= os=3
+[AAA] pos= os=3 acronym
+[Abbe] pos= os=10 name male_name
+[Abbey] pos= os=35 name female_name
+[About] pos= os=59
+[about] pos=Preposition;Adverb; os=59
+[about-face] pos= os=74 compound
+[abouts] pos= os=78
+[Abu Dhabi] pos= os=48 place
+[approximately] pos= os=175
+[around] pos= os=73
+[aw] pos= os=24
+[bark] pos=Noun;Verb _pl_usu participle_pr_;Verb _pl_transitive_pr_; os=32
+[crumbles] pos= os=93
+[hello] pos=Interjection; os=52
+[ice cream] pos= os=57 compound
+[jig] pos= os=26
+[jig-saw] pos= os=69 compound
+[Presidecy] pos= os=104 syn=[Presidency]
+[Presidency] pos= os=118 syn=[Presidecy]
+[Q] pos= os=17
+[qua] pos= os=39
+[quagga] pos= os=54 syn=[zebra]
+[Quebec] pos= os=53 place
+[quu] pos= os=59
+[quux] pos=Noun; os=83
+[saw] pos= os=43
+[Shtroizel] pos=Noun; os=132 name
+[shtroizel] pos=Noun; os=132 name
+[spot] pos= os=70
+[T] pos= os=20
+[tail] pos= os=42 ant=[the]
+[the] pos=Definite Article; os=33 syn=[thee] ant=[tail]
+[Thea] pos= os=34 name female_name
+[thee] pos= os=38 syn=[the]
+[Theo] pos= os=48 name male_name
+[x y] pos= os=49
+[zebra] pos= os=52 syn=[quagga]
+[zz] pos= os=52

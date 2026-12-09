@@ -412,20 +412,22 @@ endforeach()
 # book vocabulary, ordinal_summation.h and the generated arrays, here in the text form, which is the same
 # on every machine. A leaf budget of 10 gives several leaves, and an array budget of 350 a file or a few
 # for each array. reader_writes_q: the same by the base q. The expected files list what the two readers
-# wrote that this one was made of
+# wrote that this one was made of. reader_writes_no_book: by a base that lists the datasets of all and no
+# book, the reader runs no task of a book and writes arrays that hold no book
 function(add_reader_writes_test name base)
     add_test(
         NAME ${name}
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
                 ${READER_EXPECTED}/${name}
                 ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/reader_writes.py
-                $<TARGET_FILE:data_reader> ${READER_DATA} ${READER_DATASETS} ${BASES}/${base}
+                $<TARGET_FILE:data_reader> ${READER_DATA} ${READER_DATASETS} ${base}
                 ${CMAKE_CURRENT_BINARY_DIR}/${name} 3 10 350 text
     )
     set_tests_properties(${name} PROPERTIES LABELS reader)
 endfunction()
-add_reader_writes_test(reader_writes all)
-add_reader_writes_test(reader_writes_q q)
+add_reader_writes_test(reader_writes ${BASES}/all)
+add_reader_writes_test(reader_writes_q ${BASES}/q)
+add_reader_writes_test(reader_writes_no_book ${READER_BASES}/no_book)
 
 # reader_defaults: given its two directories, its base and its workspace alone, data_reader writes what
 # the arguments that state its defaults give
@@ -1661,6 +1663,29 @@ add_test(
 set_tests_properties(mini_q_library mini_q_datasets mini_q_folders mini_q_base PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_q
 )
+
+# mini_no_book: the same build from a base that lists the datasets of all and no book;
+# mini_no_book_library checks the library it installs, which has every word of the dictionaries and no
+# book, and compares a dump of it with expected/mini_library_no_book
+set(MINI_NO_BOOK ${CMAKE_CURRENT_BINARY_DIR}/mini_no_book)
+add_test(
+    NAME mini_no_book
+    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s
+            --base=${READER_BASES}/no_book
+            ${MINI_TOOLCHAIN} -j ${MINI_BUILD_JOBS} --data_dir=${READER_DATA}
+            --leaf_budget=${MINI_LEAF_BUDGET}
+            -b ${MINI_NO_BOOK}/build -i ${MINI_NO_BOOK}/install
+)
+set_tests_properties(mini_no_book PROPERTIES
+    LABELS mini_build FIXTURES_REQUIRED mini_toolchain FIXTURES_SETUP mini_no_book TIMEOUT 3600
+)
+add_test(
+    NAME mini_no_book_library
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+            ${READER_EXPECTED}/mini_library_no_book
+            $<TARGET_FILE:mini_library_check> ${MINI_NO_BOOK}/install/lib/matchmaker/libmatchmaker.so
+)
+set_tests_properties(mini_no_book_library PROPERTIES LABELS mini_build FIXTURES_REQUIRED mini_no_book)
 
 # mini_system: the same build with -S, the system compiler in place of the toolchain; mini_system_library
 # checks that its library matches mini_library, mini_system_compiler that the toolchain check tells the
