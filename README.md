@@ -71,33 +71,33 @@ scripts/build_and_install.py -h
 
 ### example: entire dictionary
 ```
-scripts/build_and_install.py
+scripts/build_and_install.py --base=data_reader/bases/all
 ```
 
 ### example: entire dictionary w/ custom build & install locations
 ```
-scripts/build_and_install.py -b build_2020-12-08 -i ../install_2020-12-08
+scripts/build_and_install.py --base=data_reader/bases/all -b build_2020-12-08 -i ../install_2020-12-08
 ```
 
 ### example: "quick" build
 ```
-scripts/build_and_install.py --base=q -b build_q -i ../install_q
+scripts/build_and_install.py --base=data_reader/bases/q -b build_q -i ../install_q
 ```
 
 ### the three ways to build
 ```
-scripts/build_and_install.py       # from nothing: removes the build directory and builds everything
-scripts/build_and_install.py -r    # incremental: goes on with the build directory
-scripts/build_and_install.py -f    # incremental, and reads the data again
+scripts/build_and_install.py --base=<file>  # from nothing: removes the build directory, builds everything
+scripts/build_and_install.py -r             # incremental: goes on with the build directory
+scripts/build_and_install.py -f             # incremental, and reads the data again
 ```
 `-r` (`--incremental`) compiles what is out of date. `-f` (`--fresh_data`) also runs the importers and the
 data reader again and compiles what they wrote anew, which is how a change to the data or to the data
 reader gets into the library.
 
 ### bases
-A base lists the datasets and the books a library is built from, and `--base` says which one a build from
-nothing builds. `data_reader/bases` holds three:
-* `all`, the default: every dataset adds its words, and the Fallows thesaurus adds its links to them
+A base lists the datasets and the books a library is built from, and `--base` gives a build from nothing
+the path of its file. `data_reader/bases` holds three:
+* `all`: every dataset adds its words, and the Fallows thesaurus adds its links to them
 * `reduced`: the two largest word lists annotate too, adding parts of speech and flags to the words the
   other datasets supply
 * `q`: the Crumbs book and its hints supply the words and every dictionary annotates them, a small
@@ -123,10 +123,10 @@ moby-thesaurus  annotate_only=1
 * the entries that add words are read first, in listed order, and then the ones that only annotate; a
   word's synonyms and antonyms come in the order of the datasets that give them
 
-`--base=<name>` builds a base of `data_reader/bases`, and `--base=<path>`, with a `/` in it, a base of
-your own. The build directory keeps its base, so `-r` and `-f` go on with it, and the base is installed
-beside the library as `lib/matchmaker/base`. Every build installs under the same names, so give each base
-its own `-b` and `-i`.
+A base of your own starts as a copy of one of these. A build from nothing needs `--base`, and without it
+the script stops and names the bases of `data_reader/bases`. The build directory keeps its base, so `-r`
+and `-f` go on with it, and the base is installed beside the library as `lib/matchmaker/base`. Every build
+installs under the same names, so give each base its own `-b` and `-i`.
 
 ### the pinned toolchain
 matchmaker is built by one pinned compiler: the clang, lld and libc++ of LLVM 23.1.6. The first build
@@ -145,7 +145,7 @@ beside it and loads into programs built with any compiler. The tests build with 
 
 ### example: loading units of words at run time
 ```
-scripts/build_and_install.py -e
+scripts/build_and_install.py --base=data_reader/bases/all -e
 ```
 `-e` exports every symbol and installs a header per leaf holding only its type, under
 `include/matchmaker/leaf_types/`, with `leaf_list` there naming each leaf and its first word in term

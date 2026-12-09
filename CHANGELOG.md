@@ -16,10 +16,9 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   alone. data_reader/bases holds `all` (every dataset adds its words, and Fallows annotates them),
   `reduced` (the word lists SINGLE and COMPOUND annotate too) and `q` (the Crumbs book and its hints add
   their words, and every dictionary annotates them)
-- `--base=<base>` in build_and_install.py: the base a build from nothing builds, by its name in
-  data_reader/bases or, with a `/` in it, by the path of its file; `all` when it isn't given. The build
-  directory keeps its base as `<build_dir>/base`, `-r` and `-f` go on with it, and it is installed beside
-  the library as `lib/matchmaker/base`
+- `--base=<file>` in build_and_install.py: the base a build from nothing builds, by the path of its file.
+  The build directory keeps its base as `<build_dir>/base`, `-r` and `-f` go on with it, and it is
+  installed beside the library as `lib/matchmaker/base`
 - `-r` (`--incremental`) in data_reader/scripts/build_and_install.py: go on with the reader's build
   directory and compile what is out of date. build_and_install.py passes it when it goes on with a
   build, so `-f` builds the data reader from what changed in its sources
@@ -31,11 +30,13 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   than the one matchable, names that are no strings, a property that is no mark, no `base` attribute, no
   entry, a mark that is no 0 or 1, a name that is neither a dataset's nor a book's or is both's, and a
   mark on a book. reader_refuses_base: data_reader stops at such a file before it writes anything
-- options tests for `--base` (a name, a path, neither, with `-r` and with `-f`), for the long names of
-  `-r` and `-f`, and for each option that is gone; no_base_refuses tests: `-r` and `-f` stop at a build
-  directory that keeps no base; fresh_start tests for the line a build from nothing says; mini_base,
-  mini_text_base and mini_q_base: a mini build keeps its base in its build directory and beside its
-  library, through every run that goes on with it
+- options tests for `--base` (a path, one from the current directory, a name that is no path, no file,
+  with `-r` and with `-f`), for the long names of `-r` and `-f`, and for each option that is gone;
+  base_required tests: a build from nothing without `--base` stops and leaves a build directory as it
+  was; no_base_refuses tests: `-r` and `-f` stop at a build directory that keeps no base; fresh_start
+  tests for the line a build from nothing says and the base it keeps; mini_base, mini_text_base and
+  mini_q_base: a mini build keeps its base in its build directory and beside its library, through every
+  run that goes on with it
 - scripts/build_toolchain.py builds the pinned toolchain, LLVM 23.1.6 (clang, lld, the LLVM libraries,
   libc++, libc++abi and libunwind), once per user into `~/.cache/matchmaker/toolchain/`: it downloads the
   source release (or takes `--tarball`), checks its sha256 and builds it with the system compiler
@@ -192,11 +193,13 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   runs no task after it. The test suite builds data_reader
 
 ### Changed
-- build_and_install.py builds in one of three ways, and its usage text leads with them: without `-r` and
-  `-f` from nothing, removing the build directory first; with `-r` incrementally, compiling what is out
-  of date; with `-f` incrementally and reading the data again. `-r` is `--incremental` (was `--retain`)
-  and `-f` is `--fresh_data` (was `--force_stage_1`). `-f` implies `-r`: `-f` alone, which built from
-  nothing, goes on with the build directory
+- build_and_install.py builds in one of three ways, and its usage text leads with them: with `--base`
+  from nothing, removing the build directory first; with `-r` incrementally, compiling what is out of
+  date; with `-f` incrementally and reading the data again. A build from nothing needs `--base`:
+  build_and_install.py without it, which built the whole dictionary, stops and names the bases that
+  come with matchmaker. `-r` is `--incremental` (was `--retain`) and `-f` is `--fresh_data` (was
+  `--force_stage_1`). `-f` implies `-r`: `-f` alone, which built from nothing, goes on with the build
+  directory
 - Every build installs under the same names, `lib/matchmaker` and `include/matchmaker`, whatever its
   base: a build with `-q` installed as `matchmaker_q`. `-b` and `-i` say where a build lives, and a
   program picks its matchmaker by path
@@ -338,9 +341,10 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
 
 ### Removed
 - `-q`, `--dictionary` and `--books` in build_and_install.py: a base says which datasets add words and
-  which books are read. `--base=q` builds what `-q` built, `--base=reduced` what `--dictionary=reduced`
-  did, and a base of your own any other choice. With `-q` go the `_q` it put on the build directory and
-  on the installed names (`lib/matchmaker_q`, `include/matchmaker_q`) and the cmake option `q`
+  which books are read. The base `q` of data_reader/bases builds what `-q` built, `reduced` what
+  `--dictionary=reduced` did, and a base of your own any other choice. With `-q` go the `_q` it put on the
+  build directory and on the installed names (`lib/matchmaker_q`, `include/matchmaker_q`) and the cmake
+  option `q`
 - `-a` (`--atomic_libs`) in build_and_install.py, the `_atomic` it put on the build directory and the
   cmake option `ATOMIC_LIBS`: a library for each leaf, which hadn't built since a build took its
   matchable from the install directory

@@ -16,12 +16,13 @@ import build_toolchain
 
 def usage():
     print('build_and_install.py builds matchmaker in one of three ways:\n')
-    print('    build_and_install.py [option]...       from nothing: removes the build directory and builds')
-    print('                                           everything')
-    print('    build_and_install.py -r [option]...    incremental: goes on with the build directory and')
-    print('                                           compiles what is out of date')
-    print('    build_and_install.py -f [option]...    incremental, and reads the data again: the data')
-    print('                                           reader runs, and what it wrote anew is compiled\n')
+    print('    build_and_install.py --base=<file> [option]...')
+    print('        from nothing: removes the build directory and builds everything the base lists')
+    print('    build_and_install.py -r [option]...')
+    print('        incremental: goes on with the build directory and compiles what is out of date')
+    print('    build_and_install.py -f [option]...')
+    print('        incremental, and reads the data again: the data reader runs, and what it wrote anew is')
+    print('        compiled\n')
     print('options for building matchmaker:\n')
     print('    -h, --help                    print this message\n')
     print('    -b  --build_dir               build directory')
@@ -48,8 +49,8 @@ def usage():
     print('                                    * builds the base the build directory keeps')
     print('                                    * a build directory that keeps no base, or that was made')
     print('                                      in two stages (it has a second directory')
-    print('                                      <build_dir>_stage_0), is built from nothing: leave')
-    print('                                      out -r\n')
+    print('                                      <build_dir>_stage_0), is built from nothing: --base in')
+    print('                                      place of -r\n')
     print('    -f, --fresh_data              incremental, and read the data again')
     print('                                    * implies -r')
     print('                                    * the importers and the data reader run again, the reader')
@@ -63,16 +64,16 @@ def usage():
     print('    -j  --jobs                    max jobs')
     print('                                    * default is cpu count [' +                                 \
             str(multiprocessing.cpu_count()) + ']\n')
-    print('    --base=<base>                 the base to build: the list of the datasets and the books')
-    print('                                  a library is built from')
-    print('                                    * a base of data_reader/bases: ' + ', '.join(base_names()))
-    print('                                    * or the path of a base\'s file, which has a / in it')
-    print('                                    * default: all, every dataset and every book')
-    print('                                    * q, the Crumbs book annotated by the dictionaries, builds')
-    print('                                      much faster')
-    print('                                    * for a build from nothing: the build directory keeps its')
-    print('                                      base, which -r and -f go on with, and the base is')
+    print('    --base=<file>                 the base to build: the file that lists the datasets and the')
+    print('                                  books a library is built from')
+    print('                                    * a build from nothing needs it; the build directory keeps')
+    print('                                      its base, which -r and -f go on with, and the base is')
     print('                                      installed beside the library')
+    print('                                    * relative paths are relative to the current directory')
+    print('                                    * data_reader/bases holds the ones that come with')
+    print('                                      matchmaker: ' + ', '.join(sorted(os.listdir(BASES_DIR))))
+    print('                                    * q, the Crumbs book annotated by the dictionaries, builds')
+    print('                                      much faster than all, every dataset and the book')
     print('                                    * every build installs under the same names, so give')
     print('                                      each base its own -b and -i\n')
     print('    -d, --debug                   debug build\n')
@@ -239,17 +240,11 @@ BASES_DIR = MATCHMAKER_ROOT + 'data_reader/bases/'
 
 
 
-def base_names():
-    return sorted(os.listdir(BASES_DIR))
-
-
-
-# the file of a base given by its name in data_reader/bases or, with a / in it, by its path; None when
-# there is no such file
-def base_file(base):
-    if '/' in base:
-        return os.path.abspath(base) if os.path.isfile(base) else None
-    return BASES_DIR + base if base in base_names() else None
+# says which bases come with matchmaker, each by the path of its file from the current directory
+def print_bases():
+    print('these come with matchmaker:')
+    for name in sorted(os.listdir(BASES_DIR)):
+        print('    ' + os.path.relpath(BASES_DIR + name))
 
 
 
@@ -516,14 +511,11 @@ def main():
         elif o in ('-i', '--install_dir'):
             install_dir = a
         elif o == '--base':
-            base = base_file(a)
-            if base is None and '/' in a:
+            if not os.path.isfile(a):
                 print('--base must name a base\'s file: no file at ' + a)
+                print_bases()
                 sys.exit(2)
-            if base is None:
-                print('--base must be one of: ' + ', '.join(base_names()) + ', or the path of a base\'s '
-                      'file, which has a / in it')
-                sys.exit(2)
+            base = os.path.abspath(a)
         elif o in ('-d', '--debug'):
             debug = True
         elif o in ('-e', '--export'):
@@ -564,11 +556,14 @@ def main():
         print('--base is for a build from nothing: -r and -f go on with the base their build directory '
               'keeps')
         sys.exit(2)
-    if base is None:
-        base = base_file('all')
-
     if not jobs.isdigit() or int(jobs) < 1:
         print('--jobs must be a whole number of at least 1')
+        sys.exit(2)
+    if system_compiler and toolchain is not None:
+        print('--toolchain names the pinned toolchain and can\'t be combined with -S')
+        sys.exit(2)
+    if toolchain is not None and not os.path.exists(os.path.join(toolchain, 'bin', 'clang++')):
+        print('--toolchain must name an LLVM install: no bin/clang++ in ' + toolchain)
         sys.exit(2)
 
     build_dir = absolute_build_dir(build_dir)
@@ -579,18 +574,17 @@ def main():
         sys.exit(1)
     if incremental and not os.path.isfile(kept_base(build_dir)):
         print(build_dir + ' keeps no base, the list of what its library is built from, so it holds no')
-        print('build for -r or -f to go on with: build from nothing first, without -r and -f')
+        print('build for -r or -f to go on with: build from nothing first, with --base in their place')
         sys.exit(1)
+    if base is None and not incremental:
+        print('a build from nothing needs --base=<file>, the file that lists the datasets and the books to')
+        print('build the library from; -r and -f go on with a build and the base it keeps')
+        print_bases()
+        sys.exit(2)
 
     if system_compiler:
-        if toolchain is not None:
-            print('--toolchain names the pinned toolchain and can\'t be combined with -S')
-            sys.exit(2)
         print('building with the system compiler')
     else:
-        if toolchain is not None and not os.path.exists(os.path.join(toolchain, 'bin', 'clang++')):
-            print('--toolchain must name an LLVM install: no bin/clang++ in ' + toolchain)
-            sys.exit(2)
         if cmake_version() < (3, 21):
             print('building with the pinned toolchain needs cmake 3.21 or newer (-S: the system compiler)')
             sys.exit(2)

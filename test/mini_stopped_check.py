@@ -14,8 +14,8 @@
 #           since the data is the same throughout. Then the leaf table is edited: -r writes it again
 #           from the leaf list and compiles it alone. Last, an object of the data reader is removed: -f,
 #           which goes on with the build without -r, compiles that one source of the reader again
-#   fresh   in an empty <build dir>: a build that starts fresh is stopped, and -r runs the data reader
-#           again (it is stopped there too)
+#   fresh   in an empty <build dir>: a build of the base all that starts fresh is stopped, and -r runs
+#           the data reader again (it is stopped there too)
 
 import os
 import shutil
@@ -27,7 +27,8 @@ script, build, work, scenario = sys.argv[1:5]
 options = sys.argv[5:]
 build = build.rstrip('/')
 workspace = os.path.join(build, 'workspace')
-src = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), 'src') + os.sep
+root = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+src = os.path.join(root, 'src') + os.sep
 failures = []
 shutil.rmtree(work, ignore_errors=True)
 os.makedirs(work)
@@ -134,7 +135,8 @@ if scenario == 'rerun':
         failures.append('-f after an object of the data reader was removed compiled %d sources: %s'
                         % (len(compiled), ', '.join(compiled[:3])))
 elif scenario == 'fresh':
-    if stopped('stopped', [], 'the fresh build was not stopped while the data reader ran'):
+    base = os.path.join(root, 'data_reader', 'bases', 'all')
+    if stopped('stopped', ['--base=' + base], 'the fresh build was not stopped while the data reader ran'):
         stopped('again', ['-r'], '-r after a stopped fresh build did not run the data reader')
 else:
     failures.append('unknown scenario ' + scenario)
