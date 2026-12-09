@@ -407,6 +407,16 @@ foreach(name base base_wall_last)
     set_tests_properties(reader_${test} PROPERTIES LABELS reader)
 endforeach()
 
+# reader_links_antonyms: a dataset whose links are antonyms alone gives them, each with its reflection
+add_test(
+    NAME reader_links_antonyms
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+            ${FIXTURES}/reader_links/antonyms/expected
+            $<TARGET_FILE:reader_links_check> ${FIXTURES}/reader_links/antonyms/base
+            ${FIXTURES}/reader_links/antonyms/datasets
+)
+set_tests_properties(reader_links_antonyms PROPERTIES LABELS reader)
+
 # reader_writes: every file data_reader writes from the fixture data and its datasets by the base all, run
 # as build_and_install.py runs it, by the SHA-256 of its content: the leaf headers, the leaf list, the
 # book vocabulary, ordinal_summation.h and the generated arrays, here in the text form, which is the same

@@ -95,7 +95,7 @@ namespace base
 
             for (auto const & [mark, value, values] : variant.properties)
             {
-                if (!values.empty() || (value != "0" && value != "1"))
+                if (value != "0" && value != "1")
                     return refuse(": " + mark + " is not a 0 or a 1");
                 (mark == "wall" ? entry.wall : entry.annotate_only) = value == "1";
             }

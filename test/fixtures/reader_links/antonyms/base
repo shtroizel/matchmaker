@@ -1,0 +1,8 @@
+# matchable text 1
+# the words of temperatures are the terms, and opposites, whose links are antonyms alone, links them
+attribute base base
+matchable base
+  names strings
+  property int8_t annotate_only
+temperatures
+opposites  annotate_only=1
