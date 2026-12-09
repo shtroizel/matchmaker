@@ -6,7 +6,7 @@ matchable base
   property int8_t annotate_only
   property int8_t wall
 shtroizel
-Crumbs
+crumbs
 crumbs-hints  wall=1
 crumbs-hint-definitions
 fallows  annotate_only=1

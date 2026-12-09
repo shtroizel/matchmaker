@@ -10,12 +10,12 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
 ### Added
 - Bases. A base lists the datasets and the books a library is built from: a file of matchable text, as a
   dataset is, with one `base` matchable whose names are strings, an entry per line, the name of a dataset
-  or of a book, in the order the entries are read in, and a `base` attribute for its name. A dataset
-  marked `annotate_only=1` adds no word and gives its parts of speech, flags and links to the words the
-  other entries supply; the words of a dataset marked `wall=1` take links from it alone. data_reader/bases
-  holds `all` (every dataset adds its words, and Fallows annotates them), `reduced` (the word lists SINGLE
-  and COMPOUND annotate too) and `q` (the Crumbs book and its hints add their words, and every
-  dictionary annotates them)
+  or of a book (`crumbs`, the Crumbs book), in the order the entries are read in, and a `base` attribute
+  for its name. A dataset marked `annotate_only=1` adds no word and gives its parts of speech, flags and
+  links to the words the other entries supply; the words of a dataset marked `wall=1` take links from it
+  alone. data_reader/bases holds `all` (every dataset adds its words, and Fallows annotates them),
+  `reduced` (the word lists SINGLE and COMPOUND annotate too) and `q` (the Crumbs book and its hints add
+  their words, and every dictionary annotates them)
 - `--base=<base>` in build_and_install.py: the base a build from nothing builds, by its name in
   data_reader/bases or, with a `/` in it, by the path of its file; `all` when it isn't given. The build
   directory keeps its base as `<build_dir>/base`, `-r` and `-f` go on with it, and it is installed beside

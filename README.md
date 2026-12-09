@@ -103,8 +103,8 @@ nothing builds. `data_reader/bases` holds three:
 * `q`: the Crumbs book and its hints supply the words and every dictionary annotates them, a small
   library that builds quickly
 
-A base is a file of matchable text with an entry per line, the name of a dataset or of a book, in the
-order the entries are read in:
+A base is a file of matchable text with an entry per line, the name of a dataset or of a book (`crumbs`
+is the Crumbs book), in the order the entries are read in:
 ```
 # matchable text 1
 attribute base q
@@ -113,7 +113,7 @@ matchable base
   property int8_t annotate_only
   property int8_t wall
 shtroizel
-Crumbs
+crumbs
 crumbs-hints  wall=1
 moby-thesaurus  annotate_only=1
 ```

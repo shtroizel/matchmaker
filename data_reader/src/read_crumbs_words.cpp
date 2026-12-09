@@ -186,9 +186,9 @@ bool read_crumbs(SerialTask::Type task)
     int post = 0;
     FILE * q_file = nullptr;
 
-    std::string const crumbs_path = WordData::book_vocab_dir() + "/Crumbs";
+    std::string const crumbs_path = WordData::book_vocab_dir() + "/" + Buch::crumbs::grab().as_string();
     std::filesystem::create_directory(crumbs_path);
-    std::string const crumbs_vocab = WordData::book_vocab_dir() + "/Crumbs/vocabulary";
+    std::string const crumbs_vocab = crumbs_path + "/vocabulary";
     FILE * vocab_file = fopen(crumbs_vocab.c_str(), "w");
     if (nullptr == vocab_file)
     {

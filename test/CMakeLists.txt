@@ -289,8 +289,8 @@ foreach(refusal
     "no_entries|lists no dataset and no book"
     "unknown_entry|'moby-word-plurals' names no dataset and no book"
     "path_entry|'\\.\\./expected/fallows' names no dataset and no book"
-    "book_annotates|'Crumbs' is a book, and annotate_only marks a dataset"
-    "book_walled|'Crumbs' is a book, and wall marks a dataset"
+    "book_annotates|'crumbs' is a book, and annotate_only marks a dataset"
+    "book_walled|'crumbs' is a book, and wall marks a dataset"
     "mark_two|'fallows': annotate_only is not a 0 or a 1"
     "mark_list|'crumbs-hints': wall is not a 0 or a 1"
 )
@@ -304,7 +304,7 @@ endforeach()
 add_base_refusal_test(no_file "cannot be read" ${BASE_FIXTURES}/refused/no_file
     ${READER_DATA} ${READER_DATASETS}
 )
-add_base_refusal_test(dataset_and_book "'Crumbs' names a dataset and a book"
+add_base_refusal_test(dataset_and_book "'crumbs' names a dataset and a book"
     ${BASE_FIXTURES}/refused/dataset_and_book ${READER_DATA} ${BASE_FIXTURES}/named_as_a_book
 )
 # with one folder as both directories, each dataset is in both

@@ -1,5 +1,5 @@
 # matchable text 1
-attribute dataset Crumbs
+attribute dataset crumbs
 matchable contributions
   names strings
   property int8_t pos

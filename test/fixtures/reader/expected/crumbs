@@ -86,7 +86,7 @@
 [~~:] pos= os=0
 [~~~] pos= os=0
 [~~~1_image.png] pos= os=72
-vocabulary Crumbs:
+vocabulary crumbs:
     [~~:]
     [>>]
     [~~~]

@@ -1,6 +1,6 @@
 base q: 17 entries
 shtroizel: dataset of the data directory
-Crumbs: book Crumbs
+crumbs: book crumbs
 crumbs-hints: dataset wall
 crumbs-hint-definitions: dataset
 fallows: dataset annotate_only

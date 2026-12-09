@@ -5,7 +5,7 @@ matchable base
   names strings
   property int8_t annotate_only
   property int8_t wall
-Crumbs
+crumbs
 crumbs-hints  wall=1
 crumbs-hint-definitions
 fallows  annotate_only=1

@@ -7,10 +7,11 @@
 #include <matchable/matchable.h>
 
 
+// the books, each by the name a base lists it by
 MATCHABLE(
     Buch,
 
-    Crumbs
+    crumbs
 )
 
 
