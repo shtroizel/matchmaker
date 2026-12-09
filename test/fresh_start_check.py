@@ -3,14 +3,13 @@
 # Checks what build_and_install.py says when it builds from nothing. With a build directory that is there,
 # it says that it starts from nothing and removes the directory, and that -r goes on with it, before it
 # builds anything, and the directory's files are gone. With no build directory it has nothing to remove
-# and says no such line. The run is stopped, with everything it started, at its first line about
-# building matchable. It runs with -S, so no toolchain is asked for.
+# and says no such line. The run is stopped where it starts to build (build_and_install_run.py).
 
 import os
 import shutil
-import signal
-import subprocess
 import sys
+
+import build_and_install_run
 
 script, work, scenario = sys.argv[1:4]
 shutil.rmtree(work, ignore_errors=True)
@@ -22,21 +21,7 @@ if scenario == 'there':
     with open(earlier, 'w') as f:
         f.write('l00 a\n')
 
-run = subprocess.Popen([sys.executable, '-u', script, '-S', '-s', '-j', '1', '-b', build,
-                        '-i', os.path.join(work, 'install')],
-                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
-said = []
-reached = False
-for line in run.stdout:
-    line = line.decode('latin-1').rstrip('\n')
-    if 'build and install matchable' in line:
-        reached = True
-        os.killpg(run.pid, signal.SIGKILL)
-        break
-    said.append(line)
-run.stdout.close()
-run.wait()
-sys.stderr.write('\n'.join(said) + '\n')
+said, reached, _ = build_and_install_run.run(script, ['-b', build, '-i', os.path.join(work, 'install')])
 
 expected = 'starting from nothing, removing ' + build + '/; -r goes on with it'
 failures = []

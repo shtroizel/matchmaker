@@ -3,14 +3,14 @@
 # Checks that build_and_install.py with the options given, which go on with a build, stops at a build
 # directory that keeps no base: one that is there, with a workspace in it, or one that is missing. The
 # script has to say that the directory keeps no base and to build from nothing, end with another exit
-# status than 0 and leave <work dir> as it was. A script that goes on to build is stopped, with everything
-# it started, at its first line about building matchable. It runs with -S, so no toolchain is asked for.
+# status than 0 and leave <work dir> as it was. A script that goes on to build is stopped where it starts
+# to (build_and_install_run.py).
 
 import os
 import shutil
-import signal
-import subprocess
 import sys
+
+import build_and_install_run
 
 script, work, scenario = sys.argv[1:4]
 options = sys.argv[4:]
@@ -22,38 +22,21 @@ if scenario == 'there':
     with open(os.path.join(build, 'workspace', 'leaf_list'), 'w') as f:
         f.write('l00 a\n')
 
-
-def listing():
-    return sorted(os.path.join(folder, entry) for folder, folders, files in os.walk(work)
-                  for entry in folders + files)
-
-
-before = listing()
-run = subprocess.Popen([sys.executable, '-u', script, '-S', '-s', '-j', '1', '-b', build,
-                        '-i', os.path.join(work, 'install')] + options,
-                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
-said = ''
-went_on = False
-for line in run.stdout:
-    said += line.decode('latin-1')
-    if 'build and install matchable' in said:
-        went_on = True
-        os.killpg(run.pid, signal.SIGKILL)
-        break
-run.stdout.close()
-run.wait()
-sys.stderr.write(said)
+before = build_and_install_run.listing(work)
+lines, went_on, status = build_and_install_run.run(
+    script, ['-b', build, '-i', os.path.join(work, 'install')] + options)
+said = '\n'.join(lines)
 
 failures = []
 if went_on:
     failures.append('the script went on to build')
-elif run.returncode == 0:
+elif status == 0:
     failures.append('the script ended with the exit status 0')
 if build + '/ keeps no base' not in said:
     failures.append('the script does not say that ' + build + ' keeps no base')
 if 'build from nothing' not in said:
     failures.append('the script does not say to build from nothing')
-for path in sorted(set(before) ^ set(listing())):
+for path in sorted(set(before) ^ set(build_and_install_run.listing(work))):
     failures.append(('made: ' if path not in before else 'removed: ') + path)
 
 for failure in failures:
