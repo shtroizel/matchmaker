@@ -69,11 +69,6 @@ cd matchmaker
 scripts/build_and_install.py -h
 ```
 
-### example: "quick" build
-```
-scripts/build_and_install.py -q
-```
-
 ### example: entire dictionary
 ```
 scripts/build_and_install.py
@@ -83,6 +78,55 @@ scripts/build_and_install.py
 ```
 scripts/build_and_install.py -b build_2020-12-08 -i ../install_2020-12-08
 ```
+
+### example: "quick" build
+```
+scripts/build_and_install.py --base=q -b build_q -i ../install_q
+```
+
+### the three ways to build
+```
+scripts/build_and_install.py       # from nothing: removes the build directory and builds everything
+scripts/build_and_install.py -r    # incremental: goes on with the build directory
+scripts/build_and_install.py -f    # incremental, and reads the data again
+```
+`-r` (`--incremental`) compiles what is out of date. `-f` (`--fresh_data`) also runs the importers and the
+data reader again and compiles what they wrote anew, which is how a change to the data or to the data
+reader gets into the library.
+
+### bases
+A base lists the datasets and the books a library is built from, and `--base` says which one a build from
+nothing builds. `data_reader/bases` holds three:
+* `all`, the default: every dataset adds its words, and the Fallows thesaurus adds its links to them
+* `reduced`: the two largest word lists annotate too, adding parts of speech and flags to the words the
+  other datasets supply
+* `q`: the Crumbs book and its hints supply the words and every dictionary annotates them, a small
+  library that builds quickly
+
+A base is a file of matchable text with an entry per line, the name of a dataset or of a book, in the
+order the entries are read in:
+```
+# matchable text 1
+attribute base q
+matchable base
+  names strings
+  property int8_t annotate_only
+  property int8_t wall
+shtroizel
+Crumbs
+crumbs-hints  wall=1
+moby-thesaurus  annotate_only=1
+```
+* a dataset marked `annotate_only=1` adds no word: it gives its parts of speech, flags and links to the
+  words the other entries supply
+* the words of a dataset marked `wall=1` take links from it alone
+* the entries that add words are read first, in listed order, and then the ones that only annotate; a
+  word's synonyms and antonyms come in the order of the datasets that give them
+
+`--base=<name>` builds a base of `data_reader/bases`, and `--base=<path>`, with a `/` in it, a base of
+your own. The build directory keeps its base, so `-r` and `-f` go on with it, and the base is installed
+beside the library as `lib/matchmaker/base`. Every build installs under the same names, so give each base
+its own `-b` and `-i`.
 
 ### the pinned toolchain
 matchmaker is built by one pinned compiler: the clang, lld and libc++ of LLVM 23.1.6. The first build
