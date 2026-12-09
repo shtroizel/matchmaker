@@ -272,7 +272,9 @@ foreach(name small unmarked)
 endforeach()
 
 # base_refuses_<name>: a file that is no base is refused with the reason: one that is no matchable text of
-# a base, a name that is neither a dataset's nor a book's, or both's, and a mark a book can't take
+# a base, a name that is neither a dataset's nor a book's, or both's, and a mark a book can't take.
+# folder_entry lists Crumbs, the book's folder in the data directory, which is no dataset, and not the name
+# a base lists the book by
 function(add_base_refusal_test name expected file data datasets)
     add_test(NAME base_refuses_${name} COMMAND base_check ${file} ${data} ${datasets})
     set_tests_properties(base_refuses_${name} PROPERTIES
@@ -292,6 +294,7 @@ foreach(refusal
     "no_entries|lists no dataset and no book"
     "unknown_entry|'moby-word-plurals' names no dataset and no book"
     "path_entry|'\\.\\./expected/fallows' names no dataset and no book"
+    "folder_entry|'Crumbs' names no dataset and no book"
     "book_annotates|'crumbs' is a book, and annotate_only marks a dataset"
     "book_walled|'crumbs' is a book, and wall marks a dataset"
     "mark_two|'fallows': annotate_only is not a 0 or a 1"

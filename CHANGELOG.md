@@ -28,8 +28,8 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   marks two word lists of `all` to annotate, a base that declares one mark or none, and a refusal for
   each reason a file is no base the reader can take: other than the one matchable, names that are no
   strings, a property that is no mark, no `base` attribute, no entry, a mark that is no 0 or 1, a name
-  that is neither a dataset's nor a book's or is both's, and a mark on a book. reader_refuses_base:
-  data_reader stops at such a file before it writes anything
+  that is neither a dataset's nor a book's (a folder of the data directory among them) or is both's, and
+  a mark on a book. reader_refuses_base: data_reader stops at such a file before it writes anything
 - options tests for `--base` (a path, one from the current directory, a name that is no path, no file,
   with `-r` and with `-f`), for the long names of `-r` and `-f`, and for each option that is gone;
   base_required tests: a build from nothing without `--base` stops and leaves a build directory as it
