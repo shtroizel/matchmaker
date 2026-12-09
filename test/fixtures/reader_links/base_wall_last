@@ -1,0 +1,11 @@
+# matchable text 1
+# the entries of base with the walled dataset last, which gives the same links
+attribute base base_wall_last
+matchable base
+  names strings
+  property int8_t annotate_only
+  property int8_t wall
+dictionary
+fallows  annotate_only=1
+moby-thesaurus  annotate_only=1
+crumbs-hints  wall=1

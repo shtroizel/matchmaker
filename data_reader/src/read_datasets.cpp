@@ -1,72 +1,46 @@
 #include <read_datasets.h>
 
-#include <cstddef>
 #include <cstdlib>
 #include <iostream>
 #include <string>
 #include <utility>
 #include <vector>
 
+#include <base.h>
 #include <dataset.h>
 #include <WordData.h>
 
 
 
-namespace
+bool read_dataset(SerialTask::Type task)
 {
-    dataset::Contributions loaded(std::filesystem::path const & path)
+    base::Entry & entry = base::entry(task.as_dataset());
+    dataset::Contributions contributions;
+    std::vector<std::pair<std::string, std::string>> attributes;
+    std::string error;
+    if (!contributions.load(entry.dataset.string(), attributes, error))
     {
-        dataset::Contributions contributions;
-        std::vector<std::pair<std::string, std::string>> attributes;
-        std::string error;
-        if (!contributions.load(path.string(), attributes, error))
-        {
-            std::cout << "\n" << path.string() << ": " << error << std::endl;
-            std::exit(1);
-        }
-        return contributions;
+        std::cout << "\n" << entry.dataset.string() << ": " << error << std::endl;
+        std::exit(1);
     }
 
-
-
-    void add_words(dataset::Contributions const & contributions, SerialTask::Type task)
-    {
-        for (auto const & word : contributions.words())
-        {
-            ++task.as_mutable_progress();
-            if (!dataset::printable(word.spelling))
-                continue;
-
-            WordData::word_attribute::Flags attributes;
-            for (auto const & flag : word.flags.currently_set())
-                attributes.set(WordData::word_attribute::from_string(flag.as_string()));
-            WordData::add_word(word.spelling, attributes, task, word.pos);
-            SerialTask::check_progress(task);
-        }
-    }
-}
-
-
-
-bool read_datasets(SerialTask::Type task)
-{
-    std::vector<dataset::Contributions> datasets;
-    size_t words{0};
-    for (auto const & name : task.as_datasets_vect())
-    {
-        datasets.push_back(loaded(std::filesystem::path{WordData::datasets_dir()} / name));
-        words += datasets.back().words().size();
-    }
-    task.set_goal(words);
+    task.set_goal(contributions.words().size());
     task.set_progress(0);
-    for (auto const & contributions : datasets)
-        add_words(contributions, task);
+    bool linked{entry.wall};
+    for (auto const & word : contributions.words())
+    {
+        ++task.as_mutable_progress();
+        linked = linked || !word.syn.empty() || !word.ant.empty();
+        if (!dataset::printable(word.spelling))
+            continue;
+
+        WordData::word_attribute::Flags attributes_of_word;
+        for (auto const & flag : word.flags.currently_set())
+            attributes_of_word.set(WordData::word_attribute::from_string(flag.as_string()));
+        WordData::add_word(word.spelling, attributes_of_word, !entry.annotate_only, word.pos);
+        SerialTask::check_progress(task);
+    }
+    if (linked)
+        entry.kept = std::move(contributions);
     return true;
-}
-
-
-
-void read_dataset(std::filesystem::path const & path, SerialTask::Type task)
-{
-    add_words(loaded(path), task);
 }

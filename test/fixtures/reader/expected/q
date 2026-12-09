@@ -78,7 +78,8 @@
 [Presidecy] pos= os=104
 [Presidency] pos= os=118
 [Q] pos= os=17
-[shtroizel] pos= os=132
+[Shtroizel] pos=N os=132 name
+[shtroizel] pos=N os=132 name
 [spot] pos= os=70
 [t] pos= os=20
 [text] pos= os=69

@@ -320,54 +320,48 @@ add_test(
 set_tests_properties(base_refuses_stops PROPERTIES LABELS reader WILL_FAIL TRUE)
 
 
-# reader_words_<name>: the words the data reader keeps from the fixture data and its datasets for these
-# tasks, in this dictionary mode, with their properties
-# (test/fixtures/reader/expected/<name>)
-function(add_reader_words_test name mode)
+# reader_words_<name>: the words the data reader keeps from the fixture data and its datasets for the
+# entries of a base, with their properties (test/fixtures/reader/expected/<name>): for the bases of
+# data_reader/bases, and for bases of test/fixtures/reader/bases that list one source each
+function(add_reader_words_test name base)
     add_test(
         NAME reader_words_${name}
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
                 ${READER_EXPECTED}/${name}
-                $<TARGET_FILE:reader_fixture> ${READER_DATA} ${READER_DATASETS} ${mode}
+                $<TARGET_FILE:reader_fixture> ${READER_DATA} ${READER_DATASETS} ${base}
                 ${CMAKE_CURRENT_BINARY_DIR}/reader_words_${name} ${ARGN}
     )
     set_tests_properties(reader_words_${name} PROPERTIES LABELS reader)
 endfunction()
 
-set(READ_3201
-    "reading 3201 (SINGLE)" "reading 3201 (COMPOUND)" "reading 3201 (COMMON)" "reading 3201 (NAMES)"
-    "reading 3201 (NAMES-F)" "reading 3201 (NAMES-M)" "reading 3201 (PLACES)" "reading 3201 (CROSSWD)"
-    "reading 3201 (CRSWD D)" "reading 3201 (ACRONYMS)"
-)
-set(READ_DICTIONARIES ${READ_3201} "reading 3202" "reading 3203")
+set(READER_BASES ${FIXTURES}/reader/bases)
+foreach(name 3201 3202 3203 hints crumbs)
+    add_reader_words_test(${name} ${READER_BASES}/${name})
+endforeach()
+foreach(name all reduced q)
+    add_reader_words_test(${name} ${BASES}/${name})
+endforeach()
+# reader_words_shtroizel: the words of the dataset written by hand, which is kept with the data, saved too
+add_reader_words_test(shtroizel ${READER_BASES}/shtroizel save)
 
-add_reader_words_test(3201 all ${READ_3201})
-add_reader_words_test(3202 all "reading 3202")
-add_reader_words_test(3203 all "reading 3203")
-add_reader_words_test(hints all "reading hints")
-add_reader_words_test(crumbs all "reading Crumbs")
-add_reader_words_test(all all ${READ_DICTIONARIES} "reading Crumbs" "reading hints")
-add_reader_words_test(reduced reduced ${READ_DICTIONARIES} "reading Crumbs" "reading hints")
-add_reader_words_test(none none ${READ_DICTIONARIES} "reading Crumbs" "reading hints")
-# reader_words_shtroizel: saving adds the words of the dataset written by hand, in every mode
-add_reader_words_test(shtroizel none "saving matchables")
-
-# reader_refuses_dataset: the reader says which dataset doesn't load and why, here a folder without the
-# dataset; reader_refuses_dataset_stops: and it stops there
+# reader_refuses_dataset: the reader says which dataset doesn't load and why, here a file that holds a
+# dataset of another name; reader_refuses_dataset_stops: and it stops there
 foreach(name reader_refuses_dataset reader_refuses_dataset_stops)
     add_test(
         NAME ${name}
-        COMMAND reader_fixture ${READER_DATA} ${FIXTURES}/importers/refused all
-                ${CMAKE_CURRENT_BINARY_DIR}/${name} "reading 3202"
+        COMMAND reader_fixture ${READER_DATA} ${FIXTURES}/reader/refused ${READER_BASES}/3202
+                ${CMAKE_CURRENT_BINARY_DIR}/${name}
     )
 endforeach()
 set_tests_properties(reader_refuses_dataset PROPERTIES
-    LABELS reader PASS_REGULAR_EXPRESSION "refused/moby-thesaurus: cannot be read"
+    LABELS reader
+    PASS_REGULAR_EXPRESSION
+        "refused/moby-thesaurus: is the dataset 'moby-word-single', which is not its file's name"
 )
 set_tests_properties(reader_refuses_dataset_stops PROPERTIES LABELS reader WILL_FAIL TRUE)
 
-# reader_header: the leaf list and the leaf header saving writes for words added as the reading tasks add
-# them, byte for byte
+# reader_header: the leaf list and the leaf header saving writes for words added as the reader's sources
+# add them, byte for byte
 add_executable(reader_header_check reader_header_check.cpp)
 target_link_libraries(reader_header_check reader)
 add_test(
@@ -388,64 +382,57 @@ add_test(
             ${READER_EXPECTED}/mini_library
             $<TARGET_FILE:reader_lookups_check> ${READER_DATA} ${READER_DATASETS}
             ${CMAKE_CURRENT_BINARY_DIR}/reader_lookups
+            ${READER_BASES}/all_but_shtroizel ${READER_BASES}/shtroizel
 )
 set_tests_properties(reader_lookups PROPERTIES LABELS reader)
 
-# reader_links: the data reader's link tasks and its reflections on the datasets of
-# test/fixtures/reader_links/datasets, with a dictionary of the test's in the word table: the hint words and
-# the words of the dataset `dictionary`. It holds which word each word of a dataset means, the wall
-# around the hint words, the order of a term's links and the reflections. The expected lists are the
-# ones the reader's tasks gave when they read the sources those datasets were imported from
+# reader_links: the data reader's linking and its reflections on the datasets of
+# test/fixtures/reader_links/datasets, by the base beside them: the hint words, which it walls, and the
+# words of the dataset `dictionary` are the terms, and two datasets that only annotate link them. It holds
+# which word each word of a dataset means, the wall around the hint words, the order of a term's links
+# and the reflections. The expected lists are the ones the reader's tasks gave when they read the sources
+# those datasets were imported from. reader_links_wall_last: the same lists from a base that lists the
+# walled dataset last
 add_executable(reader_links_check reader_links_check.cpp)
 target_link_libraries(reader_links_check reader)
-add_test(
-    NAME reader_links
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
-            ${FIXTURES}/reader_links/expected/links
-            $<TARGET_FILE:reader_links_check> ${FIXTURES}/reader_links/datasets crumbs-hints dictionary
-)
-set_tests_properties(reader_links PROPERTIES LABELS reader)
-
-# reader_links_refuses_dataset: a link task says which dataset doesn't load and why, here a folder that
-# has the dictionary's dataset and none to link; reader_links_refuses_dataset_stops: and the reader stops
-# there
-foreach(name reader_links_refuses_dataset reader_links_refuses_dataset_stops)
+foreach(name base base_wall_last)
+    string(REPLACE base links test ${name})
     add_test(
-        NAME ${name}
-        COMMAND reader_links_check ${FIXTURES}/importers/encodings/expected moby-word-names
+        NAME reader_${test}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+                ${FIXTURES}/reader_links/expected/links
+                $<TARGET_FILE:reader_links_check> ${FIXTURES}/reader_links/${name}
+                ${FIXTURES}/reader_links/datasets
     )
+    set_tests_properties(reader_${test} PROPERTIES LABELS reader)
 endforeach()
-set_tests_properties(reader_links_refuses_dataset PROPERTIES
-    LABELS reader PASS_REGULAR_EXPRESSION "expected/crumbs-hints: cannot be read"
-)
-set_tests_properties(reader_links_refuses_dataset_stops PROPERTIES LABELS reader WILL_FAIL TRUE)
 
-# reader_writes: every file data_reader writes from the fixture data and its datasets, run as
-# build_and_install.py runs it, by the SHA-256 of its content: the leaf headers, the leaf list, the book
-# vocabulary, ordinal_summation.h and the generated arrays, here in the text form, which is the same on
-# every machine. A leaf budget of 10 gives several leaves, and an array budget of 350 a file or a few
-# for each array. reader_writes_q: the same as a build with -q runs it. The expected files list what the
-# two readers wrote that this one was made of
-function(add_reader_writes_test name dictionary books)
+# reader_writes: every file data_reader writes from the fixture data and its datasets by the base all, run
+# as build_and_install.py runs it, by the SHA-256 of its content: the leaf headers, the leaf list, the
+# book vocabulary, ordinal_summation.h and the generated arrays, here in the text form, which is the same
+# on every machine. A leaf budget of 10 gives several leaves, and an array budget of 350 a file or a few
+# for each array. reader_writes_q: the same by the base q. The expected files list what the two readers
+# wrote that this one was made of
+function(add_reader_writes_test name base)
     add_test(
         NAME ${name}
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
                 ${READER_EXPECTED}/${name}
                 ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/reader_writes.py
-                $<TARGET_FILE:data_reader> ${READER_DATA} ${READER_DATASETS}
-                ${CMAKE_CURRENT_BINARY_DIR}/${name} 3 ${dictionary} ${books} 10 350 text
+                $<TARGET_FILE:data_reader> ${READER_DATA} ${READER_DATASETS} ${BASES}/${base}
+                ${CMAKE_CURRENT_BINARY_DIR}/${name} 3 10 350 text
     )
     set_tests_properties(${name} PROPERTIES LABELS reader)
 endfunction()
-add_reader_writes_test(reader_writes all all)
-add_reader_writes_test(reader_writes_q none Crumbs)
+add_reader_writes_test(reader_writes all)
+add_reader_writes_test(reader_writes_q q)
 
-# reader_defaults: given its three directories alone, data_reader writes what the arguments that state its
-# defaults give
+# reader_defaults: given its two directories, its base and its workspace alone, data_reader writes what
+# the arguments that state its defaults give
 add_test(
     NAME reader_defaults
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/reader_defaults_check.py
-            $<TARGET_FILE:data_reader> ${READER_DATA} ${READER_DATASETS}
+            $<TARGET_FILE:data_reader> ${READER_DATA} ${READER_DATASETS} ${BASES}/all
             ${CMAKE_CURRENT_BINARY_DIR}/reader_defaults
 )
 set_tests_properties(reader_defaults PROPERTIES LABELS reader)
@@ -455,7 +442,7 @@ set_tests_properties(reader_defaults PROPERTIES LABELS reader)
 add_test(
     NAME reader_stops
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/reader_stops_check.py
-            $<TARGET_FILE:data_reader> ${READER_DATA} ${READER_DATASETS}
+            $<TARGET_FILE:data_reader> ${READER_DATA} ${READER_DATASETS} ${BASES}/all
             ${CMAKE_CURRENT_BINARY_DIR}/reader_stops
 )
 set_tests_properties(reader_stops PROPERTIES LABELS reader)
@@ -465,32 +452,48 @@ set_tests_properties(reader_stops PROPERTIES LABELS reader)
 function(add_reader_refuses_test name)
     add_test(
         NAME reader_refuses_${name}
-        COMMAND data_reader ${READER_DATA} ${READER_DATASETS} ${CMAKE_CURRENT_BINARY_DIR}/reader_refuses
-                ${ARGN}
+        COMMAND data_reader ${READER_DATA} ${READER_DATASETS} ${BASES}/all
+                ${CMAKE_CURRENT_BINARY_DIR}/reader_refuses ${ARGN}
     )
     set_tests_properties(reader_refuses_${name} PROPERTIES
-        LABELS reader PASS_REGULAR_EXPRESSION "program expects 3 to 9 arguments"
+        LABELS reader PASS_REGULAR_EXPRESSION "program expects 4 to 8 arguments"
     )
 endfunction()
-add_reader_refuses_test(dictionary 3 some all 10 350 text)
-add_reader_refuses_test(books 3 all Tome 10 350 text)
-add_reader_refuses_test(leaf_budget 3 all all 0 350 text)
-add_reader_refuses_test(array_budget 3 all all 10 0 text)
-add_reader_refuses_test(array_form 3 all all 10 350 octal)
-add_reader_refuses_test(a_tenth_argument 3 all all 10 350 text more)
-add_test(NAME reader_refuses_two_arguments COMMAND data_reader ${READER_DATA} ${READER_DATASETS})
-set_tests_properties(reader_refuses_two_arguments PROPERTIES
-    LABELS reader PASS_REGULAR_EXPRESSION "program expects 3 to 9 arguments"
+add_reader_refuses_test(leaf_budget 3 0 350 text)
+add_reader_refuses_test(array_budget 3 10 0 text)
+add_reader_refuses_test(array_form 3 10 350 octal)
+add_reader_refuses_test(a_ninth_argument 3 10 350 text more)
+add_test(
+    NAME reader_refuses_three_arguments
+    COMMAND data_reader ${READER_DATA} ${READER_DATASETS} ${BASES}/all
 )
+set_tests_properties(reader_refuses_three_arguments PROPERTIES
+    LABELS reader PASS_REGULAR_EXPRESSION "program expects 4 to 8 arguments"
+)
+
+# reader_refuses_base: data_reader says why a file is no base it can read, here one that lists a dataset
+# the datasets directory lacks, before it writes anything; reader_refuses_base_stops: and it stops there
+foreach(name reader_refuses_base reader_refuses_base_stops)
+    add_test(
+        NAME ${name}
+        COMMAND data_reader ${READER_DATA} ${READER_DATASETS} ${BASE_FIXTURES}/refused/unknown_entry
+                ${CMAKE_CURRENT_BINARY_DIR}/reader_refuses_base
+    )
+endforeach()
+set_tests_properties(reader_refuses_base PROPERTIES
+    LABELS reader
+    PASS_REGULAR_EXPRESSION "unknown_entry: 'moby-word-plurals' names no dataset and no book"
+    FAIL_REGULAR_EXPRESSION "------>"
+)
+set_tests_properties(reader_refuses_base_stops PROPERTIES LABELS reader WILL_FAIL TRUE)
 
 # reader_saved: saving writes one header per leaf with words, declaring exactly its words and their
 # property values, and the leaf list; the word table has the words in strict term order, each looking
 # itself up
 add_test(
     NAME reader_saved
-    COMMAND reader_fixture ${READER_DATA} ${READER_DATASETS} all
-            ${CMAKE_CURRENT_BINARY_DIR}/reader_saved ${READ_DICTIONARIES} "reading Crumbs" "reading hints"
-            "saving matchables"
+    COMMAND reader_fixture ${READER_DATA} ${READER_DATASETS} ${BASES}/all
+            ${CMAKE_CURRENT_BINARY_DIR}/reader_saved save
 )
 set_tests_properties(reader_saved PROPERTIES
     LABELS reader
@@ -503,9 +506,8 @@ set_tests_properties(reader_saved PROPERTIES
 # a full build do
 add_test(
     NAME reader_saved_grown
-    COMMAND reader_fixture ${READER_DATA} ${READER_DATASETS} all
-            ${CMAKE_CURRENT_BINARY_DIR}/reader_saved_grown ${READ_DICTIONARIES} "reading Crumbs"
-            "reading hints" "saving matchables"
+    COMMAND reader_fixture ${READER_DATA} ${READER_DATASETS} ${BASES}/all
+            ${CMAKE_CURRENT_BINARY_DIR}/reader_saved_grown save
 )
 set_tests_properties(reader_saved_grown PROPERTIES
     LABELS reader
@@ -536,9 +538,9 @@ set_tests_properties(reader_round_trip_grown PROPERTIES
 
 
 
-# full_data: the data reader's reading tasks over all of data_reader/data and the datasets import_full
-# writes from it;
-# reader_full.py checks how the modes relate and prints counts compared with expected/full
+# full_data: the words the data reader keeps from all of data_reader/data and the datasets import_full
+# writes from it, by each base of data_reader/bases; reader_full.py checks how the three relate and prints
+# counts compared with expected/full
 set(FULL_DATA ${CMAKE_CURRENT_BINARY_DIR}/full_data)
 set(IMPORT_FULL ${CMAKE_CURRENT_BINARY_DIR}/import_full)
 add_test(
@@ -561,7 +563,7 @@ add_test(
     NAME reader_full
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py ${READER_EXPECTED}/full
             ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/reader_full.py $<TARGET_FILE:reader_fixture>
-            ${FULL_DATA} ${IMPORT_FULL} ${CMAKE_CURRENT_BINARY_DIR}/reader_full
+            ${FULL_DATA} ${IMPORT_FULL} ${BASES} ${CMAKE_CURRENT_BINARY_DIR}/reader_full
 )
 set_tests_properties(reader_full PROPERTIES LABELS full_data FIXTURES_REQUIRED "full_data;import_full")
 

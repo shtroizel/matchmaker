@@ -107,7 +107,8 @@
 [quu] pos= os=59
 [quux] pos=N os=83
 [saw] pos= os=43
-[shtroizel] pos= os=132
+[Shtroizel] pos=N os=132 name
+[shtroizel] pos=N os=132 name
 [spot] pos= os=70
 [T] pos= os=20
 [t] pos= os=20

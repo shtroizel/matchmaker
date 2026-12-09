@@ -262,7 +262,7 @@ def two_stage_dir(build_dir):
 
 
 def build_and_install(retain, force_stage_1, jobs,
-                      build_dir, install_dir, atomic_libs, q, debug, dictionary, books, skip_tests,
+                      build_dir, install_dir, atomic_libs, q, debug, dictionary, skip_tests,
                       data_dir, export, linker, leaf_budget, array_budget, array_form):
 
     start_dir = os.getcwd()
@@ -377,8 +377,10 @@ def build_and_install(retain, force_stage_1, jobs,
 
         # run the data reader, which writes the leaves and the generated arrays into the workspace
         print('\n\nreading data...\n')
-        run_data_reader_cmd = [data_reader, data_reader_data, datasets_dir, workspace_dir, jobs,
-                               dictionary, books, leaf_budget, array_budget, array_form]
+        base = matchmaker_root + 'data_reader/bases/' + {'all': 'all', 'reduced': 'reduced',
+                                                          'none': 'q'}[dictionary]
+        run_data_reader_cmd = [data_reader, data_reader_data, datasets_dir, base, workspace_dir, jobs,
+                               leaf_budget, array_budget, array_form]
         if subprocess.run(run_data_reader_cmd).returncode != 0:
             print('\ndata_reader failed')
             print('\nbuild command was: ' + ' '.join(build_data_reader_cmd))
@@ -605,7 +607,7 @@ def main():
         print('timing each compile into ' + time_compiles)
 
     build_and_install(retain, force_stage_1, jobs, build_dir,
-                      install_dir, atomic_libs, q, debug, dictionary, books, skip_tests, data_dir, export,
+                      install_dir, atomic_libs, q, debug, dictionary, skip_tests, data_dir, export,
                       linker, leaf_budget, array_budget, array_form)
 
     exit(0)

@@ -168,7 +168,6 @@ void trim_word(char ch, std::string & word);
 void tokenize(std::string const & str, char const delim, std::vector<std::string> & out);
 
 bool add_embedded(
-    SerialTask::Type task,
     int post,
     int linked_text,
     std::string const & line,
@@ -204,7 +203,6 @@ bool read_crumbs(SerialTask::Type task)
         WordData::add_book_vocab(
             code.as_string(),
             WordData::word_attribute::Flags(),
-            task,
             vocab_file,
             encounters
         );
@@ -254,7 +252,7 @@ bool read_crumbs(SerialTask::Type task)
     // the text lacks them
     // (added last, so the vocabulary order of a text that has them is unchanged)
     for (std::string const word : {"Crumbs", "Q"})
-        WordData::add_book_vocab(word, WordData::word_attribute::Flags(), task, vocab_file, encounters);
+        WordData::add_book_vocab(word, WordData::word_attribute::Flags(), vocab_file, encounters);
 
     fclose(vocab_file);
     vocab_file = nullptr;
@@ -360,7 +358,7 @@ ParseStatus::Type parse_post_start(
     }
 
     WordData::word_attribute::Flags attributes = base_attributes;
-    WordData::add_book_vocab(post_as_str, attributes, task, vocab_file, encounters);
+    WordData::add_book_vocab(post_as_str, attributes, vocab_file, encounters);
 
     // read date/time line
     if (!read_crumbs_line(task, input_file, line, attributes))
@@ -432,7 +430,7 @@ ParseStatus::Type parse_post_start(
     terms.insert(terms.end(), tokenized_date.begin(), tokenized_date.end());
     terms.insert(terms.end(), tokenized_time.begin(), tokenized_time.end());
     for (auto const & word : terms)
-        WordData::add_book_vocab(word, attributes, task, vocab_file, encounters);
+        WordData::add_book_vocab(word, attributes, vocab_file, encounters);
 
     return ParseStatus::Success::grab();
 }
@@ -468,7 +466,7 @@ ParseStatus::Type parse_linked_post(
         else
             --i;
     }
-    WordData::add_book_vocab(link_number_as_string, base_attributes, task, vocab_file, encounters);
+    WordData::add_book_vocab(link_number_as_string, base_attributes, vocab_file, encounters);
     std::string extra_chars;
     for (; i < line_without_start_code.size(); ++i)
         extra_chars += line_without_start_code[i];
@@ -576,6 +574,7 @@ ParseStatus::Type parse_image(
     std::map<std::string, WordData::Encountered::Type> & encounters
 )
 {
+    (void) task;
     (void) input_file;
 
     LineStartCode::Type start_code = LineStart_as_code.at(LineStart::Image::grab());
@@ -590,7 +589,7 @@ ParseStatus::Type parse_image(
     if (!within_linked_post)
         l.insert(start_code.as_string().size(), std::to_string(post) + "_");
 
-    WordData::add_book_vocab(l, base_attributes, task, vocab_file, encounters);
+    WordData::add_book_vocab(l, base_attributes, vocab_file, encounters);
 
     return ParseStatus::Success::grab();
 }
@@ -608,11 +607,12 @@ ParseStatus::Type parse_link(
 )
 {
     (void) post;
+    (void) task;
     (void) input_file;
     (void) within_linked_post;
 
     for (char ch : line)
-        WordData::add_book_vocab(std::string(1, ch), base_attributes, task, vocab_file, encounters);
+        WordData::add_book_vocab(std::string(1, ch), base_attributes, vocab_file, encounters);
     return ParseStatus::Success::grab();
 }
 
@@ -628,16 +628,17 @@ ParseStatus::Type parse_body_line(
     std::map<std::string, WordData::Encountered::Type> & encounters
 )
 {
+    (void) task;
     (void) input_file;
     (void) within_linked_post;
 
     // add entire line as a phrase
     WordData::word_attribute::Flags att = base_attributes;
     att.set(WordData::word_attribute::phrase::grab());
-    WordData::add_book_vocab(line, att, task, vocab_file, encounters);
+    WordData::add_book_vocab(line, att, vocab_file, encounters);
 
     // add all of the line's embedded words
-    if (!add_embedded(task, post, -1, line, base_attributes, vocab_file, encounters))
+    if (!add_embedded(post, -1, line, base_attributes, vocab_file, encounters))
         return ParseStatus::Failed::grab();
 
     return ParseStatus::Success::grab();
@@ -826,7 +827,6 @@ void tokenize(std::string const & str, char const delim, std::vector<std::string
 
 
 bool add_embedded(
-    SerialTask::Type task,
     int post,
     int linked_text,
     std::string const & line,
@@ -860,7 +860,7 @@ bool add_embedded(
 
             if (token.rfind("http", 0) == 0)
             {
-                WordData::add_book_vocab(token, attributes, task, vocab_file, encounters);
+                WordData::add_book_vocab(token, attributes, vocab_file, encounters);
             }
             else
             {
@@ -928,19 +928,19 @@ bool add_embedded(
                     else if (!has_left_bracket && has_right_bracket)
                         strip_word(']', slash_token);
 
-                    WordData::add_book_vocab(slash_token, attributes, task, vocab_file, encounters);
+                    WordData::add_book_vocab(slash_token, attributes, vocab_file, encounters);
 
                     // split on '='
                     std::vector<std::string> tokenized_on_eq;
                     tokenize(slash_token, '=', tokenized_on_eq);
                     for (auto & eq_token : tokenized_on_eq)
-                        WordData::add_book_vocab(eq_token, attributes, task, vocab_file, encounters);
+                        WordData::add_book_vocab(eq_token, attributes, vocab_file, encounters);
 
                     // for words with brackets, add version of word without brackets
                     bool had_brackets = strip_word('[', slash_token);
                     had_brackets = strip_word(']', slash_token) || had_brackets;
                     if (had_brackets)
-                        WordData::add_book_vocab(slash_token, attributes, task, vocab_file, encounters);
+                        WordData::add_book_vocab(slash_token, attributes, vocab_file, encounters);
                 }
             }
 //                         std::cout << "adding word: " << token << std::endl;
@@ -963,7 +963,7 @@ bool add_embedded(
                 if (has_space)
                     att.set(WordData::word_attribute::phrase::grab());
 
-                WordData::add_book_vocab(phrase, att, task, vocab_file, encounters);
+                WordData::add_book_vocab(phrase, att, vocab_file, encounters);
                 // std::cout << "adding phrase: " << phrase << std::endl;
             }
         };

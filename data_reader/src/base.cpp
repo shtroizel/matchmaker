@@ -1,6 +1,8 @@
 #include <base.h>
 
 #include <algorithm>
+#include <cstdlib>
+#include <iostream>
 #include <utility>
 
 #include <matchable/MatchableMaker.h>
@@ -24,7 +26,7 @@ namespace
     // the file of the dataset of that name in a directory, empty when the directory has none
     std::filesystem::path dataset_in(std::string const & directory, std::string const & name)
     {
-        if (name.empty() || std::filesystem::path{name}.filename() != name)
+        if (directory.empty() || name.empty() || std::filesystem::path{name}.filename() != name)
             return {};
         std::filesystem::path const file = std::filesystem::path{directory} / name;
         return std::filesystem::is_regular_file(file) ? file : std::filesystem::path{};
@@ -120,5 +122,61 @@ namespace base
         entries = std::move(read);
         error.clear();
         return true;
+    }
+
+
+
+    std::string & name() { static std::string s; return s; }
+    std::vector<Entry> & entries() { static std::vector<Entry> list; return list; }
+
+
+
+    Entry & entry(std::string const & name)
+    {
+        for (auto & listed : entries())
+            if (listed.name == name)
+                return listed;
+        std::cout << "the base lists no '" << name << "'" << std::endl;
+        abort();
+    }
+
+
+
+    void read(Run const & run)
+    {
+        for (bool const annotating : {false, true})
+        {
+            for (auto const & listed : entries())
+            {
+                if (listed.annotate_only != annotating)
+                    continue;
+                if (listed.book.is_nil())
+                {
+                    SerialTask::reading::grab().set_dataset(listed.name);
+                    run(SerialTask::reading::grab());
+                    continue;
+                }
+                for (auto const & task : SerialTask::variants_by_index())
+                {
+                    if (task == SerialTask::saving_spc_matchables::grab())
+                        break;
+                    if (SerialTask::book_of(task) == listed.book)
+                        run(task);
+                }
+            }
+        }
+    }
+
+
+
+    void link(Run const & run)
+    {
+        for (auto const & listed : entries())
+        {
+            if (listed.kept.words().empty())
+                continue;
+            SerialTask::linking::grab().set_dataset(listed.name);
+            run(SerialTask::linking::grab());
+        }
     }
 }

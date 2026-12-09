@@ -1,0 +1,14 @@
+# matchable text 1
+attribute base 3201
+matchable base
+  names strings
+moby-word-single
+moby-word-compound
+moby-word-common
+moby-word-names
+moby-word-female-names
+moby-word-male-names
+moby-word-places
+moby-word-crosswords
+moby-word-crosswords-delta
+moby-word-acronyms

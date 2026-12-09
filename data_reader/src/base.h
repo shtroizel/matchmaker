@@ -1,10 +1,14 @@
 #pragma once
 
 #include <filesystem>
+#include <functional>
 #include <string>
 #include <vector>
 
 #include <matchmaker/data_reader_common.h>
+
+#include <dataset.h>
+#include <SerialTask.h>
 
 
 
@@ -25,6 +29,8 @@ namespace base
         bool annotate_only{false};
         // a dataset whose words take links from it alone
         bool wall{false};
+        // a dataset's words with their links, from the reading of a dataset that has links or is walled
+        dataset::Contributions kept;
     };
 
 
@@ -40,4 +46,22 @@ namespace base
         std::vector<Entry> & entries,
         std::string & error
     );
+
+
+    // the base the reader builds from: its name and its entries in listed order
+    std::string & name();
+    std::vector<Entry> & entries();
+
+    // the entry of that name
+    Entry & entry(std::string const & name);
+
+    using Run = std::function<void (SerialTask::Type)>;
+
+    // Has run() run the tasks that read the entries for their words: the entries that add words in
+    // listed order, then the datasets that only annotate, in listed order, so they see every word. A
+    // book's tasks are the ones declared for it ahead of saving matchables, and a dataset's is reading
+    void read(Run const & run);
+
+    // has run() run linking for each dataset reading kept, in listed order
+    void link(Run const & run);
 }

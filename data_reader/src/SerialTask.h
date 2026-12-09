@@ -17,38 +17,24 @@ MATCHABLE_FWD(SerialTask)
 using run_func = std::function<bool (SerialTask::Type)>;
 
 // The reader's tasks, in the order they are declared in. The tasks ahead of saving matchables read the
-// sources for their words, in WordData::reading_order(); the tasks after it work on every word by its
-// alphabetic index (terms.h)
-// datasets: the datasets a task reads or takes links from, by name
+// base's entries for their words: a book's own tasks, and reading for each dataset. The tasks after it
+// work on every word by its alphabetic index (terms.h), linking once for each dataset with links
+// dataset: the dataset reading or linking works on, by its name in the base
 PROPERTYx6_MATCHABLE(
     run_func, run,
     unsigned long, progress,
     unsigned long, goal,
     int, progress_steps,
     int, printed_progress,
-    std::string, datasets,
+    std::string, dataset,
 
     SerialTask,
 
     reading_spc_Crumbs,
-    reading_spc_hints,
-    reading_spc_3201_spc__parl_SINGLE_parr_,
-    reading_spc_3201_spc__parl_COMPOUND_parr_,
-    reading_spc_3201_spc__parl_COMMON_parr_,
-    reading_spc_3201_spc__parl_NAMES_parr_,
-    reading_spc_3201_spc__parl_NAMES_mns_F_parr_,
-    reading_spc_3201_spc__parl_NAMES_mns_M_parr_,
-    reading_spc_3201_spc__parl_PLACES_parr_,
-    reading_spc_3201_spc__parl_CROSSWD_parr_,
-    reading_spc_3201_spc__parl_CRSWD_spc_D_parr_,
-    reading_spc_3201_spc__parl_ACRONYMS_parr_,
-    reading_spc_3202,
-    reading_spc_3203,
+    reading,
     saving_spc_matchables,
     discover_spc_book_spc_vocabulary,
-    linking_spc_hints,
-    linking_spc_51155,
-    linking_spc_3202,
+    linking,
     fill_spc_reflections,
     calculating_spc_longest_spc_words,
     discover_spc_embedded_spc_words,
@@ -63,6 +49,12 @@ PROPERTYx6_MATCHABLE(
 namespace SerialTask
 {
     void reset_progress();
+    // the task starts with no progress made or printed: reading and linking run once for each dataset
+    void reset_progress(SerialTask::Type task);
     void check_progress(SerialTask::Type task);
+    // prints what is left of the line of a task that ended well, up to its SUCCESS
+    void finish_progress(SerialTask::Type task);
     Buch::Type book_of(SerialTask::Type task);
+    // the task's name, followed by its dataset when it works on one
+    std::string label(SerialTask::Type task);
 }

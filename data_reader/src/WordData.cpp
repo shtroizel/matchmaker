@@ -119,43 +119,6 @@ namespace WordData
     std::string & leaves_filename() { static std::string s; return s; }
     int & leaf_budget() { static int budget{170}; return budget; }
 
-    dictionary_usage::Type & dictionary_mode() { static dictionary_usage::Type mode; return mode; }
-
-    bool adds_words(SerialTask::Type task)
-    {
-        return !SerialTask::book_of(task).is_nil()
-            || task == SerialTask::saving_spc_matchables::grab()
-            || dictionary_mode() == dictionary_usage::all::grab()
-            || (
-                dictionary_mode() == dictionary_usage::reduced::grab()
-                && !MATCHABLE_INSTANCE_IN(
-                    SerialTask,
-                    task,
-                    reading_spc_3201_spc__parl_SINGLE_parr_,
-                    reading_spc_3201_spc__parl_COMPOUND_parr_
-                )
-            );
-    }
-
-    std::vector<SerialTask::Type> reading_order()
-    {
-        std::vector<SerialTask::Type> adding;
-        std::vector<SerialTask::Type> annotating;
-        for (auto const & task : SerialTask::variants_by_index())
-        {
-            if (task == SerialTask::saving_spc_matchables::grab())
-                break;
-            if (!SerialTask::book_of(task).is_nil() && !selected_books().is_set(SerialTask::book_of(task)))
-                continue;
-            if (adds_words(task))
-                adding.push_back(task);
-            else
-                annotating.push_back(task);
-        }
-        adding.insert(adding.end(), annotating.begin(), annotating.end());
-        return adding;
-    }
-
     std::vector<word_attribute::Type> const & saved_attributes()
     {
         static std::vector<word_attribute::Type> const attributes{
@@ -181,7 +144,6 @@ namespace WordData
     void add_book_vocab(
         std::string const & word,
         word_attribute::Flags const & wsf,
-        SerialTask::Type task,
         FILE * vocab_file,
         std::map<std::string, Encountered::Type> & encounters
     )
@@ -196,7 +158,7 @@ namespace WordData
                 abort();
             }
 
-            add_word(word, wsf, task);
+            add_word(word, wsf, true, parts_of_speech::Flags{});
         }
     }
 
@@ -205,27 +167,14 @@ namespace WordData
     void add_word(
         std::string const & word,
         word_attribute::Flags const & wsf,
-        SerialTask::Type task
-    )
-    {
-        static parts_of_speech::Flags const empty_pos_flags;
-        add_word(word, wsf, task, empty_pos_flags);
-    }
-
-
-
-    void add_word(
-        std::string const & word,
-        word_attribute::Flags const & wsf,
-        SerialTask::Type task,
+        bool adds,
         parts_of_speech::Flags const & pos_flags
     )
     {
         if (word.empty() || wsf.is_set(word_attribute::invisible_ascii::grab()))
             return;
 
-        // a source that only annotates adds no word
-        Word * const kept = adds_words(task) ? &words().add(word) : words().find(word);
+        Word * const kept = adds ? &words().add(word) : words().find(word);
         if (nullptr == kept)
             return;
 
