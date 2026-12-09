@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # reader_writes.py <data reader> <data dir> <datasets dir> <base> <work dir> [argument]...
 # Runs the data reader as build_and_install.py runs it, with <work dir> as its workspace and the arguments
-# given after it. Prints how many tasks it ran, and each file it wrote with the SHA-256 of its content, by
-# path. Each folder the reader writes anew holds a file of an earlier run first, which has to be gone. The
-# line of each task has to end with SUCCESS, however little the task had to read. The reader's own output
-# goes to standard error.
+# given after it. Prints how many tasks it ran and each task in the order it ran, which for the entries of
+# the base is the order they are read and linked in, and each file it wrote with the SHA-256 of its
+# content, by path. Each folder the reader writes anew holds a file of an earlier run first, which has to
+# be gone. The line of each task has to end with SUCCESS, however little the task had to read. The
+# reader's own output goes to standard error.
 
 import hashlib
 import os
@@ -32,6 +33,8 @@ unfinished = [line for line in tasks if not line.endswith('..SUCCESS')]
 if unfinished:
     sys.exit('the line of a task has no SUCCESS at its end: ' + unfinished[0].strip())
 print('%d tasks' % len(tasks))
+for line in tasks:
+    print('    ' + line[len('       ------> '):-len('SUCCESS')].rstrip('.'))
 written = sorted(os.path.relpath(os.path.join(folder, name), work)
                  for folder, _, names in os.walk(work) for name in names)
 for path in written:

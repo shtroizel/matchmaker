@@ -1,4 +1,32 @@
 28 tasks
+    reading shtroizel
+    reading crumbs-hints
+    reading crumbs-hint-definitions
+    reading moby-word-single
+    reading moby-word-compound
+    reading moby-word-common
+    reading moby-word-names
+    reading moby-word-female-names
+    reading moby-word-male-names
+    reading moby-word-places
+    reading moby-word-crosswords
+    reading moby-word-crosswords-delta
+    reading moby-word-acronyms
+    reading moby-thesaurus
+    reading moby-part-of-speech
+    reading fallows
+    saving matchables
+    discover book vocabulary
+    linking crumbs-hints
+    linking fallows
+    linking moby-thesaurus
+    fill reflections
+    calculating longest words
+    discover embedded words
+    generating ordinal_summation.h
+    creating books
+    recording word locations
+    writing relations
 bf5fb5183030c131e31d6f9aabc25dd68dc090c1f9f811f8e510ff71eaeb0e4f  generated_include/matchmaker/generated_matchables/4x2dHx27_815571d50870/4x2dHx27_815571d50870.h
 95d0ad8c2ec3c002e18282169afd0ecd4f468b2f8a177dcb92e512394b057671  generated_include/matchmaker/generated_matchables/A_fc4c860222ec/A_fc4c860222ec.h
 432fe60ae38bc36381fcaf589f78c79297f8cb38716fdfe242e7556eef12e37c  generated_include/matchmaker/generated_matchables/Q_0c4c86023e1c/Q_0c4c86023e1c.h
