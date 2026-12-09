@@ -11,10 +11,10 @@ cmake_minimum_required(VERSION 3.16.3)
 #                each compile through
 #     link       workspace_common's linker choice, link pool estimate and library size check
 #     order      order.py's sort rules on fixtures/order, and its today rule against matchable's
-#     reader     the data reader, on small fixture data and the datasets written from it: the words it
-#                keeps, the leaf headers it saves, its rules for cutting the generated arrays into
-#                compiled files and for splitting a term into the terms embedded in it, the links it
-#                takes from datasets, and every file data_reader writes
+#     reader     the data reader, on small fixture data and the datasets written from it: the bases it
+#                reads, the words it keeps, the leaf headers it saves, its rules for cutting the
+#                generated arrays into compiled files and for splitting a term into the terms embedded
+#                in it, the links it takes from datasets, and every file data_reader writes
 #     importers  the importers, which write each foreign source as a dataset: their rules on small inputs,
 #                the datasets they write from the reader fixture data and from sources in Mac Roman and
 #                code page 437, and what loads as a dataset
@@ -242,6 +242,82 @@ set(READER_DATA ${FIXTURES}/reader/data)
 set(READER_EXPECTED ${FIXTURES}/reader/expected)
 # the datasets the importers write from the fixture data, which the import_ tests compare with these files
 set(READER_DATASETS ${FIXTURES}/importers/expected)
+
+
+# base_<name>: the bases of data_reader/bases, read against the fixture data and its datasets: each one's
+# name, and its entries in listed order with what each names and its marks
+# (test/fixtures/bases/expected/<name>). base_small declares the one mark it uses and lists no book, and
+# base_unmarked declares none
+set(BASES ${MATCHMAKER_ROOT}/data_reader/bases)
+set(BASE_FIXTURES ${FIXTURES}/bases)
+add_executable(base_check base_check.cpp)
+target_link_libraries(base_check reader)
+function(add_base_test name file)
+    add_test(
+        NAME base_${name}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+                ${BASE_FIXTURES}/expected/${name}
+                $<TARGET_FILE:base_check> ${file} ${READER_DATA} ${READER_DATASETS}
+    )
+    set_tests_properties(base_${name} PROPERTIES LABELS reader)
+endfunction()
+foreach(name all reduced q)
+    add_base_test(${name} ${BASES}/${name})
+endforeach()
+foreach(name small unmarked)
+    add_base_test(${name} ${BASE_FIXTURES}/accepted/${name})
+endforeach()
+
+# base_refuses_<name>: a file that is no base is refused with the reason: one that is no matchable text of
+# a base, a name that is neither a dataset's nor a book's, or both's, and a mark a book can't take
+function(add_base_refusal_test name expected file data datasets)
+    add_test(NAME base_refuses_${name} COMMAND base_check ${file} ${data} ${datasets})
+    set_tests_properties(base_refuses_${name} PROPERTIES
+        LABELS reader PASS_REGULAR_EXPRESSION ": ${expected}"
+    )
+endfunction()
+foreach(refusal
+    "version|is matchable text of a version this reader doesn't know"
+    "undeclared_mark|has a syntax error"
+    "two_matchables|holds other than one matchable named base"
+    "other_matchable|holds other than one matchable named base"
+    "plain_names|the names of its entries are not strings"
+    "other_property|its properties are not marks of a base: int8_t annotate_only and int8_t wall"
+    "other_type|its properties are not marks of a base: int8_t annotate_only and int8_t wall"
+    "no_attribute|has no base attribute"
+    "empty_attribute|has no base attribute"
+    "no_entries|lists no dataset and no book"
+    "unknown_entry|'moby-word-plurals' names no dataset and no book"
+    "path_entry|'\\.\\./expected/fallows' names no dataset and no book"
+    "book_annotates|'Crumbs' is a book, and annotate_only marks a dataset"
+    "book_walled|'Crumbs' is a book, and wall marks a dataset"
+    "mark_two|'fallows': annotate_only is not a 0 or a 1"
+    "mark_list|'crumbs-hints': wall is not a 0 or a 1"
+)
+    string(REPLACE "|" ";" refusal "${refusal}")
+    list(GET refusal 0 name)
+    list(GET refusal 1 expected)
+    add_base_refusal_test(${name} "${expected}" ${BASE_FIXTURES}/refused/${name}
+        ${READER_DATA} ${READER_DATASETS}
+    )
+endforeach()
+add_base_refusal_test(no_file "cannot be read" ${BASE_FIXTURES}/refused/no_file
+    ${READER_DATA} ${READER_DATASETS}
+)
+add_base_refusal_test(dataset_and_book "'Crumbs' names a dataset and a book"
+    ${BASE_FIXTURES}/refused/dataset_and_book ${READER_DATA} ${BASE_FIXTURES}/named_as_a_book
+)
+# with one folder as both directories, each dataset is in both
+add_base_refusal_test(two_directories
+    "'moby-word-names' names a dataset of the datasets directory and one of the data directory"
+    ${BASE_FIXTURES}/accepted/small ${READER_DATASETS} ${READER_DATASETS}
+)
+# base_refuses_stops: and base_check, like the reader, ends there with another exit status than 0
+add_test(
+    NAME base_refuses_stops
+    COMMAND base_check ${BASE_FIXTURES}/refused/unknown_entry ${READER_DATA} ${READER_DATASETS}
+)
+set_tests_properties(base_refuses_stops PROPERTIES LABELS reader WILL_FAIL TRUE)
 
 
 # reader_words_<name>: the words the data reader keeps from the fixture data and its datasets for these

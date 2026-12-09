@@ -1,0 +1,18 @@
+base q: 17 entries
+shtroizel: dataset of the data directory
+Crumbs: book Crumbs
+crumbs-hints: dataset wall
+crumbs-hint-definitions: dataset
+fallows: dataset annotate_only
+moby-word-single: dataset annotate_only
+moby-word-compound: dataset annotate_only
+moby-word-common: dataset annotate_only
+moby-word-names: dataset annotate_only
+moby-word-female-names: dataset annotate_only
+moby-word-male-names: dataset annotate_only
+moby-word-places: dataset annotate_only
+moby-word-crosswords: dataset annotate_only
+moby-word-crosswords-delta: dataset annotate_only
+moby-word-acronyms: dataset annotate_only
+moby-thesaurus: dataset annotate_only
+moby-part-of-speech: dataset annotate_only
