@@ -58,19 +58,18 @@ def usage():
     print('                                    * adds \'_atomic\' suffix to build_dir')
     print('                                    * adds \'_atomic\' suffix to library name in install_dir')
     print('                                    * avoidance recommended\n')
-    print('    --dictionary=<usage>          which dictionary sources add words')
-    print('                                    * all: every source (default)')
-    print('                                    * reduced: all but 3201 SINGLE and COMPOUND')
-    print('                                    * none: only the selected books')
-    print('                                    * every source still annotates the words it finds\n')
-    print('    --books=<books>               which books are included, adding their vocabulary')
-    print('                                    * all: every book (default)')
-    print('                                    * or a comma separated list of: ' + ', '.join(BOOKS) + '\n')
-    print('    -q, --q                       q only')
-    print('                                    * same as --dictionary=none --books=Crumbs')
-    print('                                    * builds much faster')
-    print('                                    * adds \'_q\' suffix to build_dir')
-    print('                                    * adds \'_q\' suffix to library name in install_dir\n')
+    print('    --base=<base>                 the base to build: the list of the datasets and the books')
+    print('                                  a library is built from')
+    print('                                    * a base of data_reader/bases: ' + ', '.join(base_names()))
+    print('                                    * or the path of a base\'s file, which has a / in it')
+    print('                                    * default: all, every dataset and every book')
+    print('                                    * q, the Crumbs book annotated by the dictionaries, builds')
+    print('                                      much faster')
+    print('                                    * for a build from nothing: the build directory keeps its')
+    print('                                      base, which -r goes on with, and the base is installed')
+    print('                                      beside the library')
+    print('                                    * every build installs under the same names, so give')
+    print('                                      each base its own -b and -i\n')
     print('    -d, --debug                   debug build\n')
     print('    -e, --export                  export every symbol, for loading units of words at run time')
     print('                                    * units are compiled with MATCHABLE_UNLOADABLE against the')
@@ -110,10 +109,6 @@ def usage():
     print('                                    * turning it on or off for a kept build (-r) compiles')
     print('                                      everything again; changing the file does not')
     print('                                    * Linux and macOS\n')
-
-
-
-BOOKS = ['Crumbs']
 
 
 
@@ -235,13 +230,32 @@ def run_tests(matchmaker_root, test_build_dir, jobs):
 
 
 MATCHMAKER_ROOT = os.path.dirname(os.path.realpath(__file__)) + '/../'
+BASES_DIR = MATCHMAKER_ROOT + 'data_reader/bases/'
 
 
 
-def named_build_dir(build_dir, q, atomic_libs):
+def base_names():
+    return sorted(os.listdir(BASES_DIR))
+
+
+
+# the file of a base given by its name in data_reader/bases or, with a / in it, by its path; None when
+# there is no such file
+def base_file(base):
+    if '/' in base:
+        return os.path.abspath(base) if os.path.isfile(base) else None
+    return BASES_DIR + base if base in base_names() else None
+
+
+
+# where a build directory keeps the base it is built from
+def kept_base(build_dir):
+    return build_dir + 'base'
+
+
+
+def named_build_dir(build_dir, atomic_libs):
     suffix = ''
-    if q:
-        suffix = '_q'
     if atomic_libs:
         suffix = suffix + '_atomic'
 
@@ -262,7 +276,7 @@ def two_stage_dir(build_dir):
 
 
 def build_and_install(retain, force_stage_1, jobs,
-                      build_dir, install_dir, atomic_libs, q, debug, dictionary, skip_tests,
+                      build_dir, install_dir, atomic_libs, debug, base, skip_tests,
                       data_dir, export, linker, leaf_budget, array_budget, array_form):
 
     start_dir = os.getcwd()
@@ -285,11 +299,16 @@ def build_and_install(retain, force_stage_1, jobs,
 
     try:
         if not retain:
+            with open(base, 'rb') as given:
+                listed = given.read()
             for earlier in [two_stage_dir(build_dir), build_dir]:
                 if os.path.exists(earlier):
                     shutil.rmtree(earlier)
         if not os.path.exists(build_dir):
             os.makedirs(build_dir)
+        if not retain:
+            with open(kept_base(build_dir), 'wb') as kept:
+                kept.write(listed)
     except OSError as error:
         print("Failed to create matchmaker build directory '%s'" % os.path.abspath(build_dir))
         exit(1)
@@ -377,10 +396,8 @@ def build_and_install(retain, force_stage_1, jobs,
 
         # run the data reader, which writes the leaves and the generated arrays into the workspace
         print('\n\nreading data...\n')
-        base = matchmaker_root + 'data_reader/bases/' + {'all': 'all', 'reduced': 'reduced',
-                                                          'none': 'q'}[dictionary]
-        run_data_reader_cmd = [data_reader, data_reader_data, datasets_dir, base, workspace_dir, jobs,
-                               leaf_budget, array_budget, array_form]
+        run_data_reader_cmd = [data_reader, data_reader_data, datasets_dir, kept_base(build_dir),
+                               workspace_dir, jobs, leaf_budget, array_budget, array_form]
         if subprocess.run(run_data_reader_cmd).returncode != 0:
             print('\ndata_reader failed')
             print('\nbuild command was: ' + ' '.join(build_data_reader_cmd))
@@ -419,9 +436,6 @@ def build_and_install(retain, force_stage_1, jobs,
 
     cmake_cmd.append('-DMATCHMAKER_ROOT=' + matchmaker_root)
 
-    if q:
-        cmake_cmd.append('-Dq=ON')
-
     if atomic_libs:
         cmake_cmd.append('-DATOMIC_LIBS=ON')
 
@@ -455,10 +469,10 @@ def build_and_install(retain, force_stage_1, jobs,
 
 def main():
     try:
-        opts, args = getopt.getopt(sys.argv[1:], 'hb:i:rfj:aqdesS',
+        opts, args = getopt.getopt(sys.argv[1:], 'hb:i:rfj:adesS',
                 ['help', 'build_dir=', 'install_dir=', 'retain',
-                 'force_stage_1', 'jobs=', 'atomic_libs', 'q',
-                 'debug', 'export', 'dictionary=', 'books=', 'skip_tests', 'data_dir=', 'time_compiles=',
+                 'force_stage_1', 'jobs=', 'atomic_libs',
+                 'debug', 'export', 'base=', 'skip_tests', 'data_dir=', 'time_compiles=',
                  'linker=', 'leaf_budget=', 'array_budget=', 'array_form=', 'toolchain=',
                  'system_compiler'])
     except getopt.GetoptError as err:
@@ -472,11 +486,9 @@ def main():
     build_dir = ''
     install_dir = ''
     atomic_libs = False
-    q = False
     debug = False
     export = False
-    dictionary = None
-    books = None
+    base = None
     skip_tests = False
     data_dir = None
     time_compiles = None
@@ -503,12 +515,15 @@ def main():
             install_dir = a
         elif o in ('-a', '--atomic_libs'):
             atomic_libs = True
-        elif o in ('-q', '--q'):
-            q = True
-        elif o == '--dictionary':
-            dictionary = a
-        elif o == '--books':
-            books = a
+        elif o == '--base':
+            base = base_file(a)
+            if base is None and '/' in a:
+                print('--base must name a base\'s file: no file at ' + a)
+                sys.exit(2)
+            if base is None:
+                print('--base must be one of: ' + ', '.join(base_names()) + ', or the path of a base\'s '
+                      'file, which has a / in it')
+                sys.exit(2)
         elif o in ('-d', '--debug'):
             debug = True
         elif o in ('-e', '--export'):
@@ -543,37 +558,25 @@ def main():
         else:
             assert False, "unhandled option"
 
-    if dictionary not in (None, 'all', 'reduced', 'none'):
-        print('--dictionary must be one of: all, reduced, none')
+    if base is not None and retain:
+        print('--base is for a build from nothing: -r goes on with the base its build directory keeps')
         sys.exit(2)
-    if q and dictionary not in (None, 'none'):
-        print('-q builds with --dictionary=none and can\'t be combined with --dictionary=' + dictionary)
-        sys.exit(2)
-    if dictionary is None:
-        dictionary = 'none' if q else 'all'
-
-    if books is not None and books != 'all':
-        selected = books.split(',')
-        for book in selected:
-            if book not in BOOKS:
-                print('--books must be all or a comma separated list of: ' + ', '.join(BOOKS))
-                sys.exit(2)
-        books = ','.join([b for b in BOOKS if b in selected])
-    if q and books not in (None, 'Crumbs'):
-        print('-q builds with --books=Crumbs and can\'t be combined with --books=' + books)
-        sys.exit(2)
-    if books is None:
-        books = 'Crumbs' if q else 'all'
+    if base is None:
+        base = base_file('all')
 
     if not jobs.isdigit() or int(jobs) < 1:
         print('--jobs must be a whole number of at least 1')
         sys.exit(2)
 
-    build_dir = named_build_dir(build_dir, q, atomic_libs)
+    build_dir = named_build_dir(build_dir, atomic_libs)
     if retain and os.path.exists(two_stage_dir(build_dir)):
         print(two_stage_dir(build_dir) + ' holds the first stage of a build made in two stages; a build')
         print('keeps to one directory now, so start fresh: leave out -r, and both directories are removed')
         print('and built anew')
+        sys.exit(1)
+    if retain and not os.path.isfile(kept_base(build_dir)):
+        print(build_dir + ' keeps no base, the list of what its library is built from, so it holds no')
+        print('build for -r to go on with: build from nothing first, without -r')
         sys.exit(1)
 
     if system_compiler:
@@ -607,7 +610,7 @@ def main():
         print('timing each compile into ' + time_compiles)
 
     build_and_install(retain, force_stage_1, jobs, build_dir,
-                      install_dir, atomic_libs, q, debug, dictionary, skip_tests, data_dir, export,
+                      install_dir, atomic_libs, debug, base, skip_tests, data_dir, export,
                       linker, leaf_budget, array_budget, array_form)
 
     exit(0)
