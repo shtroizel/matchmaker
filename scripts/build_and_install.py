@@ -53,11 +53,6 @@ def usage():
     print('    -j  --jobs                    max jobs')
     print('                                    * default is cpu count [' +                                 \
             str(multiprocessing.cpu_count()) + ']\n')
-    print('    -a, --atomic_libs             instead of multi-libs, each leaf gets its own lib')
-    print('                                    * increases startup time for programs 80x')
-    print('                                    * adds \'_atomic\' suffix to build_dir')
-    print('                                    * adds \'_atomic\' suffix to library name in install_dir')
-    print('                                    * avoidance recommended\n')
     print('    --base=<base>                 the base to build: the list of the datasets and the books')
     print('                                  a library is built from')
     print('                                    * a base of data_reader/bases: ' + ', '.join(base_names()))
@@ -254,18 +249,15 @@ def kept_base(build_dir):
 
 
 
-def named_build_dir(build_dir, atomic_libs):
-    suffix = ''
-    if atomic_libs:
-        suffix = suffix + '_atomic'
-
+# the build directory given, or the default, as an absolute path that ends with a /
+def absolute_build_dir(build_dir):
     if build_dir == '':
         build_dir = MATCHMAKER_ROOT + 'build'
     if build_dir[0] != '/':
         build_dir = MATCHMAKER_ROOT + build_dir
     while build_dir[-1] == '/':
         build_dir = build_dir[:-1]
-    return build_dir + suffix + '/'
+    return build_dir + '/'
 
 
 
@@ -276,7 +268,7 @@ def two_stage_dir(build_dir):
 
 
 def build_and_install(retain, force_stage_1, jobs,
-                      build_dir, install_dir, atomic_libs, debug, base, skip_tests,
+                      build_dir, install_dir, debug, base, skip_tests,
                       data_dir, export, linker, leaf_budget, array_budget, array_form):
 
     start_dir = os.getcwd()
@@ -436,9 +428,6 @@ def build_and_install(retain, force_stage_1, jobs,
 
     cmake_cmd.append('-DMATCHMAKER_ROOT=' + matchmaker_root)
 
-    if atomic_libs:
-        cmake_cmd.append('-DATOMIC_LIBS=ON')
-
     cmake_cmd.append('-DEXPORT_ALL=' + ('ON' if export else 'OFF'))
     cmake_cmd.append('-DMM_LINKER=' + linker)
     cmake_cmd.append('-DARRAY_FORM=' + array_form)
@@ -469,9 +458,9 @@ def build_and_install(retain, force_stage_1, jobs,
 
 def main():
     try:
-        opts, args = getopt.getopt(sys.argv[1:], 'hb:i:rfj:adesS',
+        opts, args = getopt.getopt(sys.argv[1:], 'hb:i:rfj:desS',
                 ['help', 'build_dir=', 'install_dir=', 'retain',
-                 'force_stage_1', 'jobs=', 'atomic_libs',
+                 'force_stage_1', 'jobs=',
                  'debug', 'export', 'base=', 'skip_tests', 'data_dir=', 'time_compiles=',
                  'linker=', 'leaf_budget=', 'array_budget=', 'array_form=', 'toolchain=',
                  'system_compiler'])
@@ -485,7 +474,6 @@ def main():
     jobs = str(multiprocessing.cpu_count())
     build_dir = ''
     install_dir = ''
-    atomic_libs = False
     debug = False
     export = False
     base = None
@@ -513,8 +501,6 @@ def main():
             build_dir = a
         elif o in ('-i', '--install_dir'):
             install_dir = a
-        elif o in ('-a', '--atomic_libs'):
-            atomic_libs = True
         elif o == '--base':
             base = base_file(a)
             if base is None and '/' in a:
@@ -568,7 +554,7 @@ def main():
         print('--jobs must be a whole number of at least 1')
         sys.exit(2)
 
-    build_dir = named_build_dir(build_dir, atomic_libs)
+    build_dir = absolute_build_dir(build_dir)
     if retain and os.path.exists(two_stage_dir(build_dir)):
         print(two_stage_dir(build_dir) + ' holds the first stage of a build made in two stages; a build')
         print('keeps to one directory now, so start fresh: leave out -r, and both directories are removed')
@@ -610,7 +596,7 @@ def main():
         print('timing each compile into ' + time_compiles)
 
     build_and_install(retain, force_stage_1, jobs, build_dir,
-                      install_dir, atomic_libs, debug, base, skip_tests, data_dir, export,
+                      install_dir, debug, base, skip_tests, data_dir, export,
                       linker, leaf_budget, array_budget, array_form)
 
     exit(0)

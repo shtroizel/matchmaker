@@ -847,7 +847,7 @@ set_tests_properties(options_refuse_retain_leaves PROPERTIES
     LABELS options
     PASS_REGULAR_EXPRESSION "^option --retain_leaves not recognized"
 )
-# options_refuse_<option>: the options a base replaced
+# options_refuse_<option>: the options a base replaced, and the one that built a library per leaf
 function(add_option_gone_test name option)
     add_test(NAME options_refuse_${name} COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} ${ARGN} -h)
     set_tests_properties(options_refuse_${name} PROPERTIES
@@ -859,6 +859,8 @@ add_option_gone_test(q -q -q)
 add_option_gone_test(long_q --q --q)
 add_option_gone_test(dictionary --dictionary --dictionary=all)
 add_option_gone_test(books --books --books=all)
+add_option_gone_test(a -a -a)
+add_option_gone_test(atomic_libs --atomic_libs --atomic_libs)
 add_test(NAME options_base_needs_name COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --base)
 set_tests_properties(options_base_needs_name PROPERTIES
     LABELS options
