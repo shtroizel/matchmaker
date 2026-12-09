@@ -767,8 +767,14 @@ set_tests_properties(options_base_path PROPERTIES LABELS options)
 add_test(
     NAME options_long_values_reader
     COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/data_reader/scripts/build_and_install.py
-            --build_dir=b --install_dir=i --matchable_dir=m --jobs=2 -h
+            --build_dir=b --install_dir=i --matchable_dir=m --jobs=2 --incremental -h
 )
+# options_incremental_names: build_and_install.py takes the long names of -r and -f
+add_test(
+    NAME options_incremental_names
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --incremental --fresh_data -h
+)
+set_tests_properties(options_incremental_names PROPERTIES LABELS options)
 add_test(NAME options_refuse_m COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -m -h)
 add_test(
     NAME options_time_compiles_needs_file
@@ -847,7 +853,8 @@ set_tests_properties(options_refuse_retain_leaves PROPERTIES
     LABELS options
     PASS_REGULAR_EXPRESSION "^option --retain_leaves not recognized"
 )
-# options_refuse_<option>: the options a base replaced, and the one that built a library per leaf
+# options_refuse_<option>: the options a base replaced, the one that built a library per leaf, and the
+# earlier long names of -r and -f
 function(add_option_gone_test name option)
     add_test(NAME options_refuse_${name} COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} ${ARGN} -h)
     set_tests_properties(options_refuse_${name} PROPERTIES
@@ -861,6 +868,8 @@ add_option_gone_test(dictionary --dictionary --dictionary=all)
 add_option_gone_test(books --books --books=all)
 add_option_gone_test(a -a -a)
 add_option_gone_test(atomic_libs --atomic_libs --atomic_libs)
+add_option_gone_test(retain --retain --retain)
+add_option_gone_test(force_stage_1 --force_stage_1 --force_stage_1)
 add_test(NAME options_base_needs_name COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --base)
 set_tests_properties(options_base_needs_name PROPERTIES
     LABELS options
@@ -883,15 +892,19 @@ set_tests_properties(options_base_refuses_no_file PROPERTIES
     LABELS options
     PASS_REGULAR_EXPRESSION "^--base must name a base's file: no file at ${BASES}/quick"
 )
-add_test(
-    NAME options_base_refuses_r
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --base=q -r -S
-            -b ${CMAKE_CURRENT_BINARY_DIR}/options_base_refuses
-)
-set_tests_properties(options_base_refuses_r PROPERTIES
-    LABELS options
-    PASS_REGULAR_EXPRESSION "^--base is for a build from nothing"
-)
+foreach(option r f)
+    add_test(
+        NAME options_base_refuses_${option}
+        COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --base=q -${option} -S
+                -b ${CMAKE_CURRENT_BINARY_DIR}/options_base_refuses
+    )
+    # a script that took the base would build it, so the test has a minute
+    set_tests_properties(options_base_refuses_${option} PROPERTIES
+        LABELS options
+        PASS_REGULAR_EXPRESSION "^--base is for a build from nothing"
+        TIMEOUT 60
+    )
+endforeach()
 add_test(
     NAME options_toolchain_refuses_system
     COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --toolchain=t -S
@@ -922,15 +935,31 @@ endfunction()
 add_two_stage_refuses_test(r build -r)
 add_two_stage_refuses_test(r_f build -r -f)
 
-# no_base_refuses_r_<scenario>: build_and_install.py -r stops at a build directory that keeps no base, one
-# made before a build kept its base or one that isn't there, and says to build from nothing
+# no_base_refuses_<option>_<scenario>: build_and_install.py -r, and -f, stops at a build directory that
+# keeps no base, one made before a build kept its base or one that isn't there, and says to build from
+# nothing
+foreach(option r f)
+    foreach(scenario there missing)
+        add_test(
+            NAME no_base_refuses_${option}_${scenario}
+            COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/no_base_check.py
+                    ${BUILD_AND_INSTALL}
+                    ${CMAKE_CURRENT_BINARY_DIR}/no_base_refuses_${option}_${scenario} ${scenario}
+                    -${option}
+        )
+        set_tests_properties(no_base_refuses_${option}_${scenario} PROPERTIES LABELS options)
+    endforeach()
+endforeach()
+
+# fresh_start_<scenario>: a build from nothing says that it removes the build directory that is there,
+# and that -r goes on with it, before it removes it; with none there it has nothing to say
 foreach(scenario there missing)
     add_test(
-        NAME no_base_refuses_r_${scenario}
-        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/no_base_check.py ${BUILD_AND_INSTALL}
-                ${CMAKE_CURRENT_BINARY_DIR}/no_base_refuses_r_${scenario} ${scenario} -r
+        NAME fresh_start_${scenario}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/fresh_start_check.py
+                ${BUILD_AND_INSTALL} ${CMAKE_CURRENT_BINARY_DIR}/fresh_start_${scenario} ${scenario}
     )
-    set_tests_properties(no_base_refuses_r_${scenario} PROPERTIES LABELS options)
+    set_tests_properties(fresh_start_${scenario} PROPERTIES LABELS options)
 endforeach()
 
 # toolchain: build_toolchain.py names its directory under the cache directory, and refuses a source
@@ -1024,11 +1053,11 @@ add_array_form_test(needs_incbin binary
 )
 add_array_form_test(record_same binary "array form: ok" -DRECORD=${ARRAY_FORM_RECORDS}/binary)
 add_array_form_test(record_other text
-    "the data reader wrote the generated arrays in binary form, not text: run it again with -r -f"
+    "the data reader wrote the generated arrays in binary form, not text: run it again with -f"
     -DRECORD=${ARRAY_FORM_RECORDS}/binary
 )
 add_array_form_test(no_record binary
-    "the data reader wrote the generated arrays in text form, not binary: run it again with -r -f"
+    "the data reader wrote the generated arrays in text form, not binary: run it again with -f"
     -DRECORD=${ARRAY_FORM_RECORDS}/none
 )
 add_array_form_test(no_record_text text "array form: ok" -DRECORD=${ARRAY_FORM_RECORDS}/none)
@@ -1321,7 +1350,8 @@ set_tests_properties(mini_library mini_library_by_spelling mini_rerun mini_rerun
 # mini_stopped: -r on mini_build's build compiles nothing. A run that writes the workspace anew (-r -f) is
 # stopped while the data reader runs, twice: -r -f after it compiles no source of the library, and -r
 # alone compiles nothing and goes on from the workspace as it was. Then -r writes an edited leaf table
-# again and compiles it alone. mini_stopped_library: the library is as it was after that.
+# again and compiles it alone, and -f compiles the one source of the data reader whose object is gone and
+# nothing else. mini_stopped_library: the library is as it was after that.
 # mini_stopped_fresh: a build that starts fresh, in a build directory of its own, is stopped the same
 # way, and -r runs the data reader again
 set(MINI_STOPPED_CHECK ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_stopped_check.py
@@ -1473,7 +1503,8 @@ add_test(
 )
 set_tests_properties(mini_added_library PROPERTIES LABELS mini_build FIXTURES_REQUIRED mini_added)
 
-# mini_recut: the data reader again (-r -f) on the same build and data with a larger array budget, which
+# mini_recut: the data reader again (-f alone, which goes on with a build) on the same build and data with
+# a larger array budget, which
 # puts the chapters two to a group, every term's locations and links in one block each and each other
 # array in one unit. mini_recut_units checks the cut, mini_recut_compiles that the units and the tables
 # were compiled again and no leaf, and mini_recut_library that the library answers as before. It runs
@@ -1484,7 +1515,7 @@ add_test(NAME mini_recut_compiles_clear COMMAND ${CMAKE_COMMAND} -E rm -f ${MINI
 set_tests_properties(mini_recut_compiles_clear PROPERTIES LABELS mini_build FIXTURES_SETUP mini_recut_start)
 add_test(
     NAME mini_recut
-    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s -r -f
+    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s -f
             ${MINI_TOOLCHAIN} -j ${MINI_BUILD_JOBS} --data_dir=${READER_DATA}
             --leaf_budget=${MINI_LEAF_BUDGET} --array_budget=${MINI_RECUT_BUDGET}
             -b ${MINI_BUILD}/build -i ${MINI_BUILD}/install
@@ -1525,7 +1556,7 @@ set_tests_properties(mini_recut_units mini_recut_compiles mini_recut_library PRO
 )
 set_tests_properties(mini_recut mini_recut_units mini_recut_library PROPERTIES RESOURCE_LOCK mini_install)
 
-# mini_text: the data reader again (-r -f) on the same build and data with --array_form=text and the
+# mini_text: the data reader again (-f) on the same build and data with --array_form=text and the
 # first budget, after every test of the binary form. mini_text_form checks that the arrays are text and
 # the install records it, mini_text_units that the cut is the one mini_array_units found,
 # mini_text_compiles that every array source and the tables were compiled again and no leaf,
@@ -1536,7 +1567,7 @@ add_test(NAME mini_text_compiles_clear COMMAND ${CMAKE_COMMAND} -E rm -f ${MINI_
 set_tests_properties(mini_text_compiles_clear PROPERTIES LABELS mini_build FIXTURES_SETUP mini_text_start)
 add_test(
     NAME mini_text
-    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s -r -f
+    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s -f
             ${MINI_TOOLCHAIN} -j ${MINI_BUILD_JOBS} --data_dir=${READER_DATA}
             --leaf_budget=${MINI_LEAF_BUDGET} --array_budget=${MINI_ARRAY_BUDGET} --array_form=text
             -b ${MINI_BUILD}/build -i ${MINI_BUILD}/install
@@ -1634,7 +1665,7 @@ set_tests_properties(mini_q_library mini_q_datasets mini_q_folders mini_q_base P
 # mini_system: the same build with -S, the system compiler in place of the toolchain; mini_system_library
 # checks that its library matches mini_library, mini_system_compiler that the toolchain check tells the
 # two apart, and mini_system_form that its arrays are in the binary form. mini_system_text runs the data
-# reader again (-r -f) with --array_form=text after those, and mini_system_text_form and
+# reader again (-f) with --array_form=text after those, and mini_system_text_form and
 # mini_system_text_library check its arrays and its library
 set(MINI_SYSTEM ${CMAKE_CURRENT_BINARY_DIR}/mini_system)
 add_test(
@@ -1668,7 +1699,7 @@ set_tests_properties(mini_system_compiler PROPERTIES
 )
 add_test(
     NAME mini_system_text
-    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s -r -f -S
+    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s -f -S
             -j ${MINI_BUILD_JOBS} --data_dir=${READER_DATA} --leaf_budget=${MINI_LEAF_BUDGET}
             --array_form=text -b ${MINI_SYSTEM}/build -i ${MINI_SYSTEM}/install
 )

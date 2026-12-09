@@ -11,8 +11,9 @@
 #           stopped while it removes the earlier workspace, is gone after the next run. After each of
 #           these runs that ends, the build directory holds its workspace and no other folder of a
 #           workspace, and every file of the workspace has the size and the time it had at the start,
-#           since the data is the same throughout. Last, the leaf table is edited: -r writes it again
-#           from the leaf list and compiles it alone
+#           since the data is the same throughout. Then the leaf table is edited: -r writes it again
+#           from the leaf list and compiles it alone. Last, an object of the data reader is removed: -f,
+#           which goes on with the build without -r, compiles that one source of the reader again
 #   fresh   in an empty <build dir>: a build that starts fresh is stopped, and -r runs the data reader
 #           again (it is stopped there too)
 
@@ -125,6 +126,12 @@ if scenario == 'rerun':
             failures.append('-r left an edited leaf table as it was')
     if compiled != [table]:
         failures.append('-r after an edit of the leaf table compiled %d sources: %s'
+                        % (len(compiled), ', '.join(compiled[:3])))
+    reader_objects = os.path.join(build, 'data_reader_build', 'CMakeFiles', 'data_reader.dir', 'src')
+    os.remove(os.path.join(reader_objects, 'terms.cpp.o'))
+    compiled = finished('reader', ['-f'])
+    if len(compiled) != 1 or not compiled[0].endswith('/data_reader/src/terms.cpp'):
+        failures.append('-f after an object of the data reader was removed compiled %d sources: %s'
                         % (len(compiled), ', '.join(compiled[:3])))
 elif scenario == 'fresh':
     if stopped('stopped', [], 'the fresh build was not stopped while the data reader ran'):

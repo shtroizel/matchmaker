@@ -24,12 +24,16 @@ def usage():
     print('                            * system compiler used by default\n')
     print('    -d  --debug           debug build')
     print('                            * default is release\n')
+    print('    -r, --incremental     go on with the build directory and compile what is out of date')
+    print('                            * default: the build directory is removed and everything is built')
+    print('                            * the install directory is written anew either way, so its')
+    print('                              unpacked data holds what the archives hold\n')
     print('    -j  --jobs            max jobs')
     print('                            * default is cpu count [' + str(multiprocessing.cpu_count()) + ']\n')
 
 
 
-def build_and_install(build_dir, install_dir, matchable_dir, use_clang, debug, jobs):
+def build_and_install(build_dir, install_dir, matchable_dir, use_clang, debug, jobs, incremental):
     start_dir = os.getcwd()
 
     data_reader_root = os.path.dirname(os.path.realpath(__file__)) + '/../'
@@ -51,8 +55,9 @@ def build_and_install(build_dir, install_dir, matchable_dir, use_clang, debug, j
     build_dir = build_dir + '/'
     install_dir = install_dir + '/'
 
-    shutil.rmtree(build_dir, ignore_errors=True)
-    os.makedirs(build_dir)
+    if not incremental:
+        shutil.rmtree(build_dir, ignore_errors=True)
+    os.makedirs(build_dir, exist_ok=True)
     os.chdir(build_dir)
 
     shutil.rmtree(install_dir, ignore_errors=True)
@@ -60,6 +65,8 @@ def build_and_install(build_dir, install_dir, matchable_dir, use_clang, debug, j
 
     cmake_cmd = ['cmake', '-DCMAKE_INSTALL_PREFIX=' + install_dir]
     cmake_cmd.append('-Dmatchable_DIR=' + matchable_dir)
+    # a kept build directory caches the compile launcher, so each configure sets it again
+    cmake_cmd.append('-DCMAKE_CXX_COMPILER_LAUNCHER=' + os.environ.get('CMAKE_CXX_COMPILER_LAUNCHER', ''))
 
     if use_clang:
         clang_c = which('clang')
@@ -93,9 +100,9 @@ def build_and_install(build_dir, install_dir, matchable_dir, use_clang, debug, j
 
 def main():
     try:
-        opts, args = getopt.getopt(sys.argv[1:], 'hcb:i:m:dj:',
+        opts, args = getopt.getopt(sys.argv[1:], 'hcb:i:m:dj:r',
                                    ['help', 'clang', 'build_dir=', 'install_dir=', 'matchable_dir=',
-                                    'debug', 'jobs='])
+                                    'debug', 'jobs=', 'incremental'])
     except getopt.GetoptError as err:
         print(err)
         usage()
@@ -107,6 +114,7 @@ def main():
     matchable_dir = ''
     debug = False
     jobs = str(multiprocessing.cpu_count())
+    incremental = False
 
     for o, a in opts:
         if o in ('-h', '--help'):
@@ -124,10 +132,12 @@ def main():
             debug = True
         elif o in ('-j', '--jobs'):
             jobs = a
+        elif o in ('-r', '--incremental'):
+            incremental = True
         else:
             assert False, "unhandled option"
 
-    build_and_install(build_dir, install_dir, matchable_dir, use_clang, debug, jobs)
+    build_and_install(build_dir, install_dir, matchable_dir, use_clang, debug, jobs, incremental)
 
     exit(0)
 

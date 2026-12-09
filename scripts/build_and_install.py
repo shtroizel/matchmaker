@@ -15,6 +15,13 @@ import build_toolchain
 
 
 def usage():
+    print('build_and_install.py builds matchmaker in one of three ways:\n')
+    print('    build_and_install.py [option]...       from nothing: removes the build directory and builds')
+    print('                                           everything')
+    print('    build_and_install.py -r [option]...    incremental: goes on with the build directory and')
+    print('                                           compiles what is out of date')
+    print('    build_and_install.py -f [option]...    incremental, and reads the data again: the data')
+    print('                                           reader runs, and what it wrote anew is compiled\n')
     print('options for building matchmaker:\n')
     print('    -h, --help                    print this message\n')
     print('    -b  --build_dir               build directory')
@@ -34,17 +41,20 @@ def usage():
     print('    -S, --system_compiler         build with the system compiler in place of the toolchain')
     print('                                    * cmake\'s choice, which CC and CXX in the environment set')
     print('                                    * links with gold when installed, unless --linker\n')
-    print('    -r  --retain                  continue the previous build')
-    print('                                    * the data reader is skipped when the workspace exists,')
-    print('                                      unless -f')
+    print('    -r, --incremental             go on with the build directory as it stands')
+    print('                                    * compiles what is out of date and links what that changes')
+    print('                                    * the data stays as it was read, and -f reads it again')
     print('                                    * the leaf table is written again when it is out of date')
-    print('                                    * compiles continue incrementally')
-    print('                                    * a build made in two stages, which kept a second')
-    print('                                      directory <build_dir>_stage_0, is started fresh: leave')
+    print('                                    * builds the base the build directory keeps')
+    print('                                    * a build directory that keeps no base, or that was made')
+    print('                                      in two stages (it has a second directory')
+    print('                                      <build_dir>_stage_0), is built from nothing: leave')
     print('                                      out -r\n')
-    print('    -f  --force_stage_1           run the data reader again even when incremental')
-    print('                                    * with -r: the data reader is built and run again, and')
-    print('                                      the workspace is written anew')
+    print('    -f, --fresh_data              incremental, and read the data again')
+    print('                                    * implies -r')
+    print('                                    * the importers and the data reader run again, the reader')
+    print('                                      built first from what changed in its sources, and the')
+    print('                                      workspace is written anew')
     print('                                    * a file that holds what it held keeps its time, so only')
     print('                                      what changed is compiled again')
     print('                                    * the earlier workspace is kept until the new one is whole:')
@@ -61,8 +71,8 @@ def usage():
     print('                                    * q, the Crumbs book annotated by the dictionaries, builds')
     print('                                      much faster')
     print('                                    * for a build from nothing: the build directory keeps its')
-    print('                                      base, which -r goes on with, and the base is installed')
-    print('                                      beside the library')
+    print('                                      base, which -r and -f go on with, and the base is')
+    print('                                      installed beside the library')
     print('                                    * every build installs under the same names, so give')
     print('                                      each base its own -b and -i\n')
     print('    -d, --debug                   debug build\n')
@@ -97,8 +107,8 @@ def usage():
     print('                                    * text: as C++ arrays of ints, readable in the build tree')
     print('                                    * binary is for ELF targets (Linux, Android); text builds')
     print('                                      for any target')
-    print('                                    * takes effect when the data reader runs: a new build,')
-    print('                                      or -r with -f\n')
+    print('                                    * takes effect when the data reader runs: a build from')
+    print('                                      nothing, or -f\n')
     print('    --time_compiles=<file>        append "<seconds> <peak RSS KB> <source>" to file per compile')
     print('                                    * covers matchable, the data reader and the libraries')
     print('                                    * turning it on or off for a kept build (-r) compiles')
@@ -139,7 +149,7 @@ def take_back_workspace(build_dir):
     if not os.path.exists(workspace_before(build_dir)):
         return
     print('the last run ended before its new workspace was whole: the workspace is as it was before that')
-    print('run, and -f runs the data reader again\n')
+    print('run, and -f reads the data again\n')
     shutil.rmtree(workspace, ignore_errors=True)
     if os.listdir(workspace_before(build_dir)):
         os.rename(workspace_before(build_dir), workspace)
@@ -267,7 +277,7 @@ def two_stage_dir(build_dir):
 
 
 
-def build_and_install(retain, force_stage_1, jobs,
+def build_and_install(incremental, fresh_data, jobs,
                       build_dir, install_dir, debug, base, skip_tests,
                       data_dir, export, linker, leaf_budget, array_budget, array_form):
 
@@ -290,15 +300,17 @@ def build_and_install(retain, force_stage_1, jobs,
     data_reader_install_dir = build_dir + 'data_reader_install'
 
     try:
-        if not retain:
+        if not incremental:
             with open(base, 'rb') as given:
                 listed = given.read()
+            if os.path.exists(build_dir):
+                print('starting from nothing, removing ' + build_dir + '; -r goes on with it', flush=True)
             for earlier in [two_stage_dir(build_dir), build_dir]:
                 if os.path.exists(earlier):
                     shutil.rmtree(earlier)
         if not os.path.exists(build_dir):
             os.makedirs(build_dir)
-        if not retain:
+        if not incremental:
             with open(kept_base(build_dir), 'wb') as kept:
                 kept.write(listed)
     except OSError as error:
@@ -326,8 +338,8 @@ def build_and_install(retain, force_stage_1, jobs,
 
     # a build that doesn't continue an earlier one starts with the tests and matchable; the data reader,
     # which fills the workspace, runs for it too, and again whenever -f asks
-    new_build = not retain or not workspace_exists
-    reader_runs = new_build or force_stage_1
+    new_build = not incremental or not workspace_exists
+    reader_runs = new_build or fresh_data
     if reader_runs:
 
         if new_build and not skip_tests:
@@ -360,6 +372,8 @@ def build_and_install(retain, force_stage_1, jobs,
         build_data_reader_cmd.append(data_reader_install_dir)
         build_data_reader_cmd.append('-m')
         build_data_reader_cmd.append(abs_install_dir + '/lib/matchable/cmake')
+        if incremental:
+            build_data_reader_cmd.append('-r')
         if debug:
             build_data_reader_cmd.append('-d')
         if subprocess.run(build_data_reader_cmd).returncode != 0:
@@ -459,8 +473,8 @@ def build_and_install(retain, force_stage_1, jobs,
 def main():
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'hb:i:rfj:desS',
-                ['help', 'build_dir=', 'install_dir=', 'retain',
-                 'force_stage_1', 'jobs=',
+                ['help', 'build_dir=', 'install_dir=', 'incremental',
+                 'fresh_data', 'jobs=',
                  'debug', 'export', 'base=', 'skip_tests', 'data_dir=', 'time_compiles=',
                  'linker=', 'leaf_budget=', 'array_budget=', 'array_form=', 'toolchain=',
                  'system_compiler'])
@@ -469,8 +483,8 @@ def main():
         usage()
         sys.exit(2)
 
-    retain = False
-    force_stage_1 = False
+    incremental = False
+    fresh_data = False
     jobs = str(multiprocessing.cpu_count())
     build_dir = ''
     install_dir = ''
@@ -491,10 +505,10 @@ def main():
         if o in ('-h', '--help'):
             usage()
             sys.exit()
-        elif o in ('-r', '--retain'):
-            retain = True
-        elif o in ('-f', '--force_stage_1'):
-            force_stage_1 = True
+        elif o in ('-r', '--incremental'):
+            incremental = True
+        elif o in ('-f', '--fresh_data'):
+            fresh_data = True
         elif o in ('-j', '--jobs'):
             jobs = a
         elif o in ('-b', '--build_dir'):
@@ -544,8 +558,11 @@ def main():
         else:
             assert False, "unhandled option"
 
-    if base is not None and retain:
-        print('--base is for a build from nothing: -r goes on with the base its build directory keeps')
+    if fresh_data:
+        incremental = True
+    if base is not None and incremental:
+        print('--base is for a build from nothing: -r and -f go on with the base their build directory '
+              'keeps')
         sys.exit(2)
     if base is None:
         base = base_file('all')
@@ -555,14 +572,14 @@ def main():
         sys.exit(2)
 
     build_dir = absolute_build_dir(build_dir)
-    if retain and os.path.exists(two_stage_dir(build_dir)):
+    if incremental and os.path.exists(two_stage_dir(build_dir)):
         print(two_stage_dir(build_dir) + ' holds the first stage of a build made in two stages; a build')
-        print('keeps to one directory now, so start fresh: leave out -r, and both directories are removed')
-        print('and built anew')
+        print('keeps to one directory now, so start fresh: leave out -r and -f, and both directories are')
+        print('removed and built anew')
         sys.exit(1)
-    if retain and not os.path.isfile(kept_base(build_dir)):
+    if incremental and not os.path.isfile(kept_base(build_dir)):
         print(build_dir + ' keeps no base, the list of what its library is built from, so it holds no')
-        print('build for -r to go on with: build from nothing first, without -r')
+        print('build for -r or -f to go on with: build from nothing first, without -r and -f')
         sys.exit(1)
 
     if system_compiler:
@@ -595,7 +612,7 @@ def main():
         os.environ['MM_TIME_COMPILES'] = time_compiles
         print('timing each compile into ' + time_compiles)
 
-    build_and_install(retain, force_stage_1, jobs, build_dir,
+    build_and_install(incremental, fresh_data, jobs, build_dir,
                       install_dir, debug, base, skip_tests, data_dir, export,
                       linker, leaf_budget, array_budget, array_form)
 
