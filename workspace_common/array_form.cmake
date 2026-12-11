@@ -34,6 +34,6 @@ function(mm_check_written_array_form form record)
     endif()
     if(NOT "${written}" STREQUAL "${form}")
         message(FATAL_ERROR "the data reader wrote the generated arrays in ${written} form, "
-                            "not ${form}: run it again with -r -f")
+                            "not ${form}: run it again with -f")
     endif()
 endfunction()

@@ -1,9 +1,10 @@
-// reader_lookups_check <data dir> <datasets dir> <work dir>
-// Fills the data reader's word table as a build with every dictionary and every book does: each reading
-// task in the reader's order, then saving, which adds the words of the dataset written by hand. Runs the
-// checks of lookup_checks.h on the table, which mini_library_check runs on a library, after the reading
-// tasks and again after saving, when words were added after lookups, and then through the functions of
-// terms.h, which the tasks after saving call. Prints the count and each word in index order, as
+// reader_lookups_check <data dir> <datasets dir> <work dir> <base> <later base>
+// Fills the data reader's word table from two bases that together list what a build with every
+// dictionary and every book reads: the entries of the first in the reader's order, then those of the
+// later one, then saving. Runs the checks of lookup_checks.h on the table, which mini_library_check runs
+// on a library, after the first base and again after the later one, when words were added after
+// lookups, and then through the functions of terms.h, which the tasks after saving call. Prints the count
+// and each word in index order, as
 // "<count> terms" and a "[<word>]" line each, for expect_terms.py to compare with the terms of the mini
 // library's dump.
 #include <climits>
@@ -13,6 +14,7 @@
 
 #include <matchmaker/data_reader_common.h>
 
+#include <base.h>
 #include <SerialTask.h>
 #include <WordData.h>
 #include <terms.h>
@@ -37,8 +39,23 @@ namespace
     void run(SerialTask::Type task)
     {
         int const magic_number = 58;
-        task.set_progress_steps(magic_number - task.as_string().length());
+        SerialTask::reset_progress(task);
+        task.set_progress_steps(magic_number - (int) SerialTask::label(task).length());
         task.as_run()(task);
+    }
+
+
+    // reads the words of a base's entries; false for a file that is no base
+    bool read(char const * base_file, char const * data_dir, char const * datasets_dir)
+    {
+        std::string refusal;
+        if (!base::load(base_file, data_dir, datasets_dir, base::name(), base::entries(), refusal))
+        {
+            std::cerr << base_file << ": " << refusal << std::endl;
+            return false;
+        }
+        base::read(run);
+        return true;
     }
 
 
@@ -85,9 +102,10 @@ namespace
 
 int main(int argc, char ** argv)
 {
-    if (argc != 4)
+    if (argc != 6)
     {
-        std::cerr << "usage: " << argv[0] << " <data dir> <datasets dir> <work dir>" << std::endl;
+        std::cerr << "usage: " << argv[0] << " <data dir> <datasets dir> <work dir> <base> <later base>"
+                  << std::endl;
         return 2;
     }
 
@@ -100,21 +118,20 @@ int main(int argc, char ** argv)
     WordData::book_vocab_dir() = (work / "book_vocabulary").string();
     WordData::output_dir() = (work / "out").string();
     WordData::leaves_filename() = (work / "leaf_list").string();
-    WordData::dictionary_mode() = dictionary_usage::all::grab();
-    select_books("all");
 
     // the reader's progress output goes to stderr, leaving stdout for the result
     auto * const out = std::cout.rdbuf(std::cerr.rdbuf());
-    SerialTask::reset_progress();
-    for (auto const & task : WordData::reading_order())
-        run(task);
-    check("after reading", table_lookups());
+    if (!read(argv[4], argv[1], argv[2]))
+        return 1;
+    check("after the first base", table_lookups());
 
-    int const read = WordData::words().count();
+    int const first = WordData::words().count();
+    if (!read(argv[5], argv[1], argv[2]))
+        return 1;
+    if (WordData::words().count() == first)
+        problem("the later base added no word, so no lookup follows a word added after a lookup");
+    check("after the later base", table_lookups());
     run(SerialTask::saving_spc_matchables::grab());
-    if (WordData::words().count() == read)
-        problem("saving added no word, so no lookup follows a word added after a lookup");
-    check("after saving", table_lookups());
     check("through terms.h", terms_lookups());
     check_terms();
     std::cout.rdbuf(out);

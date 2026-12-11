@@ -15,6 +15,14 @@ import build_toolchain
 
 
 def usage():
+    print('build_and_install.py builds matchmaker in one of three ways:\n')
+    print('    build_and_install.py --base=<file> [option]...')
+    print('        from nothing: removes the build directory and builds everything the base lists')
+    print('    build_and_install.py -r [option]...')
+    print('        incremental: goes on with the build directory and compiles what is out of date')
+    print('    build_and_install.py -f [option]...')
+    print('        incremental, and reads the data again: the data reader runs, and what it wrote anew is')
+    print('        compiled\n')
     print('options for building matchmaker:\n')
     print('    -h, --help                    print this message\n')
     print('    -b  --build_dir               build directory')
@@ -34,17 +42,20 @@ def usage():
     print('    -S, --system_compiler         build with the system compiler in place of the toolchain')
     print('                                    * cmake\'s choice, which CC and CXX in the environment set')
     print('                                    * links with gold when installed, unless --linker\n')
-    print('    -r  --retain                  continue the previous build')
-    print('                                    * the data reader is skipped when the workspace exists,')
-    print('                                      unless -f')
+    print('    -r, --incremental             go on with the build directory as it stands')
+    print('                                    * compiles what is out of date and links what that changes')
+    print('                                    * the data stays as it was read, and -f reads it again')
     print('                                    * the leaf table is written again when it is out of date')
-    print('                                    * compiles continue incrementally')
-    print('                                    * a build made in two stages, which kept a second')
-    print('                                      directory <build_dir>_stage_0, is started fresh: leave')
-    print('                                      out -r\n')
-    print('    -f  --force_stage_1           run the data reader again even when incremental')
-    print('                                    * with -r: the data reader is built and run again, and')
-    print('                                      the workspace is written anew')
+    print('                                    * builds the base the build directory keeps')
+    print('                                    * a build directory that keeps no base, or that was made')
+    print('                                      in two stages (it has a second directory')
+    print('                                      <build_dir>_stage_0), is built from nothing: --base in')
+    print('                                      place of -r\n')
+    print('    -f, --fresh_data              incremental, and read the data again')
+    print('                                    * implies -r')
+    print('                                    * the importers and the data reader run again, the reader')
+    print('                                      built first from what changed in its sources, and the')
+    print('                                      workspace is written anew')
     print('                                    * a file that holds what it held keeps its time, so only')
     print('                                      what changed is compiled again')
     print('                                    * the earlier workspace is kept until the new one is whole:')
@@ -53,24 +64,18 @@ def usage():
     print('    -j  --jobs                    max jobs')
     print('                                    * default is cpu count [' +                                 \
             str(multiprocessing.cpu_count()) + ']\n')
-    print('    -a, --atomic_libs             instead of multi-libs, each leaf gets its own lib')
-    print('                                    * increases startup time for programs 80x')
-    print('                                    * adds \'_atomic\' suffix to build_dir')
-    print('                                    * adds \'_atomic\' suffix to library name in install_dir')
-    print('                                    * avoidance recommended\n')
-    print('    --dictionary=<usage>          which dictionary sources add words')
-    print('                                    * all: every source (default)')
-    print('                                    * reduced: all but 3201 SINGLE and COMPOUND')
-    print('                                    * none: only the selected books')
-    print('                                    * every source still annotates the words it finds\n')
-    print('    --books=<books>               which books are included, adding their vocabulary')
-    print('                                    * all: every book (default)')
-    print('                                    * or a comma separated list of: ' + ', '.join(BOOKS) + '\n')
-    print('    -q, --q                       q only')
-    print('                                    * same as --dictionary=none --books=Crumbs')
-    print('                                    * builds much faster')
-    print('                                    * adds \'_q\' suffix to build_dir')
-    print('                                    * adds \'_q\' suffix to library name in install_dir\n')
+    print('    --base=<file>                 the base to build: the file that lists the datasets and the')
+    print('                                  books a library is built from')
+    print('                                    * a build from nothing needs it; the build directory keeps')
+    print('                                      its base, which -r and -f go on with, and the base is')
+    print('                                      installed beside the library')
+    print('                                    * relative paths are relative to the current directory')
+    print('                                    * data_reader/bases holds the ones that come with')
+    print('                                      matchmaker: ' + ', '.join(sorted(os.listdir(BASES_DIR))))
+    print('                                    * q, the Crumbs book annotated by the dictionaries, builds')
+    print('                                      much faster than all, every dataset and the book')
+    print('                                    * every build installs under the same names, so give')
+    print('                                      each base its own -b and -i\n')
     print('    -d, --debug                   debug build\n')
     print('    -e, --export                  export every symbol, for loading units of words at run time')
     print('                                    * units are compiled with MATCHABLE_UNLOADABLE against the')
@@ -103,17 +108,13 @@ def usage():
     print('                                    * text: as C++ arrays of ints, readable in the build tree')
     print('                                    * binary is for ELF targets (Linux, Android); text builds')
     print('                                      for any target')
-    print('                                    * takes effect when the data reader runs: a new build,')
-    print('                                      or -r with -f\n')
+    print('                                    * takes effect when the data reader runs: a build from')
+    print('                                      nothing, or -f\n')
     print('    --time_compiles=<file>        append "<seconds> <peak RSS KB> <source>" to file per compile')
     print('                                    * covers matchable, the data reader and the libraries')
     print('                                    * turning it on or off for a kept build (-r) compiles')
     print('                                      everything again; changing the file does not')
     print('                                    * Linux and macOS\n')
-
-
-
-BOOKS = ['Crumbs']
 
 
 
@@ -149,7 +150,7 @@ def take_back_workspace(build_dir):
     if not os.path.exists(workspace_before(build_dir)):
         return
     print('the last run ended before its new workspace was whole: the workspace is as it was before that')
-    print('run, and -f runs the data reader again\n')
+    print('run, and -f reads the data again\n')
     shutil.rmtree(workspace, ignore_errors=True)
     if os.listdir(workspace_before(build_dir)):
         os.rename(workspace_before(build_dir), workspace)
@@ -235,23 +236,33 @@ def run_tests(matchmaker_root, test_build_dir, jobs):
 
 
 MATCHMAKER_ROOT = os.path.dirname(os.path.realpath(__file__)) + '/../'
+BASES_DIR = MATCHMAKER_ROOT + 'data_reader/bases/'
 
 
 
-def named_build_dir(build_dir, q, atomic_libs):
-    suffix = ''
-    if q:
-        suffix = '_q'
-    if atomic_libs:
-        suffix = suffix + '_atomic'
+# says which bases come with matchmaker, each by the path of its file from the current directory
+def print_bases():
+    print('these come with matchmaker:')
+    for name in sorted(os.listdir(BASES_DIR)):
+        print('    ' + os.path.relpath(BASES_DIR + name))
 
+
+
+# where a build directory keeps the base it is built from
+def kept_base(build_dir):
+    return build_dir + 'base'
+
+
+
+# the build directory given, or the default, as an absolute path that ends with a /
+def absolute_build_dir(build_dir):
     if build_dir == '':
         build_dir = MATCHMAKER_ROOT + 'build'
     if build_dir[0] != '/':
         build_dir = MATCHMAKER_ROOT + build_dir
     while build_dir[-1] == '/':
         build_dir = build_dir[:-1]
-    return build_dir + suffix + '/'
+    return build_dir + '/'
 
 
 
@@ -261,8 +272,8 @@ def two_stage_dir(build_dir):
 
 
 
-def build_and_install(retain, force_stage_1, jobs,
-                      build_dir, install_dir, atomic_libs, q, debug, dictionary, books, skip_tests,
+def build_and_install(incremental, fresh_data, jobs,
+                      build_dir, install_dir, debug, base, skip_tests,
                       data_dir, export, linker, leaf_budget, array_budget, array_form):
 
     start_dir = os.getcwd()
@@ -284,12 +295,19 @@ def build_and_install(retain, force_stage_1, jobs,
     data_reader_install_dir = build_dir + 'data_reader_install'
 
     try:
-        if not retain:
+        if not incremental:
+            with open(base, 'rb') as given:
+                listed = given.read()
+            if os.path.exists(build_dir):
+                print('starting from nothing, removing ' + build_dir + '; -r goes on with it', flush=True)
             for earlier in [two_stage_dir(build_dir), build_dir]:
                 if os.path.exists(earlier):
                     shutil.rmtree(earlier)
         if not os.path.exists(build_dir):
             os.makedirs(build_dir)
+        if not incremental:
+            with open(kept_base(build_dir), 'wb') as kept:
+                kept.write(listed)
     except OSError as error:
         print("Failed to create matchmaker build directory '%s'" % os.path.abspath(build_dir))
         exit(1)
@@ -315,8 +333,8 @@ def build_and_install(retain, force_stage_1, jobs,
 
     # a build that doesn't continue an earlier one starts with the tests and matchable; the data reader,
     # which fills the workspace, runs for it too, and again whenever -f asks
-    new_build = not retain or not workspace_exists
-    reader_runs = new_build or force_stage_1
+    new_build = not incremental or not workspace_exists
+    reader_runs = new_build or fresh_data
     if reader_runs:
 
         if new_build and not skip_tests:
@@ -349,6 +367,8 @@ def build_and_install(retain, force_stage_1, jobs,
         build_data_reader_cmd.append(data_reader_install_dir)
         build_data_reader_cmd.append('-m')
         build_data_reader_cmd.append(abs_install_dir + '/lib/matchable/cmake')
+        if incremental:
+            build_data_reader_cmd.append('-r')
         if debug:
             build_data_reader_cmd.append('-d')
         if subprocess.run(build_data_reader_cmd).returncode != 0:
@@ -377,8 +397,8 @@ def build_and_install(retain, force_stage_1, jobs,
 
         # run the data reader, which writes the leaves and the generated arrays into the workspace
         print('\n\nreading data...\n')
-        run_data_reader_cmd = [data_reader, data_reader_data, datasets_dir, workspace_dir, jobs,
-                               dictionary, books, leaf_budget, array_budget, array_form]
+        run_data_reader_cmd = [data_reader, data_reader_data, datasets_dir, kept_base(build_dir),
+                               workspace_dir, jobs, leaf_budget, array_budget, array_form]
         if subprocess.run(run_data_reader_cmd).returncode != 0:
             print('\ndata_reader failed')
             print('\nbuild command was: ' + ' '.join(build_data_reader_cmd))
@@ -417,12 +437,6 @@ def build_and_install(retain, force_stage_1, jobs,
 
     cmake_cmd.append('-DMATCHMAKER_ROOT=' + matchmaker_root)
 
-    if q:
-        cmake_cmd.append('-Dq=ON')
-
-    if atomic_libs:
-        cmake_cmd.append('-DATOMIC_LIBS=ON')
-
     cmake_cmd.append('-DEXPORT_ALL=' + ('ON' if export else 'OFF'))
     cmake_cmd.append('-DMM_LINKER=' + linker)
     cmake_cmd.append('-DARRAY_FORM=' + array_form)
@@ -453,10 +467,10 @@ def build_and_install(retain, force_stage_1, jobs,
 
 def main():
     try:
-        opts, args = getopt.getopt(sys.argv[1:], 'hb:i:rfj:aqdesS',
-                ['help', 'build_dir=', 'install_dir=', 'retain',
-                 'force_stage_1', 'jobs=', 'atomic_libs', 'q',
-                 'debug', 'export', 'dictionary=', 'books=', 'skip_tests', 'data_dir=', 'time_compiles=',
+        opts, args = getopt.getopt(sys.argv[1:], 'hb:i:rfj:desS',
+                ['help', 'build_dir=', 'install_dir=', 'incremental',
+                 'fresh_data', 'jobs=',
+                 'debug', 'export', 'base=', 'skip_tests', 'data_dir=', 'time_compiles=',
                  'linker=', 'leaf_budget=', 'array_budget=', 'array_form=', 'toolchain=',
                  'system_compiler'])
     except getopt.GetoptError as err:
@@ -464,17 +478,14 @@ def main():
         usage()
         sys.exit(2)
 
-    retain = False
-    force_stage_1 = False
+    incremental = False
+    fresh_data = False
     jobs = str(multiprocessing.cpu_count())
     build_dir = ''
     install_dir = ''
-    atomic_libs = False
-    q = False
     debug = False
     export = False
-    dictionary = None
-    books = None
+    base = None
     skip_tests = False
     data_dir = None
     time_compiles = None
@@ -489,24 +500,22 @@ def main():
         if o in ('-h', '--help'):
             usage()
             sys.exit()
-        elif o in ('-r', '--retain'):
-            retain = True
-        elif o in ('-f', '--force_stage_1'):
-            force_stage_1 = True
+        elif o in ('-r', '--incremental'):
+            incremental = True
+        elif o in ('-f', '--fresh_data'):
+            fresh_data = True
         elif o in ('-j', '--jobs'):
             jobs = a
         elif o in ('-b', '--build_dir'):
             build_dir = a
         elif o in ('-i', '--install_dir'):
             install_dir = a
-        elif o in ('-a', '--atomic_libs'):
-            atomic_libs = True
-        elif o in ('-q', '--q'):
-            q = True
-        elif o == '--dictionary':
-            dictionary = a
-        elif o == '--books':
-            books = a
+        elif o == '--base':
+            if not os.path.isfile(a):
+                print('--base must name a base\'s file: no file at ' + a)
+                print_bases()
+                sys.exit(2)
+            base = os.path.abspath(a)
         elif o in ('-d', '--debug'):
             debug = True
         elif o in ('-e', '--export'):
@@ -541,48 +550,41 @@ def main():
         else:
             assert False, "unhandled option"
 
-    if dictionary not in (None, 'all', 'reduced', 'none'):
-        print('--dictionary must be one of: all, reduced, none')
+    if fresh_data:
+        incremental = True
+    if base is not None and incremental:
+        print('--base is for a build from nothing: -r and -f go on with the base their build directory '
+              'keeps')
         sys.exit(2)
-    if q and dictionary not in (None, 'none'):
-        print('-q builds with --dictionary=none and can\'t be combined with --dictionary=' + dictionary)
-        sys.exit(2)
-    if dictionary is None:
-        dictionary = 'none' if q else 'all'
-
-    if books is not None and books != 'all':
-        selected = books.split(',')
-        for book in selected:
-            if book not in BOOKS:
-                print('--books must be all or a comma separated list of: ' + ', '.join(BOOKS))
-                sys.exit(2)
-        books = ','.join([b for b in BOOKS if b in selected])
-    if q and books not in (None, 'Crumbs'):
-        print('-q builds with --books=Crumbs and can\'t be combined with --books=' + books)
-        sys.exit(2)
-    if books is None:
-        books = 'Crumbs' if q else 'all'
-
     if not jobs.isdigit() or int(jobs) < 1:
         print('--jobs must be a whole number of at least 1')
         sys.exit(2)
+    if system_compiler and toolchain is not None:
+        print('--toolchain names the pinned toolchain and can\'t be combined with -S')
+        sys.exit(2)
+    if toolchain is not None and not os.path.exists(os.path.join(toolchain, 'bin', 'clang++')):
+        print('--toolchain must name an LLVM install: no bin/clang++ in ' + toolchain)
+        sys.exit(2)
 
-    build_dir = named_build_dir(build_dir, q, atomic_libs)
-    if retain and os.path.exists(two_stage_dir(build_dir)):
+    build_dir = absolute_build_dir(build_dir)
+    if incremental and os.path.exists(two_stage_dir(build_dir)):
         print(two_stage_dir(build_dir) + ' holds the first stage of a build made in two stages; a build')
-        print('keeps to one directory now, so start fresh: leave out -r, and both directories are removed')
-        print('and built anew')
+        print('keeps to one directory now, so start fresh: leave out -r and -f, and both directories are')
+        print('removed and built anew')
         sys.exit(1)
+    if incremental and not os.path.isfile(kept_base(build_dir)):
+        print(build_dir + ' keeps no base, the list of what its library is built from, so it holds no')
+        print('build for -r or -f to go on with: build from nothing first, with --base in their place')
+        sys.exit(1)
+    if base is None and not incremental:
+        print('a build from nothing needs --base=<file>, the file that lists the datasets and the books to')
+        print('build the library from; -r and -f go on with a build and the base it keeps')
+        print_bases()
+        sys.exit(2)
 
     if system_compiler:
-        if toolchain is not None:
-            print('--toolchain names the pinned toolchain and can\'t be combined with -S')
-            sys.exit(2)
         print('building with the system compiler')
     else:
-        if toolchain is not None and not os.path.exists(os.path.join(toolchain, 'bin', 'clang++')):
-            print('--toolchain must name an LLVM install: no bin/clang++ in ' + toolchain)
-            sys.exit(2)
         if cmake_version() < (3, 21):
             print('building with the pinned toolchain needs cmake 3.21 or newer (-S: the system compiler)')
             sys.exit(2)
@@ -604,8 +606,8 @@ def main():
         os.environ['MM_TIME_COMPILES'] = time_compiles
         print('timing each compile into ' + time_compiles)
 
-    build_and_install(retain, force_stage_1, jobs, build_dir,
-                      install_dir, atomic_libs, q, debug, dictionary, books, skip_tests, data_dir, export,
+    build_and_install(incremental, fresh_data, jobs, build_dir,
+                      install_dir, debug, base, skip_tests, data_dir, export,
                       linker, leaf_budget, array_budget, array_form)
 
     exit(0)

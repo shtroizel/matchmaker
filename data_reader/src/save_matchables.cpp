@@ -12,7 +12,6 @@
 #include <matchmaker/parts_of_speech.h>
 
 #include <leaf_cuts.h>
-#include <read_datasets.h>
 #include <SerialTask.h>
 #include <WordData.h>
 
@@ -49,9 +48,6 @@ namespace
 
 bool save_matchables(SerialTask::Type task)
 {
-    // the dataset written by hand, which is kept with the data, adds its words in every mode
-    read_dataset(std::filesystem::path{WordData::data_dir()} / "shtroizel", task);
-
     // every word kept, in term order
     WordData::WordTable const & words = WordData::words();
     std::vector<std::string> terms;

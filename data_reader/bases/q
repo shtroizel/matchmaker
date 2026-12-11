@@ -1,0 +1,24 @@
+# matchable text 1
+# the Crumbs book and its hints add their words, and every dictionary annotates them: a small library
+attribute base q
+matchable base
+  names strings
+  property int8_t annotate_only
+  property int8_t wall
+shtroizel
+crumbs
+crumbs-hints  wall=1
+crumbs-hint-definitions
+fallows  annotate_only=1
+moby-word-single  annotate_only=1
+moby-word-compound  annotate_only=1
+moby-word-common  annotate_only=1
+moby-word-names  annotate_only=1
+moby-word-female-names  annotate_only=1
+moby-word-male-names  annotate_only=1
+moby-word-places  annotate_only=1
+moby-word-crosswords  annotate_only=1
+moby-word-crosswords-delta  annotate_only=1
+moby-word-acronyms  annotate_only=1
+moby-thesaurus  annotate_only=1
+moby-part-of-speech  annotate_only=1

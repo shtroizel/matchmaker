@@ -1,0 +1,24 @@
+# matchable text 1
+# every dataset adds its words, and Fallows adds its links to them
+attribute base all
+matchable base
+  names strings
+  property int8_t annotate_only
+  property int8_t wall
+shtroizel
+crumbs
+crumbs-hints  wall=1
+crumbs-hint-definitions
+fallows  annotate_only=1
+moby-word-single
+moby-word-compound
+moby-word-common
+moby-word-names
+moby-word-female-names
+moby-word-male-names
+moby-word-places
+moby-word-crosswords
+moby-word-crosswords-delta
+moby-word-acronyms
+moby-thesaurus
+moby-part-of-speech

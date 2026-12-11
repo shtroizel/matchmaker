@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 # mini_rerun_check.py <log> <build dir> [moved_text | recut | form]
-# Checks the --time_compiles log of a build that ran the data reader again (-r -f) on mini_build's build:
-# the reader was compiled and timed into this log, matchable wasn't, and no leaf was compiled again. With
+# Checks the --time_compiles log of a build that read the data again (-f) on mini_build's build: the data
+# reader, whose sources are as they were, wasn't compiled again, matchable wasn't, and no leaf was. With
 # the same data the reader writes the same files, so nothing the library embeds is compiled again either.
 # With moved_text the data has the text of two posts at other locations: their groups of chapters and the
 # blocks holding their terms' locations are compiled again, and not the first post's group, the blocks of
 # other terms, the arrays the text leaves alone (each term's links among them) or the tables. With recut
 # the budget differs, so the units and the tables are compiled again. With form the arrays are in the
-# other form, so every source of theirs and the tables are compiled again.
+# other form, so every source of theirs and the tables are compiled again. A run that compiled nothing
+# wrote no log.
 
 import os
 import re
@@ -16,13 +17,15 @@ import sys
 log, build = sys.argv[1:3]
 mode = sys.argv[3] if len(sys.argv) > 3 else 'same'
 build = build.rstrip('/')
-with open(log) as f:
-    sources = [re.fullmatch(r'\S+ \S+ (.+)', line).group(1) for line in f.read().splitlines()]
+sources = []
+if os.path.exists(log):
+    with open(log) as f:
+        sources = [re.fullmatch(r'\S+ \S+ (.+)', line).group(1) for line in f.read().splitlines()]
 
 failures = []
-if not any('data_reader/src/' in s for s in sources):
-    failures.append('no data reader compile timed into ' + log)
 for s in sources:
+    if '/data_reader/' in s:
+        failures.append('the data reader was compiled again: ' + s)
     if s.endswith('/MatchableMaker.cpp'):
         failures.append('matchable was built again: ' + s)
 units = [s for s in sources if '/workspace/generated_src/arrays/' in s]

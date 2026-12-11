@@ -1,45 +1,51 @@
 #!/usr/bin/env python3
-# reader_full.py <reader_fixture> <data dir> <datasets dir> <work dir>
-# Runs the data reader's reading tasks over the full data and the datasets written from it, checks how
-# their results relate, then prints a summary (counts per mode) for expect_output.py to compare:
-# - each mode saves exactly the words it keeps (reader_fixture checks this)
-# - every book vocabulary word is a word, and the vocabulary is the same in every mode
-# - none is the books (vocabulary and hints) and the words saving adds; reduced adds every dictionary but
-#   3201 SINGLE and COMPOUND; all adds SINGLE and COMPOUND
-# - a word kept in more than one mode has the same parts of speech, ordinal summation and flags
+# reader_full.py <reader_fixture> <data dir> <datasets dir> <bases dir> <reduced> <work dir>
+# Reads the words of the full data and the datasets written from it by each base of <bases dir> (all, q),
+# by the base <reduced>, which is all with the word lists SINGLE and COMPOUND marked to annotate, and by
+# bases written here that list a part of them, checks how the results relate, then prints a summary
+# (counts per base) for expect_output.py to compare:
+# - each base saves exactly the words it keeps (reader_fixture checks this)
+# - every book vocabulary word is a word, and the vocabulary is the same for every base
+# - q is the book (its vocabulary and the hints) and the words of shtroizel; reduced adds every
+#   dictionary but 3201 SINGLE and COMPOUND; all adds SINGLE and COMPOUND
+# - a word kept by more than one base has the same parts of speech, ordinal summation and flags
 
 import collections
 import os
 import subprocess
 import sys
 
-fixture, data, datasets, work = sys.argv[1:5]
+fixture, data, datasets, bases, reduced, work = sys.argv[1:7]
 
 # the default leaf budget, so the leaf counts are those of a real build
 env = dict(os.environ, LEAF_BUDGET='170')
 
-READ_3201 = ['reading 3201 (' + n + ')' for n in
-             ['SINGLE', 'COMPOUND', 'COMMON', 'NAMES', 'NAMES-F', 'NAMES-M', 'PLACES', 'CROSSWD', 'CRSWD D',
-              'ACRONYMS']]
-DICTIONARIES = READ_3201 + ['reading 3202', 'reading 3203']
-BOOKS = ['reading Crumbs', 'reading hints']
-SAVED_BY_READER = {'shtroizel', 'Shtroizel'}
-
-runs = {
-    'none': ('none', DICTIONARIES + BOOKS + ['saving matchables']),
-    'reduced': ('reduced', DICTIONARIES + BOOKS + ['saving matchables']),
-    'all': ('all', DICTIONARIES + BOOKS + ['saving matchables']),
-    'hints': ('all', ['reading hints']),
-    'reduced_adds': ('all', [d for d in DICTIONARIES if d not in READ_3201[:2]]),
-    'all_adds': ('all', READ_3201[:2]),
+LISTS = ['moby-word-' + n for n in
+         ['single', 'compound', 'common', 'names', 'female-names', 'male-names', 'places', 'crosswords',
+          'crosswords-delta', 'acronyms']]
+DICTIONARIES = LISTS + ['moby-thesaurus', 'moby-part-of-speech']
+PARTS = {
+    'hints': ['crumbs-hints', 'crumbs-hint-definitions'],
+    'shtroizel': ['shtroizel'],
+    'reduced_adds': [d for d in DICTIONARIES if d not in LISTS[:2]],
+    'all_adds': LISTS[:2],
 }
+BASES = ['q', 'reduced', 'all']
 
 os.makedirs(work, exist_ok=True)
+runs = {name: (reduced if name == 'reduced' else os.path.join(bases, name), ['save']) for name in BASES}
+for name, entries in PARTS.items():
+    path = os.path.join(work, 'base_' + name)
+    with open(path, 'w') as f:
+        f.write('# matchable text 1\nattribute base ' + name + '\nmatchable base\n  names strings\n' +
+                '\n'.join(entries) + '\n')
+    runs[name] = (path, [])
+
 processes = {}
-for name, (mode, tasks) in runs.items():
+for name, (base, save) in runs.items():
     output = os.path.join(work, name)
     with open(output + '.out', 'wb') as out, open(output + '.err', 'wb') as err:
-        processes[name] = subprocess.Popen([fixture, data, datasets, mode, output] + tasks,
+        processes[name] = subprocess.Popen([fixture, data, datasets, base, output] + save,
                                            env=env, stdout=out, stderr=err)
 
 problems = []
@@ -73,8 +79,7 @@ def load(name):
 
 
 results = {name: load(name) for name in runs}
-modes = ['none', 'reduced', 'all']
-words = {m: set(results[m][0]) for m in modes}
+words = {b: set(results[b][0]) for b in BASES}
 
 
 def check(ok, message):
@@ -87,35 +92,35 @@ def sample(s):
 
 
 vocabulary = results['all'][1]
-for m in modes:
-    check(results[m][1] == vocabulary, m + ': vocabulary differs from all')
-    missing = set(results[m][1]) - words[m]
-    check(not missing, m + ': vocabulary words not kept: ' + str(len(missing)) + ' ' + str(sample(missing)))
+for b in BASES:
+    check(results[b][1] == vocabulary, b + ': vocabulary differs from all')
+    missing = set(results[b][1]) - words[b]
+    check(not missing, b + ': vocabulary words not kept: ' + str(len(missing)) + ' ' + str(sample(missing)))
 
 expected = {
-    'none': set(vocabulary) | set(results['hints'][0]) | SAVED_BY_READER,
+    'q': set(vocabulary) | set(results['hints'][0]) | set(results['shtroizel'][0]),
 }
-expected['reduced'] = expected['none'] | set(results['reduced_adds'][0])
+expected['reduced'] = expected['q'] | set(results['reduced_adds'][0])
 expected['all'] = expected['reduced'] | set(results['all_adds'][0])
-for m in modes:
-    extra = words[m] - expected[m]
-    missing = expected[m] - words[m]
-    check(not extra and not missing, m + ': ' + str(len(extra)) + ' unexpected words ' +
+for b in BASES:
+    extra = words[b] - expected[b]
+    missing = expected[b] - words[b]
+    check(not extra and not missing, b + ': ' + str(len(extra)) + ' unexpected words ' +
           str(sample(extra)) + ', ' + str(len(missing)) + ' missing ' + str(sample(missing)))
 
-for a, b in [('none', 'reduced'), ('reduced', 'all')]:
+for a, b in [('q', 'reduced'), ('reduced', 'all')]:
     differ = [w for w in words[a] & words[b] if results[a][0][w] != results[b][0][w]]
     check(not differ, a + ' and ' + b + ': ' + str(len(differ)) + ' words differ ' + str(sample(differ)))
 
 if problems:
     sys.exit('\n'.join(problems))
 
-for m in modes:
-    kept = results[m][0]
+for b in BASES:
+    kept = results[b][0]
     flags = collections.Counter(f for (_, _, fs) in kept.values() for f in fs)
     pos = collections.Counter(p for (ps, _, _) in kept.values() for p in ps[len('pos='):])
-    print(m + ':')
-    print('    ' + results[m][2])
+    print(b + ':')
+    print('    ' + results[b][2])
     print('    vocabulary ' + str(len(vocabulary)) + ', words with parts of speech ' +
           str(sum(1 for (ps, _, _) in kept.values() if ps != 'pos=')))
     print('    flags ' + ' '.join(f + '=' + str(n) for f, n in sorted(flags.items())))

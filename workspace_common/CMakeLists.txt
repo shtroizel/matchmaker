@@ -14,8 +14,6 @@ if(CMAKE_SYSTEM_PROCESSOR STREQUAL "sparc64")
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -mcmodel=medany")
 endif()
 
-option(ATOMIC_LIBS "builds a library for every prefix" OFF)
-option(q "suffix lib & inc destination with _q" OFF)
 option(EXPORT_ALL "export every symbol and install a type header per leaf, for loading units of words" OFF)
 set(ARRAY_FORM binary CACHE STRING
     "the form the generated arrays are compiled in: binary (the assembler's .incbin) or text")
@@ -26,10 +24,6 @@ set(CMAKE_INSTALL_RPATH "$\{ORIGIN\}")
 
 set(lib_destination lib/matchmaker)
 set(inc_destination include/matchmaker)
-if(q)
-    set(lib_destination "${lib_destination}_q")
-    set(inc_destination "${inc_destination}_q")
-endif()
 
 if(NOT MATCHMAKER_ROOT)
     message(FATAL_ERROR "MATCHMAKER_ROOT must be set! please set to matchmaker repository root location")
@@ -162,28 +156,22 @@ if(ARRAY_FORM STREQUAL "binary")
     endforeach()
 endif()
 
-if(ATOMIC_LIBS)
-    foreach(prefix ${prefix_list})
-        add_leaf_library(${prefix} ${prefix})
-    endforeach()
-else()
-    # deal out prefixes
-    set(index "0")
-    foreach(prefix ${prefix_list})
-        list(APPEND leaflib_${index} ${prefix})
-        math(EXPR index "${index} + 1")
-        if(index EQUAL ${LEAFLIB_COUNT})
-            set(index "0")
-        endif()
-    endforeach()
+# deal out prefixes
+set(index "0")
+foreach(prefix ${prefix_list})
+    list(APPEND leaflib_${index} ${prefix})
+    math(EXPR index "${index} + 1")
+    if(index EQUAL ${LEAFLIB_COUNT})
+        set(index "0")
+    endif()
+endforeach()
 
-    # create the libs
-    set(index "0")
-    while(${index} LESS ${LEAFLIB_COUNT})
-        add_leaf_library(${index} ${leaflib_${index}})
-        math(EXPR index "${index} + 1")
-    endwhile()
-endif()
+# create the libs
+set(index "0")
+while(${index} LESS ${LEAFLIB_COUNT})
+    add_leaf_library(${index} ${leaflib_${index}})
+    math(EXPR index "${index} + 1")
+endwhile()
 
 
 
@@ -229,6 +217,8 @@ install(
     DESTINATION ${inc_destination}
     FILES_MATCHING PATTERN "*.h"
 )
+# the base the build directory keeps, which lists what the library is built from
+install(FILES ${CMAKE_BINARY_DIR}/base DESTINATION ${lib_destination})
 
 
 

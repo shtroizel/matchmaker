@@ -1,6 +1,6 @@
 // reader_header_check <data dir> <work dir>
-// Adds a few words as the data reader's tasks add them, in the dictionary mode reduced, then saves, as
-// the reader does last, and prints the leaf list and each leaf header written
+// Adds a few words as the data reader's sources add them, two of the sources only annotating, then
+// saves, as the reader does once it has read, and prints the leaf list and each leaf header written
 // (test/fixtures/reader/expected/header). The words are ones the fixture data lacks: a word of two
 // sources has the parts of speech of both and its flags in the order the sources set them, a source that
 // only annotates adds no word, and a word with a byte outside printable ASCII is passed over.
@@ -27,7 +27,7 @@ namespace
 
     void add(
         std::string const & word,
-        SerialTask::Type task,
+        bool adds,
         std::vector<Attribute> const & attributes = {},
         std::vector<parts_of_speech::Type> const & pos = {}
     )
@@ -38,7 +38,7 @@ namespace
         parts_of_speech::Flags pos_flags;
         for (auto const & part : pos)
             pos_flags.set(part);
-        WordData::add_word(word, attribute_flags, task, pos_flags);
+        WordData::add_word(word, attribute_flags, adds, pos_flags);
     }
 
 
@@ -66,35 +66,30 @@ int main(int argc, char ** argv)
     WordData::data_dir() = argv[1];
     WordData::output_dir() = (work / "out").string();
     WordData::leaves_filename() = (work / "leaf_list").string();
-    WordData::dictionary_mode() = dictionary_usage::reduced::grab();
 
     namespace attribute = WordData::word_attribute;
-    auto const crumbs = SerialTask::reading_spc_Crumbs::grab();
-    auto const single = SerialTask::reading_spc_3201_spc__parl_SINGLE_parr_::grab();
-    auto const compound = SerialTask::reading_spc_3201_spc__parl_COMPOUND_parr_::grab();
-    auto const common = SerialTask::reading_spc_3201_spc__parl_COMMON_parr_::grab();
-    auto const female_names = SerialTask::reading_spc_3201_spc__parl_NAMES_mns_F_parr_::grab();
-    auto const male_names = SerialTask::reading_spc_3201_spc__parl_NAMES_mns_M_parr_::grab();
-    auto const acronyms = SerialTask::reading_spc_3201_spc__parl_ACRONYMS_parr_::grab();
-    auto const parts = SerialTask::reading_spc_3203::grab();
 
     // the reader's progress output goes to stderr, leaving stdout for the result
     auto * const out = std::cout.rdbuf(std::cerr.rdbuf());
     SerialTask::reset_progress();
 
-    add("Q", crumbs, {attribute::phrase::grab()});
-    add("don't", common);
-    add("run", common);
-    add("caf\xe9", common, {attribute::invisible_ascii::grab()});
-    add("Pat", female_names, {attribute::name::grab(), attribute::female_name::grab()});
-    add("Pat", male_names, {attribute::name::grab(), attribute::male_name::grab()});
-    add("Q", acronyms, {attribute::acronym::grab()});
-    add("run", parts, {}, {parts_of_speech::N::grab()});
-    add("run", parts, {}, {parts_of_speech::V::grab(), parts_of_speech::i::grab()});
-    // in the mode reduced these two sources only annotate
-    add("zebra", single);
-    add("ice cream", compound, {attribute::compound::grab()});
-    add("Pat", compound, {attribute::compound::grab()});
+    // a book, three word lists and the parts of speech
+    add("Q", true, {attribute::phrase::grab()});
+    add("don't", true);
+    add("run", true);
+    add("caf\xe9", true, {attribute::invisible_ascii::grab()});
+    add("Pat", true, {attribute::name::grab(), attribute::female_name::grab()});
+    add("Pat", true, {attribute::name::grab(), attribute::male_name::grab()});
+    add("Q", true, {attribute::acronym::grab()});
+    add("run", true, {}, {parts_of_speech::N::grab()});
+    add("run", true, {}, {parts_of_speech::V::grab(), parts_of_speech::i::grab()});
+    // two word lists that only annotate
+    add("zebra", false);
+    add("ice cream", false, {attribute::compound::grab()});
+    add("Pat", false, {attribute::compound::grab()});
+    // the dataset written by hand
+    add("Shtroizel", true, {attribute::name::grab()}, {parts_of_speech::N::grab()});
+    add("shtroizel", true, {attribute::name::grab()}, {parts_of_speech::N::grab()});
 
     auto const saving = SerialTask::saving_spc_matchables::grab();
     saving.as_run()(saving);

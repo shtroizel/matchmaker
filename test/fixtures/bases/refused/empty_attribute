@@ -1,0 +1,7 @@
+# matchable text 1
+attribute base
+matchable base
+  names strings
+  property int8_t annotate_only
+  property int8_t wall
+crumbs

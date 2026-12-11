@@ -96,7 +96,8 @@
 [Quebec] pos= os=53 place
 [quu] pos= os=59
 [quux] pos=N os=83
-[shtroizel] pos= os=132
+[Shtroizel] pos=N os=132 name
+[shtroizel] pos=N os=132 name
 [spot] pos= os=70
 [t] pos= os=20
 [tail] pos= os=42
@@ -114,7 +115,7 @@
 [~~:] pos= os=0
 [~~~] pos= os=0
 [~~~1_image.png] pos= os=72
-vocabulary Crumbs:
+vocabulary crumbs:
     [~~:]
     [>>]
     [~~~]

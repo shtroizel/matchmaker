@@ -1,0 +1,11 @@
+# matchable text 1
+# the hint words and the words of dictionary are the terms, and the other two link them
+attribute base base
+matchable base
+  names strings
+  property int8_t annotate_only
+  property int8_t wall
+crumbs-hints  wall=1
+dictionary
+fallows  annotate_only=1
+moby-thesaurus  annotate_only=1

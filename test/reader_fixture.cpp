@@ -1,9 +1,9 @@
-// reader_fixture <data dir> <datasets dir> <none|reduced|all> <work dir> <task>...
-// Runs the named reading tasks of the data reader ("reading 3202", ...) over a data directory and the
-// datasets written from it, in the order data_reader runs them, and prints each word kept, in term order,
-// with its properties, then each book vocabulary written. With the task "saving matchables" it also
-// saves, as the reader does once it has read, and checks what was written against the words kept, and
-// that the word table has them in strict term order with each word looking itself up.
+// reader_fixture <data dir> <datasets dir> <base> <work dir> [save]
+// Reads the words of a base's entries over a data directory and the datasets written from it, in the
+// order data_reader reads them, and prints each word kept, in term order, with its properties, then each
+// book vocabulary written. With save it also saves, as the reader does once it has read, and checks what
+// was written against the words kept, and that the word table has them in strict term order with each
+// word looking itself up.
 #include <algorithm>
 #include <cstdlib>
 #include <filesystem>
@@ -20,6 +20,7 @@
 #include <matchmaker/data_reader_common.h>
 #include <matchmaker/parts_of_speech.h>
 
+#include <base.h>
 #include <leaf_cuts.h>
 #include <SerialTask.h>
 #include <WordData.h>
@@ -34,7 +35,8 @@ namespace
     void run(SerialTask::Type task)
     {
         int const magic_number = 58;
-        task.set_progress_steps(magic_number - task.as_string().length());
+        SerialTask::reset_progress(task);
+        task.set_progress_steps(magic_number - (int) SerialTask::label(task).length());
         if (!task.as_run())
         {
             std::cerr << "run function is null: " << task << std::endl;
@@ -283,10 +285,11 @@ namespace
 
 int main(int argc, char ** argv)
 {
-    if (argc < 6)
+    bool const save = argc == 6 && std::string{argv[5]} == "save";
+    if (argc < 5 || argc > 6 || (argc == 6 && !save))
     {
-        std::cerr << "usage: " << argv[0] << " <data dir> <datasets dir> <none|reduced|all> <work dir>"
-                  << " <task>..." << std::endl;
+        std::cerr << "usage: " << argv[0] << " <data dir> <datasets dir> <base> <work dir> [save]"
+                  << std::endl;
         return 2;
     }
 
@@ -303,36 +306,15 @@ int main(int argc, char ** argv)
     // LEAF_BUDGET, or a small budget so the fixture words fill several leaves
     char const * const budget = std::getenv("LEAF_BUDGET");
     WordData::leaf_budget() = nullptr == budget ? 10 : std::atoi(budget);
-    WordData::dictionary_mode() = dictionary_usage::from_string(argv[3]);
-    if (WordData::dictionary_mode().is_nil())
-    {
-        std::cerr << "unknown dictionary usage: " << argv[3] << std::endl;
-        return 2;
-    }
-    select_books("all");
-
-    std::vector<SerialTask::Type> wanted;
-    bool save = false;
-    for (int i = 5; i < argc; ++i)
-    {
-        auto task = SerialTask::from_string(argv[i]);
-        if (task.is_nil())
-        {
-            std::cerr << "unknown task: " << argv[i] << std::endl;
-            return 2;
-        }
-        if (task == SerialTask::saving_spc_matchables::grab())
-            save = true;
-        else
-            wanted.push_back(task);
-    }
-
     // the reader's progress output goes to stderr, leaving stdout for the result
     auto * const out = std::cout.rdbuf(std::cerr.rdbuf());
-    SerialTask::reset_progress();
-    for (auto const & task : WordData::reading_order())
-        if (std::find(wanted.begin(), wanted.end(), task) != wanted.end())
-            run(task);
+    std::string refusal;
+    if (!base::load(argv[3], argv[1], argv[2], base::name(), base::entries(), refusal))
+    {
+        std::cerr << argv[3] << ": " << refusal << std::endl;
+        return 1;
+    }
+    base::read(run);
     if (save)
         run(SerialTask::saving_spc_matchables::grab());
     std::cout.rdbuf(out);

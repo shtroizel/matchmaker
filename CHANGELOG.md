@@ -8,6 +8,35 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
 ## [Unreleased]
 
 ### Added
+- Bases. A base lists the datasets and the books a library is built from: a file of matchable text, as a
+  dataset is, with one `base` matchable whose names are strings, an entry per line, the name of a dataset
+  or of a book (`crumbs`, the Crumbs book), in the order the entries are read in, and a `base` attribute
+  for its name. A dataset marked `annotate_only=1` adds no word and gives its parts of speech, flags and
+  links to the words the other entries supply; the words of a dataset marked `wall=1` take links from it
+  alone. data_reader/bases holds `all` (every dataset adds its words, and Fallows annotates them) and `q`
+  (the Crumbs book and its hints add their words, and every dictionary annotates them)
+- `--base=<file>` in build_and_install.py: the base a build from nothing builds, by the path of its file.
+  The build directory keeps its base as `<build_dir>/base`, `-r` and `-f` go on with it, and it is
+  installed beside the library as `lib/matchmaker/base`
+- `-r` (`--incremental`) in data_reader/scripts/build_and_install.py: go on with the reader's build
+  directory and compile what is out of date. build_and_install.py passes it when it goes on with a
+  build, so `-f` builds the data reader from what changed in its sources
+- A build from nothing says which build directory it is about to remove, and that `-r` goes on with it
+- A library can have no book: a base that lists none builds, and its library answers every call
+  (reader_writes_no_book, mini_no_book and mini_no_book_library)
+- base tests: the two bases of data_reader/bases against the fixture data and its datasets, a base that
+  marks two word lists of `all` to annotate, a base that declares one mark or none, and a refusal for
+  each reason a file is no base the reader can take: other than the one matchable, names that are no
+  strings, a property that is no mark, no `base` attribute, no entry, a mark that is no 0 or 1, a name
+  that is neither a dataset's nor a book's (a folder of the data directory among them) or is both's, and
+  a mark on a book. reader_refuses_base: data_reader stops at such a file before it writes anything
+- options tests for `--base` (a path, one from the current directory, a name that is no path, no file,
+  with `-r` and with `-f`), for the long names of `-r` and `-f`, and for each option that is gone;
+  base_required tests: a build from nothing without `--base` stops and leaves a build directory as it
+  was; no_base_refuses tests: `-r` and `-f` stop at a build directory that keeps no base; fresh_start
+  tests for the line a build from nothing says and the base it keeps; mini_base, mini_text_base and
+  mini_q_base: a mini build keeps its base in its build directory and beside its library, through every
+  run that goes on with it
 - scripts/build_toolchain.py builds the pinned toolchain, LLVM 23.1.6 (clang, lld, the LLVM libraries,
   libc++, libc++abi and libunwind), once per user into `~/.cache/matchmaker/toolchain/`: it downloads the
   source release (or takes `--tarball`), checks its sha256 and builds it with the system compiler
@@ -66,7 +95,8 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   no longer listed and keeps what the data reader wrote beside them
 - mini_stopped: `-r` on a mini build compiles nothing; `-r -f` is stopped while the data reader runs,
   and neither `-r -f` nor `-r` after it compiles a source of the library; `-r` writes an edited leaf
-  table again and compiles it alone. mini_stopped_fresh: `-r` after a build that starts fresh was
+  table again and compiles it alone; `-f` compiles the one source of the data reader whose object is
+  gone, and nothing else. mini_stopped_fresh: `-r` after a build that starts fresh was
   stopped there runs the data reader. generator_keeps_arrays also finds the leaf table left alone by
   a run for the same leaf list. options_refuse_l and options_refuse_retain_leaves
 - reader_round_trip tests: each leaf header the data reader saves, loaded with MatchableMaker and
@@ -132,12 +162,12 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   back byte for byte, in its text and through a header, and finds each dataset's synonyms and antonyms
   among its words. import_full and import_full_round_trips (full_data) do the same over all of
   data_reader/data. Each folder of datasets is emptied before it is written
-- mini_q_library compares a dump of the library a mini build with `-q` installs with
+- mini_q_library compares a dump of the library a mini build with `--base=q` installs with
   test/fixtures/reader/expected/mini_library_q, as mini_library does for the mini build
 - build_and_install.py builds import_datasets beside the data reader and runs it before the
   reader: each source is written as a dataset into `datasets` of the workspace, from the unpacked
   archives or from `--data_dir`, and a source the importers refuse stops the build. mini_datasets and
-  mini_q_datasets find in a mini build and in one with `-q` the datasets of
+  mini_q_datasets find in a mini build and in one with `--base=q` the datasets of
   test/fixtures/importers/expected
 - dataset::Contributions::load() reads a dataset back: its words in the file's order, each synonym and
   antonym as the position of a word of the same dataset, and its attributes. It refuses a file that is
@@ -147,21 +177,43 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   or name a word the dataset doesn't declare. importers_rules checks each refusal, and that the words
   of every rule come back from the dataset they are saved as; import_round_trips and
   import_full_round_trips load each dataset and save it back byte for byte
-- reader_links test: the data reader's link tasks and its reflections on the datasets of
-  test/fixtures/reader_links/datasets, with a dictionary that is no library. It holds which word each
-  word of a dataset means, the wall around the hint words, the order of a term's links and the
-  reflections. reader_links_refuses_dataset and reader_links_refuses_dataset_stops: a dataset that
-  doesn't load stops the reader with the reason
+- reader_links test: the data reader's linking and its reflections on the datasets of
+  test/fixtures/reader_links/datasets, by the base beside them, with a dictionary that is no library. It
+  holds which word each word of a dataset means, the wall around the hint words, the order of a term's
+  links and the reflections. reader_links_wall_last: a base that lists the walled dataset last gives the
+  same lists
 - reader_writes and reader_writes_q tests: data_reader on the fixture data and its datasets, run as a
-  build with every dictionary and as a build with `-q` run it. They hold how many tasks it runs and the
+  build of the base all and as a build of the base q run it. They hold how many tasks it runs and the
   SHA-256 of every file it writes: each leaf header, the leaf list, the book vocabulary,
   ordinal_summation.h and each file of the generated arrays, in the text form. The expected listings
-  are of what the stage 0 and the stage 1 data reader wrote. reader_defaults: given its three
-  directories alone, it writes what the arguments that state its defaults give. reader_refuses tests:
+  are of what the stage 0 and the stage 1 data reader wrote, and a task's line that doesn't end with
+  SUCCESS fails them. reader_defaults: given its two directories, its base and its workspace alone, it
+  writes what the arguments that state its defaults give. reader_refuses tests:
   it prints its usage for an argument it can't take. reader_stops: it stops at a task that fails and
   runs no task after it. The test suite builds data_reader
 
 ### Changed
+- build_and_install.py builds in one of three ways, and its usage text leads with them: with `--base`
+  from nothing, removing the build directory first; with `-r` incrementally, compiling what is out of
+  date; with `-f` incrementally and reading the data again. A build from nothing needs `--base`:
+  build_and_install.py without it, which built the whole dictionary, stops and names the bases that
+  come with matchmaker. `-r` is `--incremental` (was `--retain`) and `-f` is `--fresh_data` (was
+  `--force_stage_1`). `-f` implies `-r`: `-f` alone, which built from nothing, goes on with the build
+  directory
+- Every build installs under the same names, `lib/matchmaker` and `include/matchmaker`, whatever its
+  base: a build with `-q` installed as `matchmaker_q`. `-b` and `-i` say where a build lives, and a
+  program picks its matchmaker by path
+- `-r` and `-f` stop, before anything is built, at a build directory that keeps no base, one made before
+  a build kept its base or one that isn't there, and say to build from nothing. `-r` on a build
+  directory that wasn't there built from nothing
+- The data reader reads what a base lists, where its tasks named each source and its arguments chose
+  which of them add words. It has one task, `reading`, that runs for each dataset the base lists
+  (`reading moby-word-single`), and one, `linking`, for each dataset with links; a book's tasks run where
+  the base lists the book. The entries that add words are read first, in listed order, then the ones
+  that only annotate. A dataset is loaded once. Every walled dataset's words stand behind the wall before
+  any link is added, so a base may list a walled dataset anywhere. Each library is as it was
+- The line of each of the data reader's tasks ends with SUCCESS when the task ends well, however little
+  it had to read
 - Builds use the pinned toolchain for matchable, the data reader and the libraries unless `-S` is given,
   building it first when it isn't there yet. libc++, libc++abi and libunwind are linked into each library, so an
   install loads into programs built with any compiler. Libraries link with lld unless `--linker` names
@@ -232,9 +284,10 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   header is as it was. A dataset that doesn't load stops it with the reason. It still reads the books
   from the data
 - The two words the reader added by hand while saving are the dataset `shtroizel`, written by
-  hand and kept beside the sources as data_reader/data/shtroizel; a `--data_dir` holds its own. The
-  reader adds its words while saving, in every mode, as before
-- The task `reading Keys` of the stage 0 reader is `reading hints`
+  hand and kept beside the sources as data_reader/data/shtroizel; a `--data_dir` holds its own. Each
+  base of data_reader/bases lists it, so every library has its words, as before
+- The task `reading Keys` of the stage 0 reader is `reading crumbs-hints` and
+  `reading crumbs-hint-definitions`
 - The reader_words tests read the datasets of test/fixtures/importers/expected, and reader_full those
   that import_full writes; reader_words_shtroizel finds the words of the dataset written by hand, and
   reader_refuses_dataset that a dataset which doesn't load stops the reader
@@ -254,26 +307,26 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   exact spelling when the dictionary has it, otherwise its only case form, and the hint words take links
   from `crumbs-hints` alone, as before. A term's synonyms and antonyms keep their order, and the
   generated arrays of a build with every dictionary are as they were. The stage 1 reader's tasks
-  `reading Keys`, `reading 51155` and `reading 3202` are `linking hints`, `linking 51155` and
-  `linking 3202`. A dataset that doesn't load stops the reader with the reason
+  `reading Keys`, `reading 51155` and `reading 3202` are `linking crumbs-hints`, `linking fallows` and
+  `linking moby-thesaurus`. A dataset that doesn't load stops the reader with the reason
 - One data reader, `data_reader`, does the work of the stage 0 and the stage 1 data reader, which are
   its tasks up to `saving matchables` and its tasks after it. It reads the datasets and the books for
   their words and saves the leaf headers, and then, with every word known, takes the links, reads the
   books' text and writes the generated arrays. The tasks after saving take each term's alphabetic index
   from the reader's word table (data_reader/src/terms.h), where the stage 1 reader asked a stage 0
-  library that had to be compiled first: the reader needs no library, and a `-q` build no reader of its
-  own. Its arguments are the data directory, the datasets directory and the workspace, and then, each
-  optional, the thread count, the dictionary usage, the
-  books, the leaf budget, the array budget and the array form. A run empties the folders of the leaf
+  library that had to be compiled first: the reader needs no library, and a build of another base no
+  reader of its own. Its arguments are the data directory, the datasets directory, the base and the
+  workspace, and then, each optional, the thread count, the leaf budget, the array budget and the array
+  form. It reads the base first and stops at a file that is no base. A run empties the folders of the leaf
   headers, the book vocabulary and the arrays before it writes them. It builds from
   data_reader/CMakeLists.txt with data_reader/scripts/build_and_install.py; the projects and build
   scripts of data_reader/stage_0 and data_reader/stage_1 are gone, and their sources are in
   data_reader/src, with the header the library shares with the reader in data_reader/include. Every
   leaf header and every generated array is as the two readers wrote it
-- `-f` with `-r` builds and runs the data reader again, so the datasets are imported and the
-  leaves written again too, and the workspace is written anew. A file the workspace gets with
-  what it held keeps its time: the same data compiles nothing again, and moved book text only the
-  arrays that hold it, as before
+- `-f` runs the importers and the data reader again, the reader built first from what changed in its
+  sources, so the datasets are imported and the leaves written again too, and the workspace is written
+  anew. A file the workspace gets with what it held keeps its time: the same data compiles nothing
+  again, and moved book text only the arrays that hold it, as before
 - A run that writes the workspace anew keeps the earlier one beside it (`<build_dir>/workspace_before`)
   until the new one is whole, and the next run puts it back when it finds it. So a run that is stopped,
   or whose data reader fails, leaves the workspace as it was: `-r` goes on from it and compiles
@@ -281,11 +334,21 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   while its data reader runs has no workspace yet, so `-r` runs the reader for it
 - The tests of the data reader have the one label `reader` and names that begin with `reader_`, where
   the labels were `reader0` and `reader1`: `reader_words_<name>` for the words the reader keeps
-  (`reader0_<name>`), `reader_links` and `reader_links_refuses_dataset` for the `reader1` tests of
-  those names, and the others without the digit. Their fixtures are test/fixtures/reader and
+  (`reader0_<name>`), `reader_links` for the `reader1` test of that name, and the others without the
+  digit. They read a base where they named tasks and a dictionary mode: the bases of data_reader/bases,
+  and bases of test/fixtures/reader/bases that list one source. Their fixtures are test/fixtures/reader and
   test/fixtures/reader_links, and `UPDATE_EXPECTED=1 ctest -R reader_` rewrites the expected files
 
 ### Removed
+- `-q`, `--dictionary` and `--books` in build_and_install.py: a base says which datasets add words and
+  which books are read. The base `q` of data_reader/bases builds what `-q` built, a copy of `all` with
+  `moby-word-single` and `moby-word-compound` marked `annotate_only=1` what `--dictionary=reduced` did,
+  and a base of your own any other choice. With `-q` go the `_q` it put on the build directory and on the
+  installed names (`lib/matchmaker_q`, `include/matchmaker_q`) and the cmake option `q`
+- `-a` (`--atomic_libs`) in build_and_install.py, the `_atomic` it put on the build directory and the
+  cmake option `ATOMIC_LIBS`: a library for each leaf, which hadn't built since a build took its
+  matchable from the install directory
+- The data reader's arguments for the dictionary usage and the books
 - The README's supported systems list, until builds with the pinned toolchain are tested on them
 - `-l` (`--retain_leaves`) in build_and_install.py. It went on with a build without the data reader
   and wrote the leaf table again from the leaf list. `-r` goes on with a build, and writes the leaf
@@ -308,7 +371,7 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
 - A 51155 key that means a hint word gives no links. Its synonyms and antonyms went to the key of the
   entry before it. No key did that in a build with every dictionary. In a `-q` build two did, through
   their only case form: `anon` had the lists of Anonymous and `rooted` those of Rot, 18 links with their
-  reflections, which a `-q` library no longer holds
+  reflections, which a library of the base q no longer holds
 - mm_is_used_in_book() is true for every word of a book's text and every phrase around one. It answered
   from the book's vocabulary alone, so a term could have locations in a book that didn't use
   it: a word inside a longer token, such as bark in "4bark", or a dictionary phrase such as ice cream. The

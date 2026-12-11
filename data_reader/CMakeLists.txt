@@ -81,6 +81,8 @@ set(
     # compile these first
     src/SerialTask.h
     src/SerialTask.cpp
+    src/base.cpp
+    src/base.h
     src/WordData.cpp
     src/WordData.h
     src/data_reader.cpp

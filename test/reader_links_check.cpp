@@ -1,18 +1,17 @@
-// reader_links_check <datasets dir> <dictionary dataset>...
-// The data reader's link tasks on a dictionary of the test's choice: the word table gets the words of the
-// dictionary datasets named, files of the datasets directory. Runs every task after saving that names
-// datasets and then the reflections, as the reader does, and prints the count of terms and each term
-// with its synonyms and antonyms in the order the reader keeps them, the order the library gives them in.
+// reader_links_check <base> <datasets dir>
+// The data reader's linking on a dictionary of the test's choice: reads the words of the base's entries,
+// datasets of the datasets directory, so the word table holds the words of the ones that add words.
+// Then links each dataset with links and adds the reflections, as the reader does, and prints the count
+// of terms and each term with its synonyms and antonyms in the order the reader keeps them, the order
+// the library gives them in.
 
 #include <iostream>
 #include <string>
-#include <utility>
 #include <vector>
 
-#include <dataset.h>
+#include <base.h>
 #include <fill_reflections.h>
 #include <SerialTask.h>
-#include <WordData.h>
 #include <ArrayData.h>
 #include <terms.h>
 
@@ -20,20 +19,11 @@
 
 namespace
 {
-    bool add_terms(std::string const & path)
+    void run(SerialTask::Type task)
     {
-        dataset::Contributions contributions;
-        std::vector<std::pair<std::string, std::string>> attributes;
-        std::string error;
-        if (!contributions.load(path, attributes, error))
-        {
-            std::cerr << path << ": " << error << std::endl;
-            return false;
-        }
-        for (auto const & word : contributions.words())
-            if (dataset::printable(word.spelling))
-                WordData::words().add(word.spelling);
-        return true;
+        SerialTask::reset_progress(task);
+        if (!task.as_run()(task))
+            exit(1);
     }
 
 
@@ -53,28 +43,23 @@ namespace
 
 int main(int argc, char ** argv)
 {
-    if (argc < 3)
+    if (argc != 3)
     {
-        std::cerr << "usage: reader_links_check <datasets dir> <dictionary dataset>..." << std::endl;
+        std::cerr << "usage: reader_links_check <base> <datasets dir>" << std::endl;
         return 2;
     }
-    std::string const datasets_dir{argv[1]};
-    for (int i = 2; i < argc; ++i)
-        if (!add_terms(datasets_dir + "/" + argv[i]))
-            return 1;
+    std::string refusal;
+    if (!base::load(argv[1], "", argv[2], base::name(), base::entries(), refusal))
+    {
+        std::cerr << argv[1] << ": " << refusal << std::endl;
+        return 1;
+    }
 
-    select_books("all");
-    WordData::datasets_dir() = datasets_dir;
+    base::read(run);
     ArrayData::nil.as_mutable_synonyms().resize(mm_count());
     ArrayData::nil.as_mutable_antonyms().resize(mm_count());
     ArrayData::nil.as_mutable_walled().resize(mm_count());
-    bool saved{false};
-    for (auto const & task : SerialTask::variants_by_index())
-    {
-        if (saved && !task.as_datasets_vect().empty() && !task.as_run()(task))
-            return 1;
-        saved = saved || task == SerialTask::saving_spc_matchables::grab();
-    }
+    base::link(run);
     if (!fill_reflections(SerialTask::fill_spc_reflections::grab()))
         return 1;
 

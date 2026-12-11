@@ -51,13 +51,6 @@ namespace WordData
     // the most words in a leaf (leaf_cuts.h)
     int & leaf_budget();
 
-    dictionary_usage::Type & dictionary_mode();
-    bool adds_words(SerialTask::Type task);
-
-    // the tasks that read sources, in the order they run: sources that add words, then sources that only
-    // annotate, so they see all the words (each in SerialTask order); unselected books are left out
-    std::vector<SerialTask::Type> reading_order();
-
     // the attributes a leaf header holds for a word, in the order it declares them
     std::vector<word_attribute::Type> const & saved_attributes();
 
@@ -122,21 +115,16 @@ namespace WordData
     void add_book_vocab(
         std::string const & word,
         word_attribute::Flags const & wsf,
-        SerialTask::Type task,
         FILE * vocab_file,
         std::map<std::string, Encountered::Type> & encounters
     );
 
+    // gives a word its attributes and parts of speech, merged with what it has. A source that adds
+    // words adds the word when it is new; one that only annotates passes over a word that isn't kept
     void add_word(
         std::string const & word,
         word_attribute::Flags const & wsf,
-        SerialTask::Type task
-    );
-
-    void add_word(
-        std::string const & word,
-        word_attribute::Flags const & wsf,
-        SerialTask::Type task,
+        bool adds,
         parts_of_speech::Flags const & pos_flags
     );
 

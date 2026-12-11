@@ -16,10 +16,15 @@ namespace SerialTask
     void reset_progress()
     {
         for (auto t : SerialTask::variants_by_index())
-        {
-            mod_progress.set(t, 0);
-            prev_mod_progress.set(t, 0);
-        }
+            reset_progress(t);
+    }
+
+    void reset_progress(SerialTask::Type task)
+    {
+        task.set_progress(0);
+        task.set_printed_progress(0);
+        mod_progress.set(task, 0);
+        prev_mod_progress.set(task, 0);
     }
 
     void check_progress(SerialTask::Type task)
@@ -39,13 +44,26 @@ namespace SerialTask
         prev_mod_progress.set(task, mod_progress.at(task));
     }
 
+    void finish_progress(SerialTask::Type task)
+    {
+        while (task.as_printed_progress() < task.as_progress_steps())
+        {
+            ++task.as_mutable_printed_progress();
+            std::cout << progress_char(task);
+        }
+        std::cout << std::flush;
+    }
+
     Buch::Type book_of(SerialTask::Type task)
     {
-        if (MATCHABLE_INSTANCE_IN(
-                SerialTask, task, reading_spc_Crumbs, reading_spc_hints, linking_spc_hints,
-                reading_spc_crumbs))
-            return Buch::Crumbs::grab();
+        if (MATCHABLE_INSTANCE_IN(SerialTask, task, reading_spc_Crumbs, reading_spc_crumbs))
+            return Buch::crumbs::grab();
         return Buch::nil;
+    }
+
+    std::string label(SerialTask::Type task)
+    {
+        return task.as_string() + (task.as_dataset().empty() ? "" : " " + task.as_dataset());
     }
 
     char progress_char(SerialTask::Type task)
@@ -59,13 +77,14 @@ namespace SerialTask
             std::cout << "transition_col: " << transition_col << std::endl;
             abort();
         }
-        int const cur_col = margin * 2 + 1 + (int) task.as_string().size() + task.as_printed_progress();
+        size_t const label_size = label(task).size();
+        int const cur_col = margin * 2 + 1 + (int) label_size + task.as_printed_progress();
         if (cur_col < transition_col)
         {
             return '.';
         }
-        else if (task.as_string().size() + task.as_printed_progress() <
-                task.as_string().size() + task.as_progress_steps() + success.size())
+        else if (label_size + task.as_printed_progress() <
+                label_size + task.as_progress_steps() + success.size())
         {
             int index = cur_col - transition_col;
 

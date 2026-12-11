@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# reader_stops_check.py <data reader> <data dir> <datasets dir> <work dir>
+# reader_stops_check.py <data reader> <data dir> <datasets dir> <base> <work dir>
 # Checks that the data reader stops at a task that fails. A folder is where ordinal_summation.h is to be
 # written, so the task that writes it can't: the reader has to say so, run no task after it and end with
 # another exit status than 0.
@@ -9,11 +9,12 @@ import shutil
 import subprocess
 import sys
 
-reader, data, datasets, work = sys.argv[1:5]
+reader, data, datasets, base, work = sys.argv[1:6]
 shutil.rmtree(work, ignore_errors=True)
 os.makedirs(os.path.join(work, 'generated_include', 'matchmaker', 'ordinal_summation.h'))
 
-run = subprocess.run([reader, data, datasets, work], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+run = subprocess.run([reader, data, datasets, base, work], stdout=subprocess.PIPE,
+                     stderr=subprocess.STDOUT)
 said = run.stdout.decode('latin-1')
 tasks = [line[len('       ------> '):] for line in said.splitlines() if line.startswith('       ------> ')]
 
