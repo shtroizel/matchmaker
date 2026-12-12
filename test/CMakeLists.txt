@@ -283,7 +283,7 @@ function(add_base_refusal_test name expected file data datasets)
 endfunction()
 foreach(refusal
     "version|is matchable text of a version this reader doesn't know"
-    "undeclared_mark|has a syntax error"
+    "undeclared_mark|has a syntax error: line 7: a value of a property the matchable doesn't declare"
     "two_matchables|holds other than one matchable named base"
     "other_matchable|holds other than one matchable named base"
     "plain_names|the names of its entries are not strings"
@@ -326,7 +326,8 @@ add_test(
 )
 set_tests_properties(base_refuses_entry_twice PROPERTIES
     LABELS reader
-    PASS_REGULAR_EXPRESSION "line 10: the variant fallows[^\n]*\n[^\n]*entry_twice: has a syntax error"
+    PASS_REGULAR_EXPRESSION
+        "entry_twice: has a syntax error: line 10: the variant fallows, which the matchable already has"
 )
 # base_refuses_stops: and base_check, like the reader, ends there with another exit status than 0
 add_test(

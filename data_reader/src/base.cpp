@@ -54,13 +54,14 @@ namespace base
             };
 
         matchable::MatchableMaker maker;
-        matchable::load__status::Type const status = maker.load(path);
+        std::string reason;
+        matchable::load__status::Type const status = maker.load(path, reason);
         if (status == matchable::load__status::io_error::grab())
             return fail("cannot be read");
         if (status == matchable::load__status::unsupported_version::grab())
             return fail("is matchable text of a version this reader doesn't know");
         if (status != matchable::load__status::success::grab())
-            return fail("has a syntax error");
+            return fail("has a syntax error: " + reason);
         if (maker.matchables.size() != 1 || maker.matchables.count("base") == 0)
             return fail("holds other than one matchable named base");
         matchable::Matchable const & listed = *maker.matchables.at("base");

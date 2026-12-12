@@ -663,9 +663,12 @@ namespace
         check_refused_file("no_matchable", "hello\n", one_matchable);
         check_refused_file("version", "# matchable text 9\n",
                            "is matchable text of a version this reader doesn't know");
-        check_refused_file("syntax", dataset_head + "about  is_color=1\n", "has a syntax error");
+        check_refused_file("syntax", dataset_head + "about  is_color=1\n",
+                           "has a syntax error: line 15: "
+                           "a value of a property the matchable doesn't declare");
         check_refused_file("word_twice", dataset_head + "about\naround\nabout  is_place=1\n",
-                           "has a syntax error");
+                           "has a syntax error: line 17: "
+                           "the variant about, which the matchable already has");
         check_refused_file("two_matchables", dataset_head + "about\nmatchable other\nx\n", one_matchable);
         check_refused_file("other_matchable",
                            with(with(with(dataset_head, "matchable contributions", "matchable words"),

@@ -174,9 +174,11 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
 - dataset::Contributions::load() reads a dataset back: its words in the file's order, each synonym and
   antonym as the position of a word of the same dataset, and its attributes. It refuses a file that is
   no dataset and says why: one that doesn't load as one `contributions` matchable with strings for names
-  and a dataset's properties (a word on two lines is a syntax error there), one whose `dataset`
-  attribute isn't its file's name, and one with a spelling that can't be a word, a part of speech or a
-  flag that is no 0 or 1, or links that are no list or name a word the dataset doesn't declare.
+  and a dataset's properties (a word on two lines is a syntax error there; a syntax error comes with
+  MatchableMaker's reason, as a base's does, such as `line 17: the variant about, which the matchable
+  already has`), one whose `dataset` attribute isn't its file's name, and one with a spelling that
+  can't be a word, a part of speech or a flag that is no 0 or 1, or links that are no list or name a
+  word the dataset doesn't declare.
   importers_rules checks each refusal, and that the words of every rule come back from the dataset they
   are saved as; import_round_trips and
   import_full_round_trips load each dataset and save it back byte for byte
