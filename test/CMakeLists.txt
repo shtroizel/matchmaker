@@ -240,12 +240,13 @@ set_tests_properties(crumbs_hour PROPERTIES LABELS reader)
 
 set(READER_DATA ${FIXTURES}/reader/data)
 set(READER_EXPECTED ${FIXTURES}/reader/expected)
-# the datasets the importers write from the fixture data, which the import_ tests compare with these files
+# the datasets the importers write and the bake bakes from the fixture data, which the import_ and bake_
+# tests compare with these files
 set(READER_DATASETS ${FIXTURES}/importers/expected)
 
 
-# base_<name>: the bases of data_reader/bases, read against the fixture data and its datasets: each one's
-# name, and its entries in listed order with what each names and its marks
+# base_<name>: the bases of data_reader/bases, read against the fixture's datasets: each one's name, and
+# its entries in listed order with what each names and its marks
 # (test/fixtures/bases/expected/<name>). base_reduced is all with two of its word lists marked
 # annotate_only, base_small declares the one mark it uses and lists no book, and base_unmarked declares
 # none
@@ -259,7 +260,7 @@ function(add_base_test name file)
         NAME base_${name}
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
                 ${BASE_FIXTURES}/expected/${name}
-                $<TARGET_FILE:base_check> ${file} ${READER_DATA} ${READER_DATASETS}
+                $<TARGET_FILE:base_check> ${file} ${READER_DATASETS}
     )
     set_tests_properties(base_${name} PROPERTIES LABELS reader)
 endfunction()
@@ -275,8 +276,8 @@ endforeach()
 # a base, a name that is neither a dataset's nor a book's, or both's, and a mark a book can't take.
 # folder_entry lists Crumbs, the book's folder in the data directory, which is no dataset, and not the name
 # a base lists the book by
-function(add_base_refusal_test name expected file data datasets)
-    add_test(NAME base_refuses_${name} COMMAND base_check ${file} ${data} ${datasets})
+function(add_base_refusal_test name expected file datasets)
+    add_test(NAME base_refuses_${name} COMMAND base_check ${file} ${datasets})
     set_tests_properties(base_refuses_${name} PROPERTIES
         LABELS reader PASS_REGULAR_EXPRESSION ": ${expected}"
     )
@@ -303,26 +304,17 @@ foreach(refusal
     string(REPLACE "|" ";" refusal "${refusal}")
     list(GET refusal 0 name)
     list(GET refusal 1 expected)
-    add_base_refusal_test(${name} "${expected}" ${BASE_FIXTURES}/refused/${name}
-        ${READER_DATA} ${READER_DATASETS}
-    )
+    add_base_refusal_test(${name} "${expected}" ${BASE_FIXTURES}/refused/${name} ${READER_DATASETS})
 endforeach()
-add_base_refusal_test(no_file "cannot be read" ${BASE_FIXTURES}/refused/no_file
-    ${READER_DATA} ${READER_DATASETS}
-)
+add_base_refusal_test(no_file "cannot be read" ${BASE_FIXTURES}/refused/no_file ${READER_DATASETS})
 add_base_refusal_test(dataset_and_book "'crumbs' names a dataset and a book"
-    ${BASE_FIXTURES}/refused/dataset_and_book ${READER_DATA} ${BASE_FIXTURES}/named_as_a_book
-)
-# with one folder as both directories, each dataset is in both
-add_base_refusal_test(two_directories
-    "'moby-word-names' names a dataset of the datasets directory and one of the data directory"
-    ${BASE_FIXTURES}/accepted/small ${READER_DATASETS} ${READER_DATASETS}
+    ${BASE_FIXTURES}/refused/dataset_and_book ${BASE_FIXTURES}/named_as_a_book
 )
 # base_refuses_entry_twice: a base lists each entry once, and a line that names one again is refused by
 # its number
 add_test(
     NAME base_refuses_entry_twice
-    COMMAND base_check ${BASE_FIXTURES}/refused/entry_twice ${READER_DATA} ${READER_DATASETS}
+    COMMAND base_check ${BASE_FIXTURES}/refused/entry_twice ${READER_DATASETS}
 )
 set_tests_properties(base_refuses_entry_twice PROPERTIES
     LABELS reader
@@ -332,7 +324,7 @@ set_tests_properties(base_refuses_entry_twice PROPERTIES
 # base_refuses_stops: and base_check, like the reader, ends there with another exit status than 0
 add_test(
     NAME base_refuses_stops
-    COMMAND base_check ${BASE_FIXTURES}/refused/unknown_entry ${READER_DATA} ${READER_DATASETS}
+    COMMAND base_check ${BASE_FIXTURES}/refused/unknown_entry ${READER_DATASETS}
 )
 set_tests_properties(base_refuses_stops PROPERTIES LABELS reader WILL_FAIL TRUE)
 
@@ -568,8 +560,8 @@ set_tests_properties(reader_round_trip_grown PROPERTIES
 
 
 # full_data: the words the data reader keeps from all of data_reader/data and the datasets import_full
-# writes from it, by each base of data_reader/bases and by the tests' base reduced; reader_full.py checks
-# how the three relate and prints counts compared with expected/full
+# and bake_full write from it, by each base of data_reader/bases and by the tests' base reduced;
+# reader_full.py checks how the three relate and prints counts compared with expected/full
 set(FULL_DATA ${CMAKE_CURRENT_BINARY_DIR}/full_data)
 set(IMPORT_FULL ${CMAKE_CURRENT_BINARY_DIR}/import_full)
 add_test(
@@ -595,14 +587,15 @@ add_test(
             ${FULL_DATA} ${IMPORT_FULL} ${BASES} ${READER_BASES}/reduced
             ${CMAKE_CURRENT_BINARY_DIR}/reader_full
 )
-set_tests_properties(reader_full PROPERTIES LABELS full_data FIXTURES_REQUIRED "full_data;import_full")
+set_tests_properties(reader_full PROPERTIES LABELS full_data FIXTURES_REQUIRED "full_data;bake_full")
 
 
 
-# the importers without their main; an object library, so each importer's object is linked and adds its
-# datasets to Import. The sources are found again at each build, so a new importer needs no line here
+# the importers without the mains of import_datasets and bake_datasets; an object library, so each
+# importer's object is linked and adds its datasets to Import. The sources are found again at each build,
+# so a new importer needs no line here
 file(GLOB importers_srcs CONFIGURE_DEPENDS ${IMPORTERS_SRC}/*.cpp)
-list(REMOVE_ITEM importers_srcs ${IMPORTERS_SRC}/import_datasets.cpp)
+list(REMOVE_ITEM importers_srcs ${IMPORTERS_SRC}/import_datasets.cpp ${IMPORTERS_SRC}/bake_datasets.cpp)
 add_library(importers OBJECT ${importers_srcs})
 target_include_directories(importers PUBLIC
     ${IMPORTERS_SRC}
@@ -613,6 +606,8 @@ target_link_libraries(importers PUBLIC matchablemaker_for_tests)
 
 add_executable(import_datasets ${IMPORTERS_SRC}/import_datasets.cpp)
 target_link_libraries(import_datasets importers)
+add_executable(bake_datasets ${IMPORTERS_SRC}/bake_datasets.cpp)
+target_link_libraries(bake_datasets importers)
 
 # importers_rules: each importer's rules on small inputs, each encoding's characters, and the text a
 # dataset is saved as
@@ -639,24 +634,100 @@ function(add_import_clear_test name folder label)
     set_tests_properties(${name}_clear PROPERTIES LABELS ${label} FIXTURES_SETUP ${name}_clear)
 endfunction()
 
-# import_fixture: import_datasets on the reader fixture data; import_<dataset>: each dataset it writes,
-# a test for each file of test/fixtures/importers/expected (UPDATE_EXPECTED=1 ctest -R import_ rewrites
-# those files)
+# import_fixture: import_datasets on the reader fixture data; bake_fixture: bake_datasets on it next, into
+# the same folder, as a build does; import_<dataset> and bake_<dataset>: each dataset they write, a test
+# for each file of test/fixtures/importers/expected, named bake_ for a dataset of the fixture data
+# (UPDATE_EXPECTED=1 ctest -R "^(import|bake)_" rewrites those files)
 set(IMPORT_FIXTURE ${CMAKE_CURRENT_BINARY_DIR}/import_fixture)
 add_import_clear_test(import_fixture ${IMPORT_FIXTURE} importers)
 add_test(NAME import_fixture COMMAND import_datasets ${READER_DATA} ${IMPORT_FIXTURE})
 set_tests_properties(import_fixture PROPERTIES
     LABELS importers FIXTURES_REQUIRED import_fixture_clear FIXTURES_SETUP import_fixture
 )
+add_test(NAME bake_fixture COMMAND bake_datasets ${READER_DATA} ${IMPORT_FIXTURE})
+set_tests_properties(bake_fixture PROPERTIES
+    LABELS importers FIXTURES_REQUIRED import_fixture FIXTURES_SETUP bake_fixture
+)
 file(GLOB expected_datasets CONFIGURE_DEPENDS ${FIXTURES}/importers/expected/*)
 foreach(expected ${expected_datasets})
     get_filename_component(dataset ${expected} NAME)
+    set(step import)
+    if (EXISTS ${READER_DATA}/${dataset} AND NOT IS_DIRECTORY ${READER_DATA}/${dataset})
+        set(step bake)
+    endif()
     add_test(
-        NAME import_${dataset}
+        NAME ${step}_${dataset}
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
                 ${expected} --file ${IMPORT_FIXTURE}/${dataset}
     )
-    set_tests_properties(import_${dataset} PROPERTIES LABELS importers FIXTURES_REQUIRED import_fixture)
+    set_tests_properties(${step}_${dataset} PROPERTIES LABELS importers FIXTURES_REQUIRED bake_fixture)
+endforeach()
+
+# bake_parent: the folder the bake_refuses_ tests bake into, which holds the parent of their forks, the
+# fixture's moby-word-acronyms, with the SHA-256 of test/fixtures/importers/expected/moby-word-acronyms
+set(BAKE_FIXTURES ${FIXTURES}/bake)
+set(BAKE_PARENT ${CMAKE_CURRENT_BINARY_DIR}/bake_parent)
+add_import_clear_test(bake_parent ${BAKE_PARENT} importers)
+add_test(NAME bake_parent COMMAND import_datasets ${READER_DATA} ${BAKE_PARENT} moby-word-acronyms)
+set_tests_properties(bake_parent PROPERTIES
+    LABELS importers FIXTURES_REQUIRED bake_parent_clear FIXTURES_SETUP bake_parent
+)
+
+# bake_refuses_<name>: bake_datasets stops at a dataset of the data folder it can't bake, and says why;
+# bake_refuses_<name>_stops: it ends there with another exit status than 0
+function(add_bake_refusal_test name expected)
+    foreach(test bake_refuses_${name} bake_refuses_${name}_stops)
+        add_test(NAME ${test} COMMAND bake_datasets ${BAKE_FIXTURES}/refused/${name} ${BAKE_PARENT})
+        set_tests_properties(${test} PROPERTIES LABELS importers FIXTURES_REQUIRED bake_parent)
+    endforeach()
+    set_tests_properties(bake_refuses_${name} PROPERTIES PASS_REGULAR_EXPRESSION "${expected}")
+    set_tests_properties(bake_refuses_${name}_stops PROPERTIES WILL_FAIL TRUE)
+endfunction()
+add_bake_refusal_test(imported_name
+    "imported_name/moby-word-names: an importer writes the dataset 'moby-word-names' too"
+)
+add_bake_refusal_test(not_a_collection
+    "not_a_collection/t: is the dataset 'u', which is not its file's name"
+)
+add_bake_refusal_test(no_parent "no_parent/t: its parent 'nope' is no dataset")
+set(acronyms_sha256 ed635f5f4778ae4e138a3aa2be6318a146c1cc430c12f5eeed99db1c7d40782f)
+string(REPEAT a 64 all_a)
+add_bake_refusal_test(parent_changed
+    "parent_changed/t: its parent 'moby-word-acronyms' has the SHA-256 ${acronyms_sha256}, not ${all_a}\n"
+)
+add_bake_refusal_test(loop "loop/a: its parent 'b' descends from it")
+add_bake_refusal_test(correction
+    "correction/t: corrections, 'nope': removes nothing, since the parent has no 'nope'"
+)
+add_test(NAME bake_usage COMMAND bake_datasets)
+set_tests_properties(bake_usage PROPERTIES LABELS importers PASS_REGULAR_EXPRESSION "expects 2 arguments")
+
+# bake_order: bake_datasets bakes a fork after its parent, here a-fork after b-fork, which names the
+# SHA-256 of test/fixtures/bake/expected/b-fork; bake_order_<name>: each as that folder holds it
+set(BAKE_ORDER ${CMAKE_CURRENT_BINARY_DIR}/bake_order)
+add_import_clear_test(bake_order ${BAKE_ORDER} importers)
+add_test(NAME bake_order_parent COMMAND import_datasets ${READER_DATA} ${BAKE_ORDER} moby-word-acronyms)
+set_tests_properties(bake_order_parent PROPERTIES
+    LABELS importers FIXTURES_REQUIRED bake_order_clear FIXTURES_SETUP bake_order_parent
+)
+add_test(NAME bake_order COMMAND bake_datasets ${BAKE_FIXTURES}/order ${BAKE_ORDER})
+string(CONCAT baked_in_order
+    "^b-fork: 3 words, 0 synonyms, 0 antonyms\n"
+    "a-fork: 2 words, 2 synonyms, 0 antonyms\n$"
+)
+set_tests_properties(bake_order PROPERTIES
+    LABELS importers
+    FIXTURES_REQUIRED bake_order_parent
+    FIXTURES_SETUP bake_order
+    PASS_REGULAR_EXPRESSION "${baked_in_order}"
+)
+foreach(name a-fork b-fork)
+    add_test(
+        NAME bake_order_${name}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+                ${BAKE_FIXTURES}/expected/${name} --file ${BAKE_ORDER}/${name}
+    )
+    set_tests_properties(bake_order_${name} PROPERTIES LABELS importers FIXTURES_REQUIRED bake_order)
 endforeach()
 
 # import_encoded_sources: the sources of test/fixtures/importers/encodings/sources/<encoding>, kept there as
@@ -770,19 +841,23 @@ add_test(
     NAME import_round_trips
     COMMAND import_check ${IMPORT_FIXTURE} ${CMAKE_CURRENT_BINARY_DIR}/import_round_trips
 )
-set_tests_properties(import_round_trips PROPERTIES LABELS importers FIXTURES_REQUIRED import_fixture)
+set_tests_properties(import_round_trips PROPERTIES LABELS importers FIXTURES_REQUIRED bake_fixture)
 
-# import_full, import_full_round_trips: the same over all of data_reader/data
+# import_full, bake_full, import_full_round_trips: the same over all of data_reader/data
 add_import_clear_test(import_full ${IMPORT_FULL} full_data)
 add_test(NAME import_full COMMAND import_datasets ${FULL_DATA} ${IMPORT_FULL})
 set_tests_properties(import_full PROPERTIES
     LABELS full_data FIXTURES_REQUIRED "full_data;import_full_clear" FIXTURES_SETUP import_full
 )
+add_test(NAME bake_full COMMAND bake_datasets ${FULL_DATA} ${IMPORT_FULL})
+set_tests_properties(bake_full PROPERTIES
+    LABELS full_data FIXTURES_REQUIRED "full_data;import_full" FIXTURES_SETUP bake_full
+)
 add_test(
     NAME import_full_round_trips
     COMMAND import_check ${IMPORT_FULL} ${CMAKE_CURRENT_BINARY_DIR}/import_full_round_trips
 )
-set_tests_properties(import_full_round_trips PROPERTIES LABELS full_data FIXTURES_REQUIRED import_full)
+set_tests_properties(import_full_round_trips PROPERTIES LABELS full_data FIXTURES_REQUIRED bake_full)
 
 
 

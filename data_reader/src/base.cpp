@@ -39,7 +39,6 @@ namespace base
 {
     bool load(
         std::string const & path,
-        std::string const & data_dir,
         std::string const & datasets_dir,
         std::string & name,
         std::vector<Entry> & entries,
@@ -101,11 +100,7 @@ namespace base
                 (mark == "wall" ? entry.wall : entry.annotate_only) = value == "1";
             }
 
-            std::filesystem::path const imported = dataset_in(datasets_dir, entry.name);
-            std::filesystem::path const kept = dataset_in(data_dir, entry.name);
-            if (!imported.empty() && !kept.empty())
-                return refuse(" names a dataset of the datasets directory and one of the data directory");
-            entry.dataset = imported.empty() ? kept : imported;
+            entry.dataset = dataset_in(datasets_dir, entry.name);
             entry.book = Buch::from_string(entry.name);
             if (entry.dataset.empty() && entry.book.is_nil())
                 return refuse(" names no dataset and no book");

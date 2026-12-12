@@ -1,0 +1,30 @@
+# matchable text 1
+attribute dataset a-fork
+attribute parent b-fork f4d437d4b3c08ccfb007afcb4bb44b3b93e786b7c52343dd6f9c5bc731699984
+matchable contributions
+  names strings
+  property int8_t pos
+  property int8_t is_name
+  property int8_t is_male_name
+  property int8_t is_female_name
+  property int8_t is_place
+  property int8_t is_compound
+  property int8_t is_acronym
+  property int8_t is_phrase
+  property contributions::Type syn
+  property contributions::Type ant
+3D  syn[]=ABC
+ABC  syn[]=3D
+matchable corrections
+  names strings
+  property int8_t pos
+  property int8_t is_name
+  property int8_t is_male_name
+  property int8_t is_female_name
+  property int8_t is_place
+  property int8_t is_compound
+  property int8_t is_acronym
+  property int8_t is_phrase
+  property corrections::Type syn
+  property corrections::Type ant
+AAA

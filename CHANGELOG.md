@@ -199,6 +199,16 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   sha256::of_file() give a SHA-256 as `sha256sum` prints it, which names a fork's parent.
   bake_rules checks what a fork bakes into and each refusal, and the SHA-256 of known texts, of texts
   around the end of a block, and of a file
+- bake_datasets, built and installed beside import_datasets: it bakes each dataset written by hand, a
+  file of the data directory, into the datasets directory, a fork after its parent. It refuses, naming
+  the file: a name an importer writes, a file that is neither a dataset nor a fork, a parent that is no
+  dataset, a parent whose baked file has another SHA-256 than the fork names (it gives both), a line of
+  parents that comes back to a fork, and what dataset::bake() refuses. data_reader installs every file
+  of data_reader/data, so a new fork needs no line in its CMakeLists.txt. bake_fixture bakes the
+  fixture data's `shtroizel` into the folder import_fixture fills, and bake_shtroizel finds it as
+  test/fixtures/importers/expected holds it; bake_refuses tests for each refusal, bake_order for a fork
+  of a fork baked after its parent (test/fixtures/bake), bake_usage, and bake_full over all of
+  data_reader/data
 - reader_links test: the data reader's linking and its reflections on the datasets of
   test/fixtures/reader_links/datasets, by the base beside them, with a dictionary that is no library. It
   holds which word each word of a dataset means, the wall around the hint words, the order of a term's
@@ -309,6 +319,11 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
 - The two words the reader added by hand while saving are the dataset `shtroizel`, written by
   hand and kept beside the sources as data_reader/data/shtroizel; a `--data_dir` holds its own. Each
   base of data_reader/bases lists it, so every library has its words, as before
+- The data reader reads the datasets directory alone: build_and_install.py runs bake_datasets after
+  import_datasets, which bakes `shtroizel` there as it is, and a name in both folders is the bake's
+  refusal (bake_refuses_imported_name, in place of base_refuses_two_directories). base::load() and
+  base_check take the datasets directory alone. Every library is as it was. full_data_unpack copies each
+  dataset written by hand
 - The task `reading Keys` of the stage 0 reader is `reading crumbs-hints` and
   `reading crumbs-hint-definitions`
 - The reader_words tests read the datasets of test/fixtures/importers/expected, and reader_full those

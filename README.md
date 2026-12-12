@@ -90,9 +90,9 @@ scripts/build_and_install.py --base=<file>  # from nothing: removes the build di
 scripts/build_and_install.py -r             # incremental: goes on with the build directory
 scripts/build_and_install.py -f             # incremental, and reads the data again
 ```
-`-r` (`--incremental`) compiles what is out of date. `-f` (`--fresh_data`) also runs the importers and the
-data reader again and compiles what they wrote anew, which is how a change to the data or to the data
-reader gets into the library.
+`-r` (`--incremental`) compiles what is out of date. `-f` (`--fresh_data`) also runs the importers, the
+bake and the data reader again and compiles what they wrote anew, which is how a change to the data or to
+the data reader gets into the library.
 
 ### bases
 A base lists the datasets and the books a library is built from, and `--base` gives a build from nothing

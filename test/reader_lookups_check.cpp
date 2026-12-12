@@ -46,10 +46,10 @@ namespace
 
 
     // reads the words of a base's entries; false for a file that is no base
-    bool read(char const * base_file, char const * data_dir, char const * datasets_dir)
+    bool read(char const * base_file, char const * datasets_dir)
     {
         std::string refusal;
-        if (!base::load(base_file, data_dir, datasets_dir, base::name(), base::entries(), refusal))
+        if (!base::load(base_file, datasets_dir, base::name(), base::entries(), refusal))
         {
             std::cerr << base_file << ": " << refusal << std::endl;
             return false;
@@ -121,12 +121,12 @@ int main(int argc, char ** argv)
 
     // the reader's progress output goes to stderr, leaving stdout for the result
     auto * const out = std::cout.rdbuf(std::cerr.rdbuf());
-    if (!read(argv[4], argv[1], argv[2]))
+    if (!read(argv[4], argv[2]))
         return 1;
     check("after the first base", table_lookups());
 
     int const first = WordData::words().count();
-    if (!read(argv[5], argv[1], argv[2]))
+    if (!read(argv[5], argv[2]))
         return 1;
     if (WordData::words().count() == first)
         problem("the later base added no word, so no lookup follows a word added after a lookup");

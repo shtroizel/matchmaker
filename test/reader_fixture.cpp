@@ -309,7 +309,7 @@ int main(int argc, char ** argv)
     // the reader's progress output goes to stderr, leaving stdout for the result
     auto * const out = std::cout.rdbuf(std::cerr.rdbuf());
     std::string refusal;
-    if (!base::load(argv[3], argv[1], argv[2], base::name(), base::entries(), refusal))
+    if (!base::load(argv[3], argv[2], base::name(), base::entries(), refusal))
     {
         std::cerr << argv[3] << ": " << refusal << std::endl;
         return 1;

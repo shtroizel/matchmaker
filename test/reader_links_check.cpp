@@ -49,7 +49,7 @@ int main(int argc, char ** argv)
         return 2;
     }
     std::string refusal;
-    if (!base::load(argv[1], "", argv[2], base::name(), base::entries(), refusal))
+    if (!base::load(argv[1], argv[2], base::name(), base::entries(), refusal))
     {
         std::cerr << argv[1] << ": " << refusal << std::endl;
         return 1;

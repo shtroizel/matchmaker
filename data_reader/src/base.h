@@ -35,12 +35,11 @@ namespace base
 
 
     // Reads the base in a file: its name, and its entries in the order it lists them. A name is a
-    // dataset's when a file of the datasets directory or of the data directory has it, and a book's when
-    // the reader knows a book by it. False with the reason, and nothing changed, for a file that is no
-    // base, for a name that is neither's or both's, and for a mark on a book
+    // dataset's when a file of the datasets directory has it, and a book's when the reader knows a book by
+    // it. False with the reason, and nothing changed, for a file that is no base, for a name that is
+    // neither's or both's, and for a mark on a book
     bool load(
         std::string const & path,
-        std::string const & data_dir,
         std::string const & datasets_dir,
         std::string & name,
         std::vector<Entry> & entries,
