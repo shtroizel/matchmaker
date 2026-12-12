@@ -120,6 +120,8 @@ moby-thesaurus  annotate_only=1
 * the words of a dataset marked `wall=1` take links from it alone
 * the entries that add words are read first, in listed order, and then the ones that only annotate; a
   word's synonyms and antonyms come in the order of the datasets that give them
+* a base lists each entry once, as a dataset lists each word once: the data reader stops at a line that
+  names one again and says the line's number
 
 A base of your own starts as a copy of one of these. A build from nothing needs `--base`, and without it
 the script stops and names the bases of `data_reader/bases`. The build directory keeps its base, so `-r`

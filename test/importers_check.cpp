@@ -664,6 +664,8 @@ namespace
         check_refused_file("version", "# matchable text 9\n",
                            "is matchable text of a version this reader doesn't know");
         check_refused_file("syntax", dataset_head + "about  is_color=1\n", "has a syntax error");
+        check_refused_file("word_twice", dataset_head + "about\naround\nabout  is_place=1\n",
+                           "has a syntax error");
         check_refused_file("two_matchables", dataset_head + "about\nmatchable other\nx\n", one_matchable);
         check_refused_file("other_matchable",
                            with(with(with(dataset_head, "matchable contributions", "matchable words"),
@@ -717,10 +719,9 @@ namespace
         dataset::Contributions lenient;
         error = load_error("lenient",
                            dataset_head +
-                               "about  pos[]=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0  is_name=0"
-                               "  syn[]=around,around,about\n"
-                               "around  pos[]=1,0,0,0,0,0,0,0,0,0,0,0,0,0,1  is_phrase=1\n"
-                               "about  is_place=1  ant[]=around\n",
+                               "about  pos[]=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0  is_name=0  is_place=1"
+                               "  syn[]=around,around,about  ant[]=around\n"
+                               "around  pos[]=1,0,0,0,0,0,0,0,0,0,0,0,0,0,1  is_phrase=1\n",
                            lenient);
         std::string const first_part = parts_of_speech::variants_by_string().front().as_string();
         std::string const last_part = parts_of_speech::variants_by_string().back().as_string();
@@ -728,9 +729,8 @@ namespace
             "[about] place syn=around,about ant=around\n"
             "[around] pos=" + first_part + last_part + " phrase\n";
         expect(error.empty() && described(lenient) == expected,
-               "zeros set nothing, a link repeated is one link, a word may be linked above its line, and "
-               "a word on two lines is one word: got '" + error + "'\n" + described(lenient) +
-               "expected\n" + expected);
+               "zeros set nothing, a link repeated is one link, and a word may be linked above its line: "
+               "got '" + error + "'\n" + described(lenient) + "expected\n" + expected);
     }
 }
 

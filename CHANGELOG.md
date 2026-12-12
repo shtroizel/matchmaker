@@ -14,7 +14,8 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   for its name. A dataset marked `annotate_only=1` adds no word and gives its parts of speech, flags and
   links to the words the other entries supply; the words of a dataset marked `wall=1` take links from it
   alone. data_reader/bases holds `all` (every dataset adds its words, and Fallows annotates them) and `q`
-  (the Crumbs book and its hints add their words, and every dictionary annotates them)
+  (the Crumbs book and its hints add their words, and every dictionary annotates them). A base lists each
+  entry once: the data reader stops at a line that names one again and says the line's number
 - `--base=<file>` in build_and_install.py: the base a build from nothing builds, by the path of its file.
   The build directory keeps its base as `<build_dir>/base`, `-r` and `-f` go on with it, and it is
   installed beside the library as `lib/matchmaker/base`
@@ -28,8 +29,9 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   marks two word lists of `all` to annotate, a base that declares one mark or none, and a refusal for
   each reason a file is no base the reader can take: other than the one matchable, names that are no
   strings, a property that is no mark, no `base` attribute, no entry, a mark that is no 0 or 1, a name
-  that is neither a dataset's nor a book's (a folder of the data directory among them) or is both's, and
-  a mark on a book. reader_refuses_base: data_reader stops at such a file before it writes anything
+  that is neither a dataset's nor a book's (a folder of the data directory among them) or is both's, a
+  mark on a book, and an entry listed twice. reader_refuses_base: data_reader stops at such a file before
+  it writes anything
 - options tests for `--base` (a path, one from the current directory, a name that is no path, no file,
   with `-r` and with `-f`), for the long names of `-r` and `-f`, and for each option that is gone;
   base_required tests: a build from nothing without `--base` stops and leaves a build directory as it
@@ -172,10 +174,11 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
 - dataset::Contributions::load() reads a dataset back: its words in the file's order, each synonym and
   antonym as the position of a word of the same dataset, and its attributes. It refuses a file that is
   no dataset and says why: one that doesn't load as one `contributions` matchable with strings for names
-  and a dataset's properties, one whose `dataset` attribute isn't its file's name, and one with a
-  spelling that can't be a word, a part of speech or a flag that is no 0 or 1, or links that are no list
-  or name a word the dataset doesn't declare. importers_rules checks each refusal, and that the words
-  of every rule come back from the dataset they are saved as; import_round_trips and
+  and a dataset's properties (a word on two lines is a syntax error there), one whose `dataset`
+  attribute isn't its file's name, and one with a spelling that can't be a word, a part of speech or a
+  flag that is no 0 or 1, or links that are no list or name a word the dataset doesn't declare.
+  importers_rules checks each refusal, and that the words of every rule come back from the dataset they
+  are saved as; import_round_trips and
   import_full_round_trips load each dataset and save it back byte for byte
 - reader_links test: the data reader's linking and its reflections on the datasets of
   test/fixtures/reader_links/datasets, by the base beside them, with a dictionary that is no library. It
@@ -223,9 +226,10 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   files it writes with the same content keep their earlier modification times
 - `--time_compiles=<file>` works with `-r`: a kept build logs to the file given, and changing the
   file no longer compiles everything again
-- Requires matchable 16.0.0 (unreleased: matchable's dev branch at 852c80c), which compares
+- Requires matchable 16.0.0 (unreleased: matchable's dev branch at f07fb5b), which compares
   names as unsigned bytes, lets each leaf declare its sort key, lets matchmaker search a leaf's names
-  with its own comparison and finds a MatchableMaker variant by name in constant time
+  with its own comparison, finds a MatchableMaker variant by name in constant time and refuses a file
+  that declares a variant its matchable already has
 - mm_lookup(), mm_lookup_any_case() and mm_complete() search the leaves' first words and then one leaf's
   names, comparing words where they are: none of them allocates, and mm_complete() takes O(log N) string
   comparisons however many terms match. Each leaf gives its names table (mm_names_<leaf>) instead of a

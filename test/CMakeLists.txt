@@ -318,6 +318,16 @@ add_base_refusal_test(two_directories
     "'moby-word-names' names a dataset of the datasets directory and one of the data directory"
     ${BASE_FIXTURES}/accepted/small ${READER_DATASETS} ${READER_DATASETS}
 )
+# base_refuses_entry_twice: a base lists each entry once, and a line that names one again is refused by
+# its number
+add_test(
+    NAME base_refuses_entry_twice
+    COMMAND base_check ${BASE_FIXTURES}/refused/entry_twice ${READER_DATA} ${READER_DATASETS}
+)
+set_tests_properties(base_refuses_entry_twice PROPERTIES
+    LABELS reader
+    PASS_REGULAR_EXPRESSION "line 10: the variant fallows[^\n]*\n[^\n]*entry_twice: has a syntax error"
+)
 # base_refuses_stops: and base_check, like the reader, ends there with another exit status than 0
 add_test(
     NAME base_refuses_stops
