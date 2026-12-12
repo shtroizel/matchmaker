@@ -395,9 +395,10 @@ def build_and_install(incremental, fresh_data, jobs,
             print('  run command was: ' + ' '.join(import_datasets_cmd))
             exit(1)
 
-        # bake each dataset written by hand beside them, a fork after its parent
+        # bake each dataset written by hand beside them, a fork after its parent, for the base
         print('\n\nbaking datasets...\n')
-        bake_datasets_cmd = [data_reader_install_dir + '/bin/bake_datasets', data_reader_data, datasets_dir]
+        bake_datasets_cmd = [data_reader_install_dir + '/bin/bake_datasets', data_reader_data, datasets_dir,
+                             kept_base(build_dir)]
         if subprocess.run(bake_datasets_cmd).returncode != 0:
             print('\nbake_datasets failed')
             print('  run command was: ' + ' '.join(bake_datasets_cmd))

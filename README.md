@@ -122,6 +122,8 @@ moby-thesaurus  annotate_only=1
   word's synonyms and antonyms come in the order of the datasets that give them
 * a base lists each entry once, as a dataset lists each word once: the data reader stops at a line that
   names one again and says the line's number
+* a base lists a fork in place of its parent: the build stops at a base that lists a dataset beside a
+  fork of it, whose corrections it would undo, and names both
 
 A base of your own starts as a copy of one of these. A build from nothing needs `--base`, and without it
 the script stops and names the bases of `data_reader/bases`. The build directory keeps its base, so `-r`

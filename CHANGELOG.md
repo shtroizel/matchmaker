@@ -209,6 +209,11 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   test/fixtures/importers/expected holds it; bake_refuses tests for each refusal, bake_order for a fork
   of a fork baked after its parent (test/fixtures/bake), bake_usage, and bake_full over all of
   data_reader/data
+- bake_datasets takes the base a build is for, and build_and_install.py passes it. Before it bakes, it
+  stops at a base that lists a dataset beside a fork of it, up the whole line of parents, since the
+  dataset would undo the fork's corrections (`'moby-word-acronyms' is listed beside 'a-fork', which
+  descends from it`), and at a file that is no base it can read. bake_refuses_base tests for each, and
+  bake_fixture, bake_order and bake_full bake for a base
 - reader_links test: the data reader's linking and its reflections on the datasets of
   test/fixtures/reader_links/datasets, by the base beside them, with a dictionary that is no library. It
   holds which word each word of a dataset means, the wall around the hint words, the order of a term's

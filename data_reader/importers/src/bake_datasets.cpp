@@ -7,6 +7,8 @@
 #include <utility>
 #include <vector>
 
+#include <matchable/MatchableMaker.h>
+
 #include <bake.h>
 #include <dataset.h>
 #include <Import.h>
@@ -86,20 +88,58 @@ namespace
         baking.baked = true;
         return true;
     }
+
+
+    // Whether the base lists no dataset beside a fork of it, whose corrections it would undo, up the
+    // whole line of parents. A line that comes back to a fork is the bake's to refuse, so a walk up a line
+    // takes no more steps than there are datasets to bake
+    bool keeps_forks(std::filesystem::path const & base)
+    {
+        matchable::MatchableMaker maker;
+        std::string reason;
+        matchable::load__status::Type const status = maker.load(base.string(), reason);
+        if (status == matchable::load__status::io_error::grab())
+            return stop(base, "cannot be read");
+        if (status == matchable::load__status::unsupported_version::grab())
+            return stop(base, "is matchable text of a version this bake doesn't know");
+        if (status != matchable::load__status::success::grab())
+            return stop(base, "has a syntax error: " + reason);
+        if (maker.matchables.count("base") == 0)
+            return stop(base, "holds no matchable named base");
+
+        std::vector<std::string> listed;
+        for (auto const & variant : maker.matchables.at("base")->variants())
+            listed.push_back(matchable::escapable::unescape_all(variant.variant_name));
+        for (auto const & name : listed)
+        {
+            auto found = bakings.find(name);
+            for (size_t step = 0; found != bakings.end() && step < bakings.size(); ++step)
+            {
+                std::string const & parent = found->second.collection.parent;
+                if (std::find(listed.begin(), listed.end(), parent) != listed.end())
+                    return stop(base, "'" + parent + "' is listed beside '" + name +
+                                      "', which descends from it");
+                found = bakings.find(parent);
+            }
+        }
+        return true;
+    }
 }
 
 
 
 int main(int argc, char ** argv)
 {
-    if (argc != 3)
+    if (argc != 3 && argc != 4)
     {
-        std::cout << "program expects 2 arguments:\n"
+        std::cout << "program expects 2 or 3 arguments:\n"
                   << "    [1]  data directory, holding the datasets written by hand, each a file of its\n"
                   << "         name\n"
                   << "    [2]  datasets directory, holding what the importers wrote, where each dataset\n"
                   << "         of the data directory is baked into a file of its name, a fork after its\n"
-                  << "         parent"
+                  << "         parent\n"
+                  << "    [3]  base (optional): the bake stops at a base that lists a dataset beside\n"
+                  << "         a fork of it"
                   << std::endl;
         return 2;
     }
@@ -128,6 +168,9 @@ int main(int argc, char ** argv)
             return 1;
         }
     }
+
+    if (argc == 4 && !keeps_forks(argv[3]))
+        return 1;
 
     std::filesystem::create_directories(datasets_dir);
     for (auto const & named : bakings)

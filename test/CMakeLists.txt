@@ -635,16 +635,16 @@ function(add_import_clear_test name folder label)
 endfunction()
 
 # import_fixture: import_datasets on the reader fixture data; bake_fixture: bake_datasets on it next, into
-# the same folder, as a build does; import_<dataset> and bake_<dataset>: each dataset they write, a test
-# for each file of test/fixtures/importers/expected, named bake_ for a dataset of the fixture data
-# (UPDATE_EXPECTED=1 ctest -R "^(import|bake)_" rewrites those files)
+# the same folder, for the base all, as a build does; import_<dataset> and bake_<dataset>: each dataset
+# they write, a test for each file of test/fixtures/importers/expected, named bake_ for a dataset of the
+# fixture data (UPDATE_EXPECTED=1 ctest -R "^(import|bake)_" rewrites those files)
 set(IMPORT_FIXTURE ${CMAKE_CURRENT_BINARY_DIR}/import_fixture)
 add_import_clear_test(import_fixture ${IMPORT_FIXTURE} importers)
 add_test(NAME import_fixture COMMAND import_datasets ${READER_DATA} ${IMPORT_FIXTURE})
 set_tests_properties(import_fixture PROPERTIES
     LABELS importers FIXTURES_REQUIRED import_fixture_clear FIXTURES_SETUP import_fixture
 )
-add_test(NAME bake_fixture COMMAND bake_datasets ${READER_DATA} ${IMPORT_FIXTURE})
+add_test(NAME bake_fixture COMMAND bake_datasets ${READER_DATA} ${IMPORT_FIXTURE} ${BASES}/all)
 set_tests_properties(bake_fixture PROPERTIES
     LABELS importers FIXTURES_REQUIRED import_fixture FIXTURES_SETUP bake_fixture
 )
@@ -699,18 +699,56 @@ add_bake_refusal_test(loop "loop/a: its parent 'b' descends from it")
 add_bake_refusal_test(correction
     "correction/t: corrections, 'nope': removes nothing, since the parent has no 'nope'"
 )
+
+# bake_refuses_base_<name>: bake_datasets stops before it bakes at a base that lists a dataset beside a
+# fork of it, the fork's parent or one further up its line, and at a file that is no base it can read;
+# bake_refuses_base_<name>_stops: it ends there with another exit status than 0
+function(add_bake_base_refusal_test name expected base)
+    foreach(test bake_refuses_base_${name} bake_refuses_base_${name}_stops)
+        add_test(NAME ${test} COMMAND bake_datasets ${BAKE_FIXTURES}/order ${BAKE_PARENT} ${base})
+        set_tests_properties(${test} PROPERTIES LABELS importers FIXTURES_REQUIRED bake_parent)
+    endforeach()
+    set_tests_properties(bake_refuses_base_${name} PROPERTIES PASS_REGULAR_EXPRESSION "${expected}")
+    set_tests_properties(bake_refuses_base_${name}_stops PROPERTIES WILL_FAIL TRUE)
+endfunction()
+add_bake_base_refusal_test(parent
+    "bases/parent: 'moby-word-acronyms' is listed beside 'b-fork', which descends from it"
+    ${BAKE_FIXTURES}/bases/parent
+)
+add_bake_base_refusal_test(grandparent
+    "bases/grandparent: 'moby-word-acronyms' is listed beside 'a-fork', which descends from it"
+    ${BAKE_FIXTURES}/bases/grandparent
+)
+add_bake_base_refusal_test(no_file "bases/no_file: cannot be read" ${BAKE_FIXTURES}/bases/no_file)
+add_bake_base_refusal_test(version "refused/version: is matchable text of a version this bake doesn't know"
+    ${BASE_FIXTURES}/refused/version
+)
+add_bake_base_refusal_test(syntax
+    "refused/entry_twice: has a syntax error: line 10: the variant fallows, which the matchable already has"
+    ${BASE_FIXTURES}/refused/entry_twice
+)
+add_bake_base_refusal_test(no_base "moby-word-acronyms: holds no matchable named base"
+    ${READER_DATASETS}/moby-word-acronyms
+)
+
 add_test(NAME bake_usage COMMAND bake_datasets)
-set_tests_properties(bake_usage PROPERTIES LABELS importers PASS_REGULAR_EXPRESSION "expects 2 arguments")
+set_tests_properties(bake_usage PROPERTIES
+    LABELS importers PASS_REGULAR_EXPRESSION "expects 2 or 3 arguments"
+)
 
 # bake_order: bake_datasets bakes a fork after its parent, here a-fork after b-fork, which names the
-# SHA-256 of test/fixtures/bake/expected/b-fork; bake_order_<name>: each as that folder holds it
+# SHA-256 of test/fixtures/bake/expected/b-fork, for a base that lists a-fork without its line of parents;
+# bake_order_<name>: each as that folder holds it
 set(BAKE_ORDER ${CMAKE_CURRENT_BINARY_DIR}/bake_order)
 add_import_clear_test(bake_order ${BAKE_ORDER} importers)
 add_test(NAME bake_order_parent COMMAND import_datasets ${READER_DATA} ${BAKE_ORDER} moby-word-acronyms)
 set_tests_properties(bake_order_parent PROPERTIES
     LABELS importers FIXTURES_REQUIRED bake_order_clear FIXTURES_SETUP bake_order_parent
 )
-add_test(NAME bake_order COMMAND bake_datasets ${BAKE_FIXTURES}/order ${BAKE_ORDER})
+add_test(
+    NAME bake_order
+    COMMAND bake_datasets ${BAKE_FIXTURES}/order ${BAKE_ORDER} ${BAKE_FIXTURES}/bases/order
+)
 string(CONCAT baked_in_order
     "^b-fork: 3 words, 0 synonyms, 0 antonyms\n"
     "a-fork: 2 words, 2 synonyms, 0 antonyms\n$"
@@ -849,7 +887,7 @@ add_test(NAME import_full COMMAND import_datasets ${FULL_DATA} ${IMPORT_FULL})
 set_tests_properties(import_full PROPERTIES
     LABELS full_data FIXTURES_REQUIRED "full_data;import_full_clear" FIXTURES_SETUP import_full
 )
-add_test(NAME bake_full COMMAND bake_datasets ${FULL_DATA} ${IMPORT_FULL})
+add_test(NAME bake_full COMMAND bake_datasets ${FULL_DATA} ${IMPORT_FULL} ${BASES}/all)
 set_tests_properties(bake_full PROPERTIES
     LABELS full_data FIXTURES_REQUIRED "full_data;import_full" FIXTURES_SETUP bake_full
 )
