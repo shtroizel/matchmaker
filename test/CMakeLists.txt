@@ -881,15 +881,22 @@ add_test(
 )
 set_tests_properties(import_round_trips PROPERTIES LABELS importers FIXTURES_REQUIRED bake_fixture)
 
-# import_full, bake_full, import_full_round_trips: the same over all of data_reader/data
+# import_full, bake_full, import_full_round_trips: the same over all of data_reader/data. bake_full says
+# what it baked and nothing more: moby-word-compound-fixed holds the 256,772 words of its parent less the
+# six it corrects
 add_import_clear_test(import_full ${IMPORT_FULL} full_data)
 add_test(NAME import_full COMMAND import_datasets ${FULL_DATA} ${IMPORT_FULL})
 set_tests_properties(import_full PROPERTIES
     LABELS full_data FIXTURES_REQUIRED "full_data;import_full_clear" FIXTURES_SETUP import_full
 )
 add_test(NAME bake_full COMMAND bake_datasets ${FULL_DATA} ${IMPORT_FULL} ${BASES}/all)
+string(CONCAT baked_full
+    "^moby-word-compound-fixed: 256766 words, 0 synonyms, 0 antonyms\n"
+    "shtroizel: 2 words, 0 synonyms, 0 antonyms\n$"
+)
 set_tests_properties(bake_full PROPERTIES
     LABELS full_data FIXTURES_REQUIRED "full_data;import_full" FIXTURES_SETUP bake_full
+    PASS_REGULAR_EXPRESSION "${baked_full}"
 )
 add_test(
     NAME import_full_round_trips

@@ -5,7 +5,7 @@ crumbs-hints: dataset wall
 crumbs-hint-definitions: dataset
 fallows: dataset annotate_only
 moby-word-single: dataset
-moby-word-compound: dataset
+moby-word-compound-fixed: dataset
 moby-word-common: dataset
 moby-word-names: dataset
 moby-word-female-names: dataset

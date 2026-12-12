@@ -1,0 +1,32 @@
+# matchable text 1
+# the tests' COMPOUND.TXT holds no damaged entry, so this copy corrects nothing
+attribute dataset moby-word-compound-fixed
+attribute parent moby-word-compound f94441d4d9ff874795268c753526c9aeab76c7961d121b7d4645dcafcf90ad56
+attribute title Moby Word II: Compound Words, Fixed
+attribute author shtroizel
+attribute source written by hand for matchmaker
+attribute license BSD-3-Clause
+matchable contributions
+  names strings
+  property int8_t pos
+  property int8_t is_name
+  property int8_t is_male_name
+  property int8_t is_female_name
+  property int8_t is_place
+  property int8_t is_compound
+  property int8_t is_acronym
+  property int8_t is_phrase
+  property contributions::Type syn
+  property contributions::Type ant
+matchable corrections
+  names strings
+  property int8_t pos
+  property int8_t is_name
+  property int8_t is_male_name
+  property int8_t is_female_name
+  property int8_t is_place
+  property int8_t is_compound
+  property int8_t is_acronym
+  property int8_t is_phrase
+  property corrections::Type syn
+  property corrections::Type ant

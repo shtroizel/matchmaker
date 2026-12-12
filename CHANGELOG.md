@@ -214,6 +214,14 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   dataset would undo the fork's corrections (`'moby-word-acronyms' is listed beside 'a-fork', which
   descends from it`), and at a file that is no base it can read. bake_refuses_base tests for each, and
   bake_fixture, bake_order and bake_full bake for a base
+- The first fork, data_reader/data/moby-word-compound-fixed: moby-word-compound less the six entries
+  COMPOUND.TXT holds damaged, read in Mac Roman (`P°P`, `P°p`, `ambit pîiousness`, `no one¿nobody`,
+  `play dÿ`, `villain dé`). The bases all and q list it in place of its parent, and so do the tests'
+  bases that list what all does. The library is the same byte for byte, since the data reader passes
+  over a word with a byte outside 32 to 126. The tests' data holds a copy that names the tests'
+  moby-word-compound and corrects nothing, baked as bake_moby-word-compound-fixed expects it, and
+  bake_full holds what the bake says of all of data_reader/data: the fork has six words fewer than its
+  parent. The README says what a dataset and a fork are
 - reader_links test: the data reader's linking and its reflections on the datasets of
   test/fixtures/reader_links/datasets, by the base beside them, with a dictionary that is no library. It
   holds which word each word of a dataset means, the wall around the hint words, the order of a term's
