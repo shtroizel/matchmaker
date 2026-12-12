@@ -182,6 +182,15 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   importers_rules checks each refusal, and that the words of every rule come back from the dataset they
   are saved as; import_round_trips and
   import_full_round_trips load each dataset and save it back byte for byte
+- dataset::Collection::load() reads a dataset's file as it is written by hand: a dataset of its own, or
+  a fork, whose `parent` attribute names its parent dataset and the SHA-256 of the parent's baked file
+  (`attribute parent moby-word-compound <64 lower-case hex digits>`), and which holds a `contributions`
+  and a `corrections` matchable of the same properties. A correction with no values removes its word, a
+  `1` removes that part of speech or flag, and a link removes that link both ways. It refuses, beside
+  what a dataset can't hold: a `parent` attribute that is not a name and a SHA-256, a fork that names
+  itself, corrections without a parent, a fork without both matchables, and a correction that removes
+  nothing on its own line (`is_name=0`, a `pos` without a 1) or lists a link from one of its words only.
+  A refusal in the corrections starts with `corrections, `. importers_rules checks each refusal
 - reader_links test: the data reader's linking and its reflections on the datasets of
   test/fixtures/reader_links/datasets, by the base beside them, with a dictionary that is no library. It
   holds which word each word of a dataset means, the wall around the hint words, the order of a term's

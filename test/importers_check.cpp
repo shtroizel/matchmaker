@@ -1,7 +1,7 @@
 // importers_check <work dir> <encodings dir>: the importers' rules on small inputs: the words, parts of
 // speech, flags and links each takes from its source, what it passes over and what stops it, how each
 // encoding reads its bytes (<encodings dir>/<encoding> holds the characters of the bytes 128 to 255, 16 to
-// a line), the text a dataset is saved as, and what loads as a dataset
+// a line), the text a dataset is saved as, and what loads as a dataset and as a fork
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
@@ -735,6 +735,147 @@ namespace
                "zeros set nothing, a link repeated is one link, and a word may be linked above its line: "
                "got '" + error + "'\n" + described(lenient) + "expected\n" + expected);
     }
+
+
+    std::string const parent_sha256(64, 'a');
+    std::string const fork_start{
+        "# matchable text 1\nattribute dataset t\nattribute parent p " + parent_sha256 + "\n"};
+
+
+    // the dataset's properties as those of a corrections matchable
+    std::string corrections_properties()
+    {
+        std::string text{dataset_properties};
+        for (size_t at; (at = text.find("contributions")) != std::string::npos;)
+            text.replace(at, std::string{"contributions"}.size(), "corrections");
+        return text;
+    }
+
+
+    // a pos of the dataset's parts of speech, all 0s but the first
+    std::string pos_of_first(char first)
+    {
+        std::string pos{"pos[]="};
+        pos += first;
+        for (size_t part = 1; part < parts_of_speech::variants_by_string().size(); ++part)
+            pos += ",0";
+        return pos;
+    }
+
+
+    // loads the text as a collection from a file t of a folder of its own, and gives the error
+    std::string collection_error(
+        std::string const & folder,
+        std::string const & text,
+        dataset::Collection & loaded
+    )
+    {
+        std::filesystem::path const path = work_dir / "collections" / folder / "t";
+        std::filesystem::create_directories(path.parent_path());
+        std::ofstream{path, std::ios::binary} << text;
+        loaded.parent = "kept";
+        std::string error;
+        bool const ok = loaded.load(path.string(), error);
+        expect(ok == error.empty(),
+               folder + ": load() gave " + (ok ? "true" : "false") + " and the error '" + error + "'");
+        expect(ok || loaded.parent == "kept",
+               folder + ": the collection is as it was when a file doesn't load");
+        return error;
+    }
+
+
+    void check_refused_collection(
+        std::string const & folder,
+        std::string const & text,
+        std::string const & refusal
+    )
+    {
+        dataset::Collection loaded;
+        std::string const error = collection_error(folder, text, loaded);
+        expect(error == refusal, folder + ": got '" + error + "', expected '" + refusal + "'");
+    }
+
+
+    void check_collections()
+    {
+        std::string const first_part = parts_of_speech::variants_by_string().front().as_string();
+        std::string const corrections{corrections_properties()};
+        std::string const fork_head{fork_start + dataset_properties};
+
+        dataset::Collection own;
+        std::string error = collection_error("own", dataset_head + "about  is_name=1\n", own);
+        expect(error.empty() && own.parent.empty() && own.parent_sha256.empty() &&
+                   described(own.contributions) == "[about] name\n" && own.corrections.words().empty() &&
+                   own.attributes == Attributes{{"dataset", "t"}},
+               "a dataset of its own: got '" + error + "', parent '" + own.parent + "'\n" +
+                   described(own.contributions) + described(own.corrections));
+
+        dataset::Collection fork;
+        error = collection_error("fork",
+                                 fork_head + "about  is_name=1\n" + corrections +
+                                     "around\nhappy  ant[]=glad  is_place=1\nglad  ant[]=happy\n"
+                                     "big  " + pos_of_first('1') + "  syn[]=big\n",
+                                 fork);
+        std::string const removed =
+            "[around]\n[happy] place ant=glad\n[glad] ant=happy\n[big] pos=" + first_part + " syn=big\n";
+        expect(error.empty() && fork.parent == "p" && fork.parent_sha256 == parent_sha256 &&
+                   described(fork.contributions) == "[about] name\n" &&
+                   described(fork.corrections) == removed &&
+                   fork.attributes == Attributes{{"dataset", "t"}, {"parent", "p " + parent_sha256}},
+               "a fork: got '" + error + "', parent '" + fork.parent + " " + fork.parent_sha256 + "'\n" +
+                   described(fork.contributions) + described(fork.corrections) + "expected corrections\n" +
+                   removed);
+
+        dataset::Contributions plain;
+        expect(load_error("fork_as_dataset", fork_head + "about\n" + corrections + "around\n", plain) ==
+                   "holds other than one matchable named contributions",
+               "a fork's file is no dataset to Contributions::load()");
+
+        auto const fork_of =
+            [&](std::string const & parent)
+            {
+                return "# matchable text 1\nattribute dataset t\nattribute parent " + parent + "\n" +
+                       dataset_properties + "about\n" + corrections + "around\n";
+            };
+        auto const correcting = [&](std::string const & lines) { return fork_head + corrections + lines; };
+        std::string const not_sha256{"its parent attribute is not a dataset's name and a SHA-256"};
+        std::string const not_both{"holds other than the matchables contributions and corrections"};
+        std::string const one_way{
+            "corrections, 'happy': ant lists 'glad', which doesn't list 'happy' back"};
+        check_refused_collection("parent_alone", fork_of("p"), not_sha256);
+        check_refused_collection("parent_short", fork_of("p " + std::string(63, 'a')), not_sha256);
+        check_refused_collection("parent_upper", fork_of("p " + std::string(64, 'A')), not_sha256);
+        check_refused_collection("parent_no_name", fork_of("\\s" + parent_sha256), not_sha256);
+        check_refused_collection("parent_itself", fork_of("t " + parent_sha256), "is its own parent");
+        check_refused_collection("corrections_alone", dataset_head + "about\n" + corrections + "around\n",
+                                 "holds corrections and names no parent");
+        check_refused_collection("fork_without_corrections", fork_head + "about\n", not_both);
+        check_refused_collection("fork_more", correcting("around\nmatchable other\nx\n"), not_both);
+        check_refused_collection("fork_other_dataset",
+                                 with(fork_head, "dataset t", "dataset u") + "about\n" + corrections,
+                                 "is the dataset 'u', which is not its file's name");
+        check_refused_collection("corrections_names",
+                                 fork_head + with(corrections, "  names strings\n", ""),
+                                 "the names of its corrections are not strings");
+        check_refused_collection("corrections_links",
+                                 fork_head + with(corrections, "corrections::Type", "contributions::Type"),
+                                 "the properties of its corrections are not a dataset's: pos, the is_ "
+                                 "flags, syn and ant");
+        check_refused_collection("fork_contribution", fork_head + "about  is_name=2\n" + corrections,
+                                 "'about': is_name is not a 0 or a 1");
+        check_refused_collection("correction_twice", correcting("about\naround\nabout\n"),
+                                 "has a syntax error: line 30: the variant about, which the matchable "
+                                 "already has");
+        check_refused_collection("correction_undeclared", correcting("happy  ant[]=glad\n"),
+                                 "corrections, 'happy': links 'glad', which the dataset doesn't declare");
+        check_refused_collection("correction_flag_zero", correcting("about  is_name=0\n"),
+                                 "corrections, 'about': is_name=0 removes nothing");
+        check_refused_collection("correction_pos_zeros", correcting("about  " + pos_of_first('0') + "\n"),
+                                 "corrections, 'about': a pos without a 1 removes nothing");
+        check_refused_collection("correction_one_way", correcting("happy  ant[]=glad\nglad\n"), one_way);
+        check_refused_collection("correction_other_list",
+                                 correcting("glad  syn[]=happy\nhappy  ant[]=glad  syn[]=glad\n"), one_way);
+    }
 }
 
 
@@ -769,6 +910,7 @@ int main(int argc, char ** argv)
     check_refusals();
     check_saved(work);
     check_loaded();
+    check_collections();
 
     std::cout << (failures == 0 ? "ok" : "FAILED") << std::endl;
     return failures == 0 ? 0 : 1;
