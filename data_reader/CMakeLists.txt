@@ -123,13 +123,24 @@ add_dependencies(${CMAKE_PROJECT_NAME} ex_3203)
 add_dependencies(${CMAKE_PROJECT_NAME} ex_51155-0)
 add_dependencies(${CMAKE_PROJECT_NAME} ex_Crumbs)
 install(TARGETS ${CMAKE_PROJECT_NAME} DESTINATION bin)
-# the dataset written by hand, beside the unpacked sources
-install(FILES data/shtroizel DESTINATION share/matchmaker/${CMAKE_PROJECT_NAME}/data)
+# the datasets written by hand, each a file of data, beside the unpacked sources, found again at each
+# build, so a new fork needs no line here
+file(GLOB written_by_hand LIST_DIRECTORIES false CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/data/*)
+install(FILES ${written_by_hand} DESTINATION share/matchmaker/${CMAKE_PROJECT_NAME}/data)
 
-# import_datasets writes each source as a dataset: every importer of importers/src, found again at each
-# build, so a new importer needs no line here
+# import_datasets writes each source as a dataset, and bake_datasets bakes each dataset written by hand
+# beside them: both link every importer of importers/src, found again at each build, so a new importer
+# needs no line here
 file(GLOB importers_srcs CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/importers/src/*.cpp)
-add_executable(import_datasets ${importers_srcs})
-target_include_directories(import_datasets PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/importers/src)
-target_link_libraries(import_datasets matchablemaker_static)
-install(TARGETS import_datasets DESTINATION bin)
+list(REMOVE_ITEM importers_srcs
+    ${CMAKE_CURRENT_SOURCE_DIR}/importers/src/import_datasets.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/importers/src/bake_datasets.cpp
+)
+add_library(importers OBJECT ${importers_srcs})
+target_include_directories(importers PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/importers/src)
+target_link_libraries(importers PUBLIC matchablemaker_static)
+foreach(program import_datasets bake_datasets)
+    add_executable(${program} importers/src/${program}.cpp)
+    target_link_libraries(${program} importers)
+    install(TARGETS ${program} DESTINATION bin)
+endforeach()

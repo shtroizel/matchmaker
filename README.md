@@ -90,9 +90,40 @@ scripts/build_and_install.py --base=<file>  # from nothing: removes the build di
 scripts/build_and_install.py -r             # incremental: goes on with the build directory
 scripts/build_and_install.py -f             # incremental, and reads the data again
 ```
-`-r` (`--incremental`) compiles what is out of date. `-f` (`--fresh_data`) also runs the importers and the
-data reader again and compiles what they wrote anew, which is how a change to the data or to the data
-reader gets into the library.
+`-r` (`--incremental`) compiles what is out of date. `-f` (`--fresh_data`) also runs the importers, the
+bake and the data reader again and compiles what they wrote anew, which is how a change to the data or to
+the data reader gets into the library.
+
+### datasets and forks
+A dataset is a file of matchable text with a `contributions` matchable: a word per line with its parts of
+speech, flags, synonyms and antonyms. The importers write most datasets from the sources of
+`data_reader/data`. A file at the top of `data_reader/data` is a dataset written by hand, as `shtroizel`
+is, and the build bakes it beside the ones the importers write.
+
+A fork is a dataset written as changes to another, its parent. It names the parent and the SHA-256 of the
+parent's dataset, gives words and values in its `contributions` and takes them away in its `corrections`,
+a matchable with the same properties:
+```
+# matchable text 1
+# the entries COMPOUND.TXT holds damaged, read in Mac Roman
+attribute dataset moby-word-compound-fixed
+attribute parent moby-word-compound 263b955a5a280878c6cf0259f2be1bfb05f55548672498cae61195835d6b8336
+...
+matchable corrections
+...
+P°P
+P°p
+```
+* a correction with no values removes its word, a `1` removes that flag or part of speech, and a link
+  removes the link both ways, listed from both of its words
+* the build stops at a correction that removes nothing from the parent, at a value the fork both gives
+  and takes away, and at a parent whose SHA-256 has changed, so a fork is checked again whenever its
+  parent changes
+* the parent of a fork can be a fork, and the build bakes the parent first
+* the baked fork holds the parent's words in order less the ones removed, then the fork's new words
+
+`moby-word-compound-fixed` is the first fork: it removes six entries that the source of
+`moby-word-compound` holds damaged, and the bases list it in place of its parent.
 
 ### bases
 A base lists the datasets and the books a library is built from, and `--base` gives a build from nothing
@@ -122,6 +153,8 @@ moby-thesaurus  annotate_only=1
   word's synonyms and antonyms come in the order of the datasets that give them
 * a base lists each entry once, as a dataset lists each word once: the data reader stops at a line that
   names one again and says the line's number
+* a base lists a fork in place of its parent: the build stops at a base that lists a dataset beside a
+  fork of it, whose corrections it would undo, and names both
 
 A base of your own starts as a copy of one of these. A build from nothing needs `--base`, and without it
 the script stops and names the bases of `data_reader/bases`. The build directory keeps its base, so `-r`

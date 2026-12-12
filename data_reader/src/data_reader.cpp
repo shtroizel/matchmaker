@@ -22,9 +22,9 @@ namespace
     void print_usage()
     {
         std::cout << "program expects 4 to 8 arguments:\n"
-                  << "    [1]  data directory: the books and the dataset written by hand\n"
-                  << "    [2]  datasets directory: the datasets import_datasets wrote from the data"
-                  << " directory\n"
+                  << "    [1]  data directory: the books\n"
+                  << "    [2]  datasets directory: the datasets import_datasets and bake_datasets wrote"
+                  << " from the data directory\n"
                   << "    [3]  base: the file that lists the datasets and the books to read, the books"
                   << " being of:";
         for (auto v : Buch::variants_by_index())
@@ -120,7 +120,7 @@ int main(int argc, char ** argv)
     ArrayData::nil.as_mutable_array_form() = array_form;
 
     std::string refusal;
-    if (!base::load(argv[3], argv[1], argv[2], base::name(), base::entries(), refusal))
+    if (!base::load(argv[3], argv[2], base::name(), base::entries(), refusal))
     {
         std::cout << argv[3] << ": " << refusal << std::endl;
         return 1;

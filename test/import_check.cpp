@@ -38,10 +38,12 @@ namespace
     bool saves_back(std::filesystem::path const & path, std::filesystem::path const & again)
     {
         matchable::MatchableMaker maker;
-        if (maker.load(path.string()) != matchable::load__status::success::grab() ||
+        std::string reason;
+        if (maker.load(path.string(), reason) != matchable::load__status::success::grab() ||
                 maker.save_as_text(again.string()) != matchable::save__status::success::grab())
         {
-            std::cout << "FAIL: loading and saving " << path << std::endl;
+            std::cout << "FAIL: loading and saving " << path << (reason.empty() ? "" : ": " + reason)
+                      << std::endl;
             return false;
         }
         std::string const first = slurp(path);
@@ -87,15 +89,16 @@ namespace
         std::filesystem::path const again = header.string() + "_as_text";
         matchable::MatchableMaker from_text;
         matchable::MatchableMaker from_header;
-        if (from_text.load(path.string()) != matchable::load__status::success::grab() ||
+        std::string reason;
+        if (from_text.load(path.string(), reason) != matchable::load__status::success::grab() ||
                 from_text.save_as(header.string(), {matchable::save__content::matchables::grab()},
                                   matchable::save__grow_mode::wrap::grab()) !=
                     matchable::save__status::success::grab() ||
-                from_header.load(header.string()) != matchable::load__status::success::grab() ||
+                from_header.load(header.string(), reason) != matchable::load__status::success::grab() ||
                 from_header.save_as_text(again.string()) != matchable::save__status::success::grab())
         {
             std::cout << "FAIL: saving " << path << " as " << header << " and that as " << again
-                      << std::endl;
+                      << (reason.empty() ? "" : ": " + reason) << std::endl;
             return false;
         }
         std::string const first = slurp(path);
@@ -113,10 +116,11 @@ namespace
     bool declares_its_links(std::filesystem::path const & path)
     {
         matchable::MatchableMaker maker;
-        if (maker.load(path.string()) != matchable::load__status::success::grab() ||
+        std::string reason;
+        if (maker.load(path.string(), reason) != matchable::load__status::success::grab() ||
                 maker.matchables.count("contributions") == 0)
         {
-            std::cout << "FAIL: loading " << path << std::endl;
+            std::cout << "FAIL: loading " << path << (reason.empty() ? "" : ": " + reason) << std::endl;
             return false;
         }
         matchable::Matchable * const contributions = maker.matchables.at("contributions");

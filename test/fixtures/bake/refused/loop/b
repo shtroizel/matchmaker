@@ -1,0 +1,28 @@
+# matchable text 1
+attribute dataset b
+attribute parent a aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+matchable contributions
+  names strings
+  property int8_t pos
+  property int8_t is_name
+  property int8_t is_male_name
+  property int8_t is_female_name
+  property int8_t is_place
+  property int8_t is_compound
+  property int8_t is_acronym
+  property int8_t is_phrase
+  property contributions::Type syn
+  property contributions::Type ant
+matchable corrections
+  names strings
+  property int8_t pos
+  property int8_t is_name
+  property int8_t is_male_name
+  property int8_t is_female_name
+  property int8_t is_place
+  property int8_t is_compound
+  property int8_t is_acronym
+  property int8_t is_phrase
+  property corrections::Type syn
+  property corrections::Type ant
+about

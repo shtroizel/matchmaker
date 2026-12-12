@@ -47,6 +47,9 @@ namespace dataset
         // not read by lines
         int add(std::string const & spelling, size_t line = 0);
 
+        // the position of the word of that spelling, -1 for a spelling these contributions lack
+        int position(std::string const & spelling) const;
+
         // the word at a position add() gave
         Word & operator[](int position);
 
@@ -75,5 +78,25 @@ namespace dataset
         std::deque<Word> word_list;
         std::unordered_map<std::string, int> positions;
         std::string first_refusal;
+    };
+
+
+    // A dataset's file as it is written by hand: a dataset of its own, which holds one contributions
+    // matchable, or a fork, whose parent attribute names its parent dataset and the SHA-256 of the parent's
+    // baked file, and which holds a contributions and a corrections matchable of the same properties. A
+    // correction with no values removes its word, a 1 removes that part of speech or flag, and a link
+    // removes that link both ways, so a correction lists a link from both of its words
+    struct Collection
+    {
+        std::vector<std::pair<std::string, std::string>> attributes;
+        // the parent's name and the SHA-256 of its baked file, both empty for a dataset of its own
+        std::string parent;
+        std::string parent_sha256;
+        Contributions contributions;
+        Contributions corrections;
+
+        // reads the file in place of what the collection held; false with an error, and nothing changed,
+        // for a file that is neither a dataset nor a fork. A file has the name its dataset attribute states
+        bool load(std::string const & path, std::string & error);
     };
 }

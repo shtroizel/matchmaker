@@ -174,12 +174,54 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
 - dataset::Contributions::load() reads a dataset back: its words in the file's order, each synonym and
   antonym as the position of a word of the same dataset, and its attributes. It refuses a file that is
   no dataset and says why: one that doesn't load as one `contributions` matchable with strings for names
-  and a dataset's properties (a word on two lines is a syntax error there), one whose `dataset`
-  attribute isn't its file's name, and one with a spelling that can't be a word, a part of speech or a
-  flag that is no 0 or 1, or links that are no list or name a word the dataset doesn't declare.
+  and a dataset's properties (a word on two lines is a syntax error there; a syntax error comes with
+  MatchableMaker's reason, as a base's does, such as `line 17: the variant about, which the matchable
+  already has`), one whose `dataset` attribute isn't its file's name, and one with a spelling that
+  can't be a word, a part of speech or a flag that is no 0 or 1, or links that are no list or name a
+  word the dataset doesn't declare.
   importers_rules checks each refusal, and that the words of every rule come back from the dataset they
   are saved as; import_round_trips and
   import_full_round_trips load each dataset and save it back byte for byte
+- dataset::Collection::load() reads a dataset's file as it is written by hand: a dataset of its own, or
+  a fork, whose `parent` attribute names its parent dataset and the SHA-256 of the parent's baked file
+  (`attribute parent moby-word-compound <64 lower-case hex digits>`), and which holds a `contributions`
+  and a `corrections` matchable of the same properties. A correction with no values removes its word, a
+  `1` removes that part of speech or flag, and a link removes that link both ways. It refuses, beside
+  what a dataset can't hold: a `parent` attribute that is not a name and a SHA-256, a fork that names
+  itself, corrections without a parent, a fork without both matchables, and a correction that removes
+  nothing on its own line (`is_name=0`, a `pos` without a 1) or lists a link from one of its words only.
+  A refusal in the corrections starts with `corrections, `. importers_rules checks each refusal
+- dataset::bake() gives a fork's data: the parent's words in the parent's order less the words the fork's
+  corrections remove, then the words its contributions add; of each word, its parts of speech, flags and
+  links less what the corrections remove, then what the contributions add. It refuses a correction that
+  removes nothing from the parent (a word, a part of speech or a flag the parent's word lacks, a link the
+  parent has neither way) and a value the fork both adds and removes, naming the word. sha256::of() and
+  sha256::of_file() give a SHA-256 as `sha256sum` prints it, which names a fork's parent.
+  bake_rules checks what a fork bakes into and each refusal, and the SHA-256 of known texts, of texts
+  around the end of a block, and of a file
+- bake_datasets, built and installed beside import_datasets: it bakes each dataset written by hand, a
+  file of the data directory, into the datasets directory, a fork after its parent. It refuses, naming
+  the file: a name an importer writes, a file that is neither a dataset nor a fork, a parent that is no
+  dataset, a parent whose baked file has another SHA-256 than the fork names (it gives both), a line of
+  parents that comes back to a fork, and what dataset::bake() refuses. data_reader installs every file
+  of data_reader/data, so a new fork needs no line in its CMakeLists.txt. bake_fixture bakes the
+  fixture data's `shtroizel` into the folder import_fixture fills, and bake_shtroizel finds it as
+  test/fixtures/importers/expected holds it; bake_refuses tests for each refusal, bake_order for a fork
+  of a fork baked after its parent (test/fixtures/bake), bake_usage, and bake_full over all of
+  data_reader/data
+- bake_datasets takes the base a build is for, and build_and_install.py passes it. Before it bakes, it
+  stops at a base that lists a dataset beside a fork of it, up the whole line of parents, since the
+  dataset would undo the fork's corrections (`'moby-word-acronyms' is listed beside 'a-fork', which
+  descends from it`), and at a file that is no base it can read. bake_refuses_base tests for each, and
+  bake_fixture, bake_order and bake_full bake for a base
+- The first fork, data_reader/data/moby-word-compound-fixed: moby-word-compound less the six entries
+  COMPOUND.TXT holds damaged, read in Mac Roman (`P°P`, `P°p`, `ambit pîiousness`, `no one¿nobody`,
+  `play dÿ`, `villain dé`). The bases all and q list it in place of its parent, and so do the tests'
+  bases that list what all does. The library is the same byte for byte, since the data reader passes
+  over a word with a byte outside 32 to 126. The tests' data holds a copy that names the tests'
+  moby-word-compound and corrects nothing, baked as bake_moby-word-compound-fixed expects it, and
+  bake_full holds what the bake says of all of data_reader/data: the fork has six words fewer than its
+  parent. The README says what a dataset and a fork are
 - reader_links test: the data reader's linking and its reflections on the datasets of
   test/fixtures/reader_links/datasets, by the base beside them, with a dictionary that is no library. It
   holds which word each word of a dataset means, the wall around the hint words, the order of a term's
@@ -290,6 +332,11 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
 - The two words the reader added by hand while saving are the dataset `shtroizel`, written by
   hand and kept beside the sources as data_reader/data/shtroizel; a `--data_dir` holds its own. Each
   base of data_reader/bases lists it, so every library has its words, as before
+- The data reader reads the datasets directory alone: build_and_install.py runs bake_datasets after
+  import_datasets, which bakes `shtroizel` there as it is, and a name in both folders is the bake's
+  refusal (bake_refuses_imported_name, in place of base_refuses_two_directories). base::load() and
+  base_check take the datasets directory alone. Every library is as it was. full_data_unpack copies each
+  dataset written by hand
 - The task `reading Keys` of the stage 0 reader is `reading crumbs-hints` and
   `reading crumbs-hint-definitions`
 - The reader_words tests read the datasets of test/fixtures/importers/expected, and reader_full those

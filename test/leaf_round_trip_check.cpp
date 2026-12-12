@@ -45,11 +45,12 @@ int main(int argc, char ** argv)
         ++headers;
 
         matchable::MatchableMaker mm;
-        matchable::load__status::Type const loaded = mm.load(entry.path().string());
+        std::string reason;
+        matchable::load__status::Type const loaded = mm.load(entry.path().string(), reason);
         if (loaded != matchable::load__status::success::grab())
         {
             ++failures;
-            std::cout << "FAIL: loading " << entry.path() << ": " << loaded << std::endl;
+            std::cout << "FAIL: loading " << entry.path() << ": " << loaded << ": " << reason << std::endl;
             continue;
         }
         std::filesystem::path const again = out_dir / entry.path().filename();

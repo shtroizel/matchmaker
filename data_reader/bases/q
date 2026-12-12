@@ -11,7 +11,7 @@ crumbs-hints  wall=1
 crumbs-hint-definitions
 fallows  annotate_only=1
 moby-word-single  annotate_only=1
-moby-word-compound  annotate_only=1
+moby-word-compound-fixed  annotate_only=1
 moby-word-common  annotate_only=1
 moby-word-names  annotate_only=1
 moby-word-female-names  annotate_only=1

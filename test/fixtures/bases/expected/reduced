@@ -1,11 +1,11 @@
 base reduced: 17 entries
-shtroizel: dataset of the data directory
+shtroizel: dataset
 crumbs: book crumbs
 crumbs-hints: dataset wall
 crumbs-hint-definitions: dataset
 fallows: dataset annotate_only
 moby-word-single: dataset annotate_only
-moby-word-compound: dataset annotate_only
+moby-word-compound-fixed: dataset annotate_only
 moby-word-common: dataset
 moby-word-names: dataset
 moby-word-female-names: dataset

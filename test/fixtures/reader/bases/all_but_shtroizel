@@ -10,7 +10,7 @@ crumbs-hints  wall=1
 crumbs-hint-definitions
 fallows  annotate_only=1
 moby-word-single
-moby-word-compound
+moby-word-compound-fixed
 moby-word-common
 moby-word-names
 moby-word-female-names

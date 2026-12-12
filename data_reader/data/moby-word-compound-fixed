@@ -1,0 +1,38 @@
+# matchable text 1
+# the entries COMPOUND.TXT holds damaged, read in Mac Roman
+attribute dataset moby-word-compound-fixed
+attribute parent moby-word-compound 263b955a5a280878c6cf0259f2be1bfb05f55548672498cae61195835d6b8336
+attribute title Moby Word II: Compound Words, Fixed
+attribute author shtroizel
+attribute source written by hand for matchmaker
+attribute license BSD-3-Clause
+matchable contributions
+  names strings
+  property int8_t pos
+  property int8_t is_name
+  property int8_t is_male_name
+  property int8_t is_female_name
+  property int8_t is_place
+  property int8_t is_compound
+  property int8_t is_acronym
+  property int8_t is_phrase
+  property contributions::Type syn
+  property contributions::Type ant
+matchable corrections
+  names strings
+  property int8_t pos
+  property int8_t is_name
+  property int8_t is_male_name
+  property int8_t is_female_name
+  property int8_t is_place
+  property int8_t is_compound
+  property int8_t is_acronym
+  property int8_t is_phrase
+  property corrections::Type syn
+  property corrections::Type ant
+P°P
+P°p
+ambit pîiousness
+no one¿nobody
+play dÿ
+villain dé

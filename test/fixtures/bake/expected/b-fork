@@ -1,0 +1,18 @@
+# matchable text 1
+attribute dataset b-fork
+attribute parent moby-word-acronyms ed635f5f4778ae4e138a3aa2be6318a146c1cc430c12f5eeed99db1c7d40782f
+matchable contributions
+  names strings
+  property int8_t pos
+  property int8_t is_name
+  property int8_t is_male_name
+  property int8_t is_female_name
+  property int8_t is_place
+  property int8_t is_compound
+  property int8_t is_acronym
+  property int8_t is_phrase
+  property contributions::Type syn
+  property contributions::Type ant
+3D  is_acronym=1
+AAA
+ABC  is_acronym=1
