@@ -272,6 +272,14 @@ namespace dataset
 
 
 
+    int Contributions::position(std::string const & spelling) const
+    {
+        auto const found = positions.find(spelling);
+        return found == positions.end() ? -1 : found->second;
+    }
+
+
+
     Word & Contributions::operator[](int position)
     {
         return word_list[position];

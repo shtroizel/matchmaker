@@ -47,6 +47,9 @@ namespace dataset
         // not read by lines
         int add(std::string const & spelling, size_t line = 0);
 
+        // the position of the word of that spelling, -1 for a spelling these contributions lack
+        int position(std::string const & spelling) const;
+
         // the word at a position add() gave
         Word & operator[](int position);
 

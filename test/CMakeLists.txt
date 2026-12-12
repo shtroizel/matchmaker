@@ -625,6 +625,13 @@ add_test(
 )
 set_tests_properties(importers_rules PROPERTIES LABELS importers)
 
+# bake_rules: what a fork bakes into from its parent and its collection, what the bake refuses, and the
+# SHA-256 that names a baked file
+add_executable(bake_check bake_check.cpp)
+target_link_libraries(bake_check importers)
+add_test(NAME bake_rules COMMAND bake_check ${CMAKE_CURRENT_BINARY_DIR}/bake_rules)
+set_tests_properties(bake_rules PROPERTIES LABELS importers)
+
 # <name>_clear: removes the folder import_datasets is to write into, so the tests that follow find in it
 # what this run wrote and nothing an earlier run left
 function(add_import_clear_test name folder label)

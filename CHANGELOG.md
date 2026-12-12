@@ -191,6 +191,14 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   itself, corrections without a parent, a fork without both matchables, and a correction that removes
   nothing on its own line (`is_name=0`, a `pos` without a 1) or lists a link from one of its words only.
   A refusal in the corrections starts with `corrections, `. importers_rules checks each refusal
+- dataset::bake() gives a fork's data: the parent's words in the parent's order less the words the fork's
+  corrections remove, then the words its contributions add; of each word, its parts of speech, flags and
+  links less what the corrections remove, then what the contributions add. It refuses a correction that
+  removes nothing from the parent (a word, a part of speech or a flag the parent's word lacks, a link the
+  parent has neither way) and a value the fork both adds and removes, naming the word. sha256::of() and
+  sha256::of_file() give a SHA-256 as `sha256sum` prints it, which names a fork's parent.
+  bake_rules checks what a fork bakes into and each refusal, and the SHA-256 of known texts, of texts
+  around the end of a block, and of a file
 - reader_links test: the data reader's linking and its reflections on the datasets of
   test/fixtures/reader_links/datasets, by the base beside them, with a dictionary that is no library. It
   holds which word each word of a dataset means, the wall around the hint words, the order of a term's
