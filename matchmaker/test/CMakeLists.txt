@@ -54,7 +54,7 @@ set(GENERATE_CODE ${MATCHMAKER_ROOT}/scripts/generate_code.py)
 set(FIXTURES ${CMAKE_CURRENT_SOURCE_DIR}/fixtures)
 
 include_directories(
-    ${MATCHMAKER_ROOT}/matchable/include
+    ${MATCHMAKER_ROOT}/../matchable/include
     ${MATCHMAKER_ROOT}/include
     ${MATCHMAKER_ROOT}/data_reader/src
     ${MATCHMAKER_ROOT}/src
@@ -212,7 +212,7 @@ set(IMPORTERS_SRC ${MATCHMAKER_ROOT}/data_reader/importers/src)
 file(GLOB reader_srcs ${READER_SRC}/*.cpp)
 list(REMOVE_ITEM reader_srcs ${READER_SRC}/data_reader.cpp)
 find_package(Threads REQUIRED)
-add_library(matchablemaker_for_tests STATIC ${MATCHMAKER_ROOT}/matchable/src/MatchableMaker.cpp)
+add_library(matchablemaker_for_tests STATIC ${MATCHMAKER_ROOT}/../matchable/src/MatchableMaker.cpp)
 add_library(reader OBJECT ${reader_srcs} ${IMPORTERS_SRC}/dataset.cpp)
 target_include_directories(reader PUBLIC
     ${READER_SRC}
