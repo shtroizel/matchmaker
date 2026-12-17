@@ -389,6 +389,9 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   digit. They read a base where they named tasks and a dictionary mode: the bases of data_reader/bases,
   and bases of test/fixtures/reader/bases that list one source. Their fixtures are test/fixtures/reader and
   test/fixtures/reader_links, and `UPDATE_EXPECTED=1 ctest -R reader_` rewrites the expected files
+- completable: built against a matchmaker that builds a base, the file that lists the datasets and the
+  books a library is built from (`--base=<file>`, which a build from nothing needs), and that installs
+  every library under the same names
 
 ### Removed
 - `-q`, `--dictionary` and `--books` in build_and_install.py: a base says which datasets add words and
@@ -413,6 +416,11 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   into buckets while it read, and the reader_refuses tests of that file
 - The stage 0 mode of the library (`STAGE0` in CMake): a library without the generated arrays, which
   the stage 1 reader asked for each term's index, and the relations_empty test of such a library
+- completable: `-q` in its build_and_install.py, with the cmake option `q`: it picked the `matchmaker_q`
+  that a matchmaker built with `-q` installed as. `-m` picks the matchmaker to link by its path
+- completable: the `:def` shell command and the shell_def_spelling test: matchmaker no longer has
+  mm_definition(). completable doesn't ask a library for that function, so it loads libraries with it
+  and without it
 
 ### Fixed
 - The data reader read one element before the start of its longest order while finding the terms of
