@@ -1,6 +1,12 @@
 */*/*.kdev4
-/build*
-/install*
-data_reader/build*
-data_reader/install*
+/matchmaker/build*
+/matchmaker/install*
+/matchmaker/data_reader/build*
+/matchmaker/data_reader/install*
 __pycache__/
+.kdev4
+*.kdev4
+/diggable/build*
+/diggable/install*
+/diggable/gui/build*
+/diggable/gui/install*

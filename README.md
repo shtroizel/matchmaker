@@ -1,209 +1,88 @@
-# MATCHMAKER
-matchmaker is a C library of compiled english-language words, phrases and books<br>
-<br>
-* matchmaker provides a large array of elements referred to here as "terms"<br>
-* terms may be words, compound words, entire phrases, or a single symbol like "^"<br>
-* terms are referenced by index, which is analogous to how a normal array works<br>
-* the term, "term", is used loosly here for both the index and the word or phrase obtainable from it<br>
-* there are mm_count() terms accessible with indexes in the range of 0..(mm_count() - 1)<br>
-* mm_lookup() will get you an index from a string<br>
-* mm_at() will get you a string from an index<br>
-* all strings used by matchmaker are ascii null-terminated byte-strings<br>
-* all strings returned by mm_at() are static<br>
-* actually, everything retrieved by matchmaker is static<br>
-* all matchmaker functions avoid dynamic memory allocation - always.<br>
-* deleting matchmaker data will result in self-inflicted pain and suffering (avoidance recommended)<br>
-<br>
-* books are made up of dictionary terms (as indexes) organized within paragraphs and chapters<br>
-* like dictionary terms, books are also referenced by index<br>
-* there are mm_book_count() books accessible with book indexes in the range of 0..(mm_book_count() - 1)<br>
-* books contain chapters that are accessed in a similar way<br>
-* chapters contain paragraphs that are accessed in a similar way<br>
-* finally, paragraphs contain words that are accessed in a similar way<br>
-* indexes for book, chapter, paragraph and word can be used to retrieve dictionary indexes (terms)<br>
-<br>
-* terms are smart and know things like who their synonyms are<br>
-* terms that are compound words or phrases know who their embedded words are<br>
-* terms sometimes know their parts of speech<br>
-* most terms know every location within every book that they are used in<br>
-* all of this data including book locations is static and accessible in O(1) time<br>
-<br>
-* matchmaker avoids exposing any custom data types in its interface<br>
-* matchmaker does just fine using the built in types only (int, char, etc)<br>
-* matchmaker only has one header file: <machmaker/matchmaker.h><br>
-* matchmaker.h is where to go to learn about all the cool matchmaker functions<br>
-https://github.com/shtroizel/matchmaker/blob/master/include/matchmaker/matchmaker.h <br>
+# diggable
+diggable reads the books of the matchmaker library and looks up their words<br/>
+this repository holds the program, the library and what both are written with:
+
+* `matchmaker/` is the library: a C library of compiled english-language words, phrases and books
+  (see `matchmaker/README.md`)
+* `diggable/` is the program, a folder for each of its layers:
+  - `shell/` the commands, without curses and without a window
+  - `tui/` completable, the dictionary and the books as an ncurses terminal application
+  - `gui/` diggable's own window, a graphical interface to the books
+* `matchable/` is the library all of it is written with, a submodule
+  (https://github.com/shtroizel/matchable)
+
+two programs are built for now, each against an installed matchmaker: `completable` from `shell/` and
+`tui/`, and `diggable` from `gui/`
+
+this repository was three until lately, and its parts are still growing together: the build steps
+below hold today and will change
 
 ## dependencies
-the matchmaker library relies only on standard C/C++ libraries for its implementation<br>
-for building however, matchmaker requires cmake (3.21 or newer), ninja, python and a C++ compiler that
-can build LLVM; the first build needs the network or a downloaded LLVM source release (see the pinned
-toolchain below). build_and_install.py -S skips the toolchain and builds with the system compiler<br>
-with ninja installed, builds use it and link only as many leaf libraries at once as fit in half of the
-machine's memory (a complete build's links need about 10 GB each with gold, 9 GB with lld, 7 GB with mold
-and 14 GB with GNU ld)<br>
-builds link with the toolchain's lld (with -S, gold when it is installed); build_and_install.py
---linker=gold (or lld, mold, or default for the compiler's own) picks another<br>
+* for matchmaker see `matchmaker/README.md`
+* completable needs ncurses
+* diggable needs fltk, 1.3 or 1.4
 
 ## clone and initialize
-* remember to initialize submodules before building
-* the "completable" project depends on matchmaker via submodule so clone it instead if you want
-  an example application along with the library
-  - https://github.com/shtroizel/completable.git
-### example: matchmaker only
 ```
-git clone https://github.com/shtroizel/matchmaker.git
-cd matchmaker
+git clone https://github.com/shtroizel/diggable.git
+cd diggable
 git submodule update --init --recursive
-```
-### example: matchmaker with completable
-```
-git clone https://github.com/shtroizel/completable.git
-cd completable
-git submodule update --init --recursive
-cd matchmaker
 ```
 
 ## build and install
+### matchmaker
+matchmaker builds a base, the file that lists the datasets and the books a library is built from. The
+base `q` is a small one that holds the Crumbs book: it builds quickly and the programs start quickly with
+it (`matchmaker/data_reader/bases/all` builds the full library)
 ```
-scripts/build_and_install.py -h
+matchmaker/scripts/build_and_install.py -h
+matchmaker/scripts/build_and_install.py --base=matchmaker/data_reader/bases/q
 ```
+this builds in `matchmaker/build` and installs to `matchmaker/install`. Every matchmaker installs under
+the same names, so give each base its own `-b` and `-i`
 
-### example: entire dictionary
+### completable
 ```
-scripts/build_and_install.py --base=data_reader/bases/all
+diggable/scripts/build_and_install.py -h
+diggable/scripts/build_and_install.py
+diggable/install/bin/completable
 ```
+this links the matchmaker in `matchmaker/install`, and `-m` names another one
 
-### example: entire dictionary w/ custom build & install locations
+### diggable
 ```
-scripts/build_and_install.py --base=data_reader/bases/all -b build_2020-12-08 -i ../install_2020-12-08
+cmake -S diggable/gui -B diggable/gui/build -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=$PWD/diggable/install \
+    -Dmatchmaker_DIR=$PWD/matchmaker/install/lib/matchmaker/cmake
+cmake --build diggable/gui/build
+cmake --install diggable/gui/build
+diggable/install/bin/diggable
 ```
+always run the installed diggable: running it from the build directory is not supported
 
-### example: "quick" build
+### diggable's pictures
+the pictures of the Crumbs book lie in a repository of their own, through Git LFS:
 ```
-scripts/build_and_install.py --base=data_reader/bases/q -b build_q -i ../install_q
+git clone https://github.com/shtroizel/matchmaker-datasets.git
 ```
+`-Ddiggable_images=<matchmaker-datasets>/crumbs/images` in the first cmake line above installs them with
+diggable. Without it diggable is built and installed with no picture
 
-### the three ways to build
+## using the programs
+* completable: press `$` for its shell, or see `diggable/install/bin/completable -h`
+* diggable: the "Book Viewer", the "Term Viewer" and the "Location Viewer" are its three columns. Type
+  into the white input area for completions, and type `~~~` to browse the pictures
+
+## tests
 ```
-scripts/build_and_install.py --base=<file>  # from nothing: removes the build directory, builds everything
-scripts/build_and_install.py -r             # incremental: goes on with the build directory
-scripts/build_and_install.py -f             # incremental, and reads the data again
+cmake -S matchmaker/test -B <build dir> && cmake --build <build dir> && ctest --test-dir <build dir>
+cd diggable/build && ctest
 ```
-`-r` (`--incremental`) compiles what is out of date. `-f` (`--fresh_data`) also runs the importers, the
-bake and the data reader again and compiles what they wrote anew, which is how a change to the data or to
-the data reader gets into the library.
+completable's curses tests need the Python `pyte` module and are skipped without it
 
-### datasets and forks
-A dataset is a file of matchable text with a `contributions` matchable: a word per line with its parts of
-speech, flags, synonyms and antonyms. The importers write most datasets from the sources of
-`data_reader/data`. A file at the top of `data_reader/data` is a dataset written by hand, as `shtroizel`
-is, and the build bakes it beside the ones the importers write.
+## releases
+versions and changes are in `CHANGELOG.md`. diggable's release `4966-1`, with its AppImage, stays where
+it was made: https://github.com/shtroizel/diggable-archive/releases
 
-A fork is a dataset written as changes to another, its parent. It names the parent and the SHA-256 of the
-parent's dataset, gives words and values in its `contributions` and takes them away in its `corrections`,
-a matchable with the same properties:
-```
-# matchable text 1
-# the entries COMPOUND.TXT holds damaged, read in Mac Roman
-attribute dataset moby-word-compound-fixed
-attribute parent moby-word-compound 263b955a5a280878c6cf0259f2be1bfb05f55548672498cae61195835d6b8336
-...
-matchable corrections
-...
-P°P
-P°p
-```
-* a correction with no values removes its word, a `1` removes that flag or part of speech, and a link
-  removes the link both ways, listed from both of its words
-* the build stops at a correction that removes nothing from the parent, at a value the fork both gives
-  and takes away, and at a parent whose SHA-256 has changed, so a fork is checked again whenever its
-  parent changes
-* the parent of a fork can be a fork, and the build bakes the parent first
-* the baked fork holds the parent's words in order less the ones removed, then the fork's new words
-
-`moby-word-compound-fixed` is the first fork: it removes six entries that the source of
-`moby-word-compound` holds damaged, and the bases list it in place of its parent.
-
-### bases
-A base lists the datasets and the books a library is built from, and `--base` gives a build from nothing
-the path of its file. `data_reader/bases` holds two:
-* `all`: every dataset adds its words, and the Fallows thesaurus adds its links to them
-* `q`: the Crumbs book and its hints supply the words and every dictionary annotates them, a small
-  library that builds quickly
-
-A base is a file of matchable text with an entry per line, the name of a dataset or of a book (`crumbs`
-is the Crumbs book), in the order the entries are read in:
-```
-# matchable text 1
-attribute base q
-matchable base
-  names strings
-  property int8_t annotate_only
-  property int8_t wall
-shtroizel
-crumbs
-crumbs-hints  wall=1
-moby-thesaurus  annotate_only=1
-```
-* a dataset marked `annotate_only=1` adds no word: it gives its parts of speech, flags and links to the
-  words the other entries supply
-* the words of a dataset marked `wall=1` take links from it alone
-* the entries that add words are read first, in listed order, and then the ones that only annotate; a
-  word's synonyms and antonyms come in the order of the datasets that give them
-* a base lists each entry once, as a dataset lists each word once: the data reader stops at a line that
-  names one again and says the line's number
-* a base lists a fork in place of its parent: the build stops at a base that lists a dataset beside a
-  fork of it, whose corrections it would undo, and names both
-
-A base of your own starts as a copy of one of these. A build from nothing needs `--base`, and without it
-the script stops and names the bases of `data_reader/bases`. The build directory keeps its base, so `-r`
-and `-f` go on with it, and the base is installed beside the library as `lib/matchmaker/base`. Every build
-installs under the same names, so give each base its own `-b` and `-i`.
-
-### the pinned toolchain
-matchmaker is built by one pinned compiler: the clang, lld and libc++ of LLVM 23.1.6. The first build
-downloads the LLVM source release, checks it against the pinned sha256 and builds it with the system
-compiler, once per user, into `~/.cache/matchmaker/toolchain/` (about 7 CPU hours, 16 GB of memory at 12
-jobs, 6 GB of disk while building and 3 GB after). Every later build reuses it.
-```
-scripts/build_toolchain.py                                  # build it ahead of time
-scripts/build_toolchain.py --tarball=<LLVM source release>  # from a release already downloaded
-scripts/build_and_install.py --toolchain=<LLVM install>     # use another install of the same LLVM
-```
-`MM_TOOLCHAIN_CACHE` in the environment names another parent directory. The toolchain builds matchable,
-the data reader and the libraries. libc++ is linked into each library, so the install needs no C++ runtime
-beside it and loads into programs built with any compiler. The tests build with the system compiler.
-`scripts/build_and_install.py -S` builds with the system compiler in place of the toolchain
-
-### example: loading units of words at run time
-```
-scripts/build_and_install.py --base=data_reader/bases/all -e
-```
-`-e` exports every symbol and installs a header per leaf holding only its type, under
-`include/matchmaker/leaf_types/`, with `leaf_list` there naming each leaf and its first word in term
-order. A word belongs in the last leaf whose first word is not after it. A unit of words grows that leaf
-with GROW_MATCHABLE and is compiled with:
-* `-DMATCHABLE_UNLOADABLE -DMATCHABLE_OMIT_BY_INDEX -fPIC -shared` and the leaf's type header
-* the compiler the library was built with: the pinned toolchain with `-stdlib=libc++`, or with `-S` the
-  system compiler (`-fno-gnu-unique` with GCC, so dlclose unloads it)
-
-The program that loads units links matchmaker and exports its own symbols (`-rdynamic`), so the library,
-the program and every unit share one copy of each leaf. Unloading a unit removes its words. Programs start
-slower with `-e`. Example: test/mini_export/
-
-## using matchmaker in your cmake project
-just use find_package() like completable does:<br>
-https://github.com/shtroizel/completable/blob/master/CMakeLists.txt <br>
-
-## current progress and direction
-* matchmaker currently supports several hundreds of thousands of symbols, words and phrases<br>
-* support for books is new and experimental - the first book has just been added<br>
-* recent addition of symbol-littered phrases exposed some lookup issues that have now been fixed<br>
-* matchmaker currently uses poor and incomplete raw input data from free sources containing some misspelled words<br>
-* matchmaker needs its own defined raw input data format as a basis for many fixes to the poor data problem<br>
-* the scalability of book support is unknown - more need to be added to see how things break<br>
-
-## donating to this project
-donations are greatly appreciated, thank you!<br>
-* monero: 4BETuKtvLjkT7VBW85HLJ1XPqhr1TqQj11UmEMnphgG4DzNtSgJmK8b3ZmTudnbbjf7oHfNpCPxDG3BWnmVSCrtrNXMnhyv<br>
+## license
+BSD 3-Clause, see `LICENSE`

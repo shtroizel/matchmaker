@@ -1,9 +1,12 @@
 # Changelog
 
-All notable changes to matchmaker are listed here. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
-[Semantic Versioning](https://semver.org/spec/v2.0.0.html). The public interface is the mm_* C API in
-matchmaker.h: a removed function or a changed signature is a major change. Each release is tagged vX.Y.Z.
+All notable changes to the matchmaker library and to the programs completable and diggable are listed
+here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html), with one version for all of it. The first
+number changes exactly when bases built before can no longer be loaded, the second for what is new and
+keeps them, the third for fixes. A removed command, option, or function raises the second number and is
+listed under Removed. An entry that begins "completable:" or "diggable:" is that program's, and every
+other entry is the library's. Each release is tagged vX.Y.Z.
 
 ## [Unreleased]
 
@@ -389,6 +392,18 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   digit. They read a base where they named tasks and a dictionary mode: the bases of data_reader/bases,
   and bases of test/fixtures/reader/bases that list one source. Their fixtures are test/fixtures/reader and
   test/fixtures/reader_links, and `UPDATE_EXPECTED=1 ctest -R reader_` rewrites the expected files
+- completable: built against a matchmaker that builds a base, the file that lists the datasets and the
+  books a library is built from (`--base=<file>`, which a build from nothing needs), and that installs
+  every library under the same names
+- diggable: the pictures of the Crumbs book lie outside this repository, in matchmaker-datasets under
+  `crumbs/images/`. `-Ddiggable_images=<folder>` installs the files of that folder as diggable's
+  pictures, and without it diggable is built and installed with no picture
+- matchmaker, completable, and diggable are one repository. The library lies in `matchmaker/`,
+  completable in `diggable/shell/`, `diggable/tui/`, `diggable/scripts/`, and `diggable/test/`,
+  diggable's window in `diggable/gui/`, and matchable is a submodule at the top. Every script and CMake
+  file is reached by its folder from the top, as in `matchmaker/scripts/build_and_install.py`. The
+  library and completable build and install what they did, and each program is still built against an
+  installed matchmaker
 
 ### Removed
 - `-q`, `--dictionary` and `--books` in build_and_install.py: a base says which datasets add words and
@@ -413,6 +428,11 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
   into buckets while it read, and the reader_refuses tests of that file
 - The stage 0 mode of the library (`STAGE0` in CMake): a library without the generated arrays, which
   the stage 1 reader asked for each term's index, and the relations_empty test of such a library
+- completable: `-q` in its build_and_install.py, with the cmake option `q`: it picked the `matchmaker_q`
+  that a matchmaker built with `-q` installed as. `-m` picks the matchmaker to link by its path
+- completable: the `:def` shell command and the shell_def_spelling test: matchmaker no longer has
+  mm_definition(). completable doesn't ask a library for that function, so it loads libraries with it
+  and without it
 
 ### Fixed
 - The data reader read one element before the start of its longest order while finding the terms of

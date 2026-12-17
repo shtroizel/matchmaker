@@ -347,7 +347,7 @@ def build_and_install(incremental, fresh_data, jobs,
             # first build and install matchable, which is installed with matchmaker
             print('\n\nbuild and install matchable:\n\n')
 
-            build_matchable_cmd = ['matchable/scripts/build_and_install.py']
+            build_matchable_cmd = ['../matchable/scripts/build_and_install.py']
             build_matchable_cmd.append('-j' + jobs)
             build_matchable_cmd.append('-l')
             build_matchable_cmd.append('-b')
