@@ -392,6 +392,9 @@ matchmaker.h: a removed function or a changed signature is a major change. Each 
 - completable: built against a matchmaker that builds a base, the file that lists the datasets and the
   books a library is built from (`--base=<file>`, which a build from nothing needs), and that installs
   every library under the same names
+- diggable: the pictures of the Crumbs book lie outside this repository, in matchmaker-datasets under
+  `crumbs/images/`. `-Ddiggable_images=<folder>` installs the files of that folder as diggable's
+  pictures, and without it diggable is built and installed with no picture
 
 ### Removed
 - `-q`, `--dictionary` and `--books` in build_and_install.py: a base says which datasets add words and
