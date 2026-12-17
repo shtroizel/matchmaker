@@ -1,6 +1,6 @@
-# diggable
-diggable reads the books of the matchmaker library and looks up their words<br/>
-this repository holds the program, the library and what both are written with:
+# matchmaker
+the matchmaker library, and diggable, the program that reads its books and looks up their words<br/>
+this repository holds the library, the program and what both are written with:
 
 * `matchmaker/` is the library: a C library of compiled english-language words, phrases and books
   (see `matchmaker/README.md`)
@@ -24,8 +24,8 @@ below hold today and will change
 
 ## clone and initialize
 ```
-git clone https://github.com/shtroizel/diggable.git
-cd diggable
+git clone https://github.com/shtroizel/matchmaker.git
+cd matchmaker
 git submodule update --init --recursive
 ```
 
