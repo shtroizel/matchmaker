@@ -1,0 +1,88 @@
+# diggable
+diggable reads the books of the matchmaker library and looks up their words<br/>
+this repository holds the program, the library and what both are written with:
+
+* `matchmaker/` is the library: a C library of compiled english-language words, phrases and books
+  (see `matchmaker/README.md`)
+* `diggable/` is the program, a folder for each of its layers:
+  - `shell/` the commands, without curses and without a window
+  - `tui/` completable, the dictionary and the books as an ncurses terminal application
+  - `gui/` diggable's own window, a graphical interface to the books
+* `matchable/` is the library all of it is written with, a submodule
+  (https://github.com/shtroizel/matchable)
+
+two programs are built for now, each against an installed matchmaker: `completable` from `shell/` and
+`tui/`, and `diggable` from `gui/`
+
+this repository was three until lately, and its parts are still growing together: the build steps
+below hold today and will change
+
+## dependencies
+* for matchmaker see `matchmaker/README.md`
+* completable needs ncurses
+* diggable needs fltk, 1.3 or 1.4
+
+## clone and initialize
+```
+git clone https://github.com/shtroizel/diggable.git
+cd diggable
+git submodule update --init --recursive
+```
+
+## build and install
+### matchmaker
+matchmaker builds a base, the file that lists the datasets and the books a library is built from. The
+base `q` is a small one that holds the Crumbs book: it builds quickly and the programs start quickly with
+it (`matchmaker/data_reader/bases/all` builds the full library)
+```
+matchmaker/scripts/build_and_install.py -h
+matchmaker/scripts/build_and_install.py --base=matchmaker/data_reader/bases/q
+```
+this builds in `matchmaker/build` and installs to `matchmaker/install`. Every matchmaker installs under
+the same names, so give each base its own `-b` and `-i`
+
+### completable
+```
+diggable/scripts/build_and_install.py -h
+diggable/scripts/build_and_install.py
+diggable/install/bin/completable
+```
+this links the matchmaker in `matchmaker/install`, and `-m` names another one
+
+### diggable
+```
+cmake -S diggable/gui -B diggable/gui/build -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=$PWD/diggable/install \
+    -Dmatchmaker_DIR=$PWD/matchmaker/install/lib/matchmaker/cmake
+cmake --build diggable/gui/build
+cmake --install diggable/gui/build
+diggable/install/bin/diggable
+```
+always run the installed diggable: running it from the build directory is not supported
+
+### diggable's pictures
+the pictures of the Crumbs book lie in a repository of their own, through Git LFS:
+```
+git clone https://github.com/shtroizel/matchmaker-datasets.git
+```
+`-Ddiggable_images=<matchmaker-datasets>/crumbs/images` in the first cmake line above installs them with
+diggable. Without it diggable is built and installed with no picture
+
+## using the programs
+* completable: press `$` for its shell, or see `diggable/install/bin/completable -h`
+* diggable: the "Book Viewer", the "Term Viewer" and the "Location Viewer" are its three columns. Type
+  into the white input area for completions, and type `~~~` to browse the pictures
+
+## tests
+```
+cmake -S matchmaker/test -B <build dir> && cmake --build <build dir> && ctest --test-dir <build dir>
+cd diggable/build && ctest
+```
+completable's curses tests need the Python `pyte` module and are skipped without it
+
+## releases
+versions and changes are in `CHANGELOG.md`. diggable's release `4966-1`, with its AppImage, stays where
+it was made: https://github.com/shtroizel/diggable-archive/releases
+
+## license
+BSD 3-Clause, see `LICENSE`

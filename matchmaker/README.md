@@ -32,7 +32,7 @@ matchmaker is a C library of compiled english-language words, phrases and books<
 * matchmaker does just fine using the built in types only (int, char, etc)<br>
 * matchmaker only has one header file: <machmaker/matchmaker.h><br>
 * matchmaker.h is where to go to learn about all the cool matchmaker functions<br>
-https://github.com/shtroizel/matchmaker/blob/master/include/matchmaker/matchmaker.h <br>
+[include/matchmaker/matchmaker.h](include/matchmaker/matchmaker.h) <br>
 
 ## dependencies
 the matchmaker library relies only on standard C/C++ libraries for its implementation<br>
@@ -46,23 +46,8 @@ builds link with the toolchain's lld (with -S, gold when it is installed); build
 --linker=gold (or lld, mold, or default for the compiler's own) picks another<br>
 
 ## clone and initialize
-* remember to initialize submodules before building
-* the "completable" project depends on matchmaker via submodule so clone it instead if you want
-  an example application along with the library
-  - https://github.com/shtroizel/completable.git
-### example: matchmaker only
-```
-git clone https://github.com/shtroizel/matchmaker.git
-cd matchmaker
-git submodule update --init --recursive
-```
-### example: matchmaker with completable
-```
-git clone https://github.com/shtroizel/completable.git
-cd completable
-git submodule update --init --recursive
-cd matchmaker
-```
+* the README at the top of the repository says how to clone and how to initialize the submodule
+* the commands below are run from this folder, `matchmaker/`
 
 ## build and install
 ```
@@ -194,7 +179,7 @@ slower with `-e`. Example: test/mini_export/
 
 ## using matchmaker in your cmake project
 just use find_package() like completable does:<br>
-https://github.com/shtroizel/completable/blob/master/CMakeLists.txt <br>
+[../diggable/CMakeLists.txt](../diggable/CMakeLists.txt) <br>
 
 ## current progress and direction
 * matchmaker currently supports several hundreds of thousands of symbols, words and phrases<br>
