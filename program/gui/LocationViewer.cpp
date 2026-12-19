@@ -67,6 +67,14 @@ void LocationViewer::locate()
 
 
 
+void LocationViewer::follow_library()
+{
+    CellViewer::follow_library();
+    locations.clear();
+}
+
+
+
 int LocationViewer::count() const
 {
     return (int) locations.size();

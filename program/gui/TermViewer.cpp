@@ -1106,6 +1106,19 @@ void TermViewer::leave()
 
 
 
+void TermViewer::follow_library()
+{
+    ts_display_start = 0;
+    syn_display_start = 0;
+    synonyms = nullptr;
+    syn_count = 0;
+    hover_box_visible = false;
+    go_to_mode = false;
+    bang_entered_digit_count = 0;
+}
+
+
+
 void TermViewer::draw_search_bar()
 {
     int const prev_search_bar_height = search_bar_height;

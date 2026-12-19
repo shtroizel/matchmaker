@@ -20,6 +20,7 @@ public:
     int count() const;
     int first_chapter() const;
     Viewer::Type type() const override;
+    void follow_library() override;
 
 private:
     std::vector<std::pair<int, std::string>> const & chapters() override;

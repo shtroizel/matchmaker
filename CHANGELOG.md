@@ -428,8 +428,14 @@ other entry is the library's. Each release is tagged vX.Y.Z.
 - completable and diggable open their matchmaker library at run time, always, and build with no
   matchmaker installed. `-l <library>` opens one at start: completable then starts at its completion
   tab, and without it at its matchmaker tab, where a library is chosen. diggable takes `-l` beside
-  FLTK's own options. completable's tests that need a library load the one
-  `-Dtest_library` names, by default `matchmaker/install`'s when it is there
+  FLTK's own options. The tests that need a library load the one `-Dtest_library` names, by default
+  `matchmaker/install`'s when it is there
+- diggable: without `-l` it starts with no library, where it stopped, and its window shows no book.
+  What the window holds of a base (the chapters in each sorting order, the term colors, the term stack,
+  the completions, the locations) is built when a library loads and dropped when one unloads. A base
+  without a space, a slash, a comma, a minus, a colon, `http` or `]~~` no longer stops it at its
+  start. Its first tests run on a virtual display (`xvfb-run`): it starts with no library and with
+  one, and the window follows a library loaded, unloaded and loaded again
 - A release build compiles the leaves at `-O1`, where it compiled them at `-O3`: they compile faster, and
   their calls and size are the same. matchmaker's own code, the leaf table and the arrays stay at
   `-O3`, and a debug build (`-d`) is as it was

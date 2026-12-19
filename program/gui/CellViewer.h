@@ -39,6 +39,9 @@ public:
 
     virtual std::vector<std::pair<int, std::string>> const & chapters() = 0;
 
+    // drops what the viewer holds of a base and takes what it needs of the one open now
+    virtual void follow_library();
+
     static int const content_margin{7};
 
 

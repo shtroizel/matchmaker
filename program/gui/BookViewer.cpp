@@ -118,9 +118,44 @@ BookViewer::~BookViewer() noexcept
 
 
 
-std::vector<std::pair<int, std::string>> const & BookViewer::chapters()
+// clears the chapters of each variant of a sorting order and of its nil
+template<typename Variant>
+static void clear_chapters(std::vector<Variant> const & variants)
 {
-    static std::vector<std::pair<int, std::string>> const by_index =
+    for (Variant v : variants)
+        v.as_mutable_chapters().clear();
+    Variant nil_variant;
+    nil_variant.as_mutable_chapters().clear();
+}
+
+
+
+void BookViewer::follow_library()
+{
+    CellViewer::follow_library();
+    by_index.clear();
+    by_second.clear();
+    by_minute.clear();
+    by_hour.clear();
+    by_day.clear();
+    by_month.clear();
+    by_year.clear();
+    clear_chapters(Second::variants());
+    clear_chapters(Minute::variants());
+    clear_chapters(Hour::variants());
+    clear_chapters(Day::variants());
+    clear_chapters(Month::variants());
+    clear_chapters(Year::variants());
+    orders_built = false;
+}
+
+
+
+void BookViewer::build_orders()
+{
+    orders_built = true;
+
+    by_index =
             []()
             {
                 int ch_count = matchmaker::chapter_count(0);
@@ -153,8 +188,8 @@ std::vector<std::pair<int, std::string>> const & BookViewer::chapters()
 
 
     // by second order
-    static std::vector<std::pair<int, std::string>> const by_second =
-            []()
+    by_second =
+            [&]()
             {
                 int ch_count = matchmaker::chapter_count(0);
                 for (int ch_i = 0; ch_i < ch_count; ++ch_i)
@@ -187,8 +222,8 @@ std::vector<std::pair<int, std::string>> const & BookViewer::chapters()
 
 
     // by minute order
-    static std::vector<std::pair<int, std::string>> const by_minute =
-            []()
+    by_minute =
+            [&]()
             {
                 for (size_t si = 0; si < by_second.size(); ++si)
                 {
@@ -220,8 +255,8 @@ std::vector<std::pair<int, std::string>> const & BookViewer::chapters()
 
 
     // by hour order
-    static std::vector<std::pair<int, std::string>> const by_hour =
-            []()
+    by_hour =
+            [&]()
             {
                 int const looking_at{6};
 
@@ -273,8 +308,8 @@ std::vector<std::pair<int, std::string>> const & BookViewer::chapters()
 
 
     // by day order
-    static std::vector<std::pair<int, std::string>> const by_day =
-            []()
+    by_day =
+            [&]()
             {
                 int const looking_at{4};
 
@@ -325,8 +360,8 @@ std::vector<std::pair<int, std::string>> const & BookViewer::chapters()
 
 
     // by month order
-    static std::vector<std::pair<int, std::string>> const by_month =
-            []()
+    by_month =
+            [&]()
             {
                 int const looking_at{2};
 
@@ -378,8 +413,8 @@ std::vector<std::pair<int, std::string>> const & BookViewer::chapters()
 
 
     // by year order
-    static std::vector<std::pair<int, std::string>> const by_year =
-            []()
+    by_year =
+            [&]()
             {
                 int const looking_at{0};
 
@@ -427,7 +462,14 @@ std::vector<std::pair<int, std::string>> const & BookViewer::chapters()
 
                 return ret;
             }();
+}
 
+
+
+std::vector<std::pair<int, std::string>> const & BookViewer::chapters()
+{
+    if (!orders_built)
+        build_orders();
 
     if (sorting_order() == SortingOrder::s::grab())
         return by_second;

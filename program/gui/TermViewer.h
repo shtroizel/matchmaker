@@ -29,6 +29,9 @@ public:
     void leave();
     Viewer::Type type() const override;
 
+    // drops what the viewer holds of a base
+    void follow_library();
+
 private:
     void draw_search_bar();
     void draw_completion();

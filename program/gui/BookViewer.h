@@ -62,10 +62,22 @@ public:
 
     Viewer::Type type() const override;
     std::vector<std::pair<int, std::string>> const & chapters() override;
+    void follow_library() override;
 
 
 private:
     int64_t & scroll_offset() override;
+    void build_orders();
 
     SortingOrder::Type so{SortingOrder::from_index(0)};
+
+    // the book's chapters in each sorting order, built at the first look after a library loads
+    bool orders_built{false};
+    std::vector<std::pair<int, std::string>> by_index;
+    std::vector<std::pair<int, std::string>> by_second;
+    std::vector<std::pair<int, std::string>> by_minute;
+    std::vector<std::pair<int, std::string>> by_hour;
+    std::vector<std::pair<int, std::string>> by_day;
+    std::vector<std::pair<int, std::string>> by_month;
+    std::vector<std::pair<int, std::string>> by_year;
 };

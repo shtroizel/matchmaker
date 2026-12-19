@@ -8,9 +8,11 @@
 #include <BookViewer.h>
 #include <LocationViewer.h>
 #include <MainWindow.h>
+#include <MatchmakerState.h>
 #include <Settings.h>
 #include <TermViewer.h>
 #include <Viewer.h>
+#include <matchmaker.h>
 
 
 
@@ -24,6 +26,38 @@ namespace Data
     bool pop_term_stack();
     void push_term_stack(int term, Viewer::Type caller);
     void update_copy_buf();
+
+
+    static void follow_library()
+    {
+        TermColors & term_colors = ColorSettings::nil.as_mutable_term_colors();
+        for (auto v : Viewer::variants())
+            term_colors.mut_at(v).assign(matchmaker::count(), v.as_foreground_color());
+
+        // the root of the term stack is never popped
+        TermStack & ts = Data::nil.as_mutable_term_stack();
+        ts.clear();
+        ts.push_back({ -1, 0, 0, 0 });
+
+        Data::nil.as_mutable_completion_stack().clear_all();
+        Data::nil.set_hover_image_path("");
+        Data::nil.set_click_image_path("");
+
+        if (nullptr != Data::nil.as_book_viewer())
+            Data::nil.as_book_viewer()->follow_library();
+        if (nullptr != Data::nil.as_term_viewer())
+            Data::nil.as_term_viewer()->follow_library();
+        if (nullptr != Data::nil.as_location_viewer())
+            Data::nil.as_location_viewer()->follow_library();
+        if (nullptr != Data::nil.as_main_window())
+            Data::nil.as_main_window()->redraw();
+    }
+
+
+    void watch_library_state()
+    {
+        MatchmakerState::Instance::grab().add_state_observer("diggable window", &follow_library);
+    }
 
 
     bool pop_term_stack()

@@ -41,7 +41,17 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    if (!library.empty())
+    // completions hold the words of the book alone
+    word_filter & wf = Data::nil.as_mutable_completion_stack().filter();
+    wf.direction = filter_direction::inclusive::grab();
+    wf.attributes.set(word_attribute::used_spc_in_spc_Crumbs::grab());
+
+    Data::watch_library_state();
+    if (library.empty())
+    {
+        matchmaker::publish_library_state();
+    }
+    else
     {
         char const * error = matchmaker::set_library(library.c_str());
         if (nullptr != error)
@@ -52,38 +62,6 @@ int main(int argc, char **argv)
     }
 
     fl_register_images();
-
-    // completions hold the words of the book alone
-    {
-        CompletionStack & cs = Data::nil.as_mutable_completion_stack();
-        cs.filter().direction = filter_direction::inclusive::grab();
-        cs.filter().attributes.set(word_attribute::used_spc_in_spc_Crumbs::grab());
-        cs.clear_all();
-    }
-
-    // initialize term colors for each view
-    {
-        matchable::MatchBox<Viewer::Type, std::vector<Fl_Color>> & term_colors =
-                ColorSettings::nil.as_mutable_term_colors();
-
-        for (auto v : Viewer::variants())
-        {
-            std::vector<Fl_Color> & tc = term_colors.mut_at(v);
-            tc.reserve(matchmaker::count());
-            for (int i = 0; i < matchmaker::count(); ++i)
-                tc.push_back(v.as_foreground_color());
-        }
-    }
-
-    // initialize word stack which has a min size of 1
-    // this invisible root element is never deleted
-    TermStack & ts = Data::nil.as_mutable_term_stack();
-    if (ts.size() > 0)
-    {
-        std::cout << "main() --> expected empty term stack! clearing..." << std::endl;
-        ts.clear();
-    }
-    ts.push_back({ -1, 0, 0, 0 });
 
     // images
     {

@@ -32,62 +32,7 @@ CellViewer::CellViewer(int x, int y, int w, int h, ScrollbarLocation::Type sl)
     Settings::nil.set_line_height(
             (int) (fl_size() * Settings::nil.as_line_height_factor()));
 
-    bool ok;
-    index_of_space = matchmaker::lookup(" ", &ok);
-    if (!ok)
-    {
-        std::cout << "Viewer::Viewer() --> failed to find index of space!" << std::endl;
-        index_of_space = -1;
-        abort();
-    }
-
-    index_of_slash = matchmaker::lookup("/", &ok);
-    if (!ok)
-    {
-        std::cout << "Viewer::Viewer() --> failed to find index of slash!" << std::endl;
-        index_of_slash = -1;
-        abort();
-    }
-
-    index_of_comma = matchmaker::lookup(",", &ok);
-    if (!ok)
-    {
-        std::cout << "Viewer::Viewer() --> failed to find index of comma!" << std::endl;
-        index_of_comma = -1;
-        abort();
-    }
-
-    index_of_minus = matchmaker::lookup("-", &ok);
-    if (!ok)
-    {
-        std::cout << "Viewer::Viewer() --> failed to find index of minus!" << std::endl;
-        index_of_minus = -1;
-        abort();
-    }
-
-    index_of_colon = matchmaker::lookup(":", &ok);
-    if (!ok)
-    {
-        std::cout << "Viewer::Viewer() --> failed to find index of colon!" << std::endl;
-        index_of_colon = -1;
-        abort();
-    }
-
-    index_of_http = matchmaker::lookup("http", &ok);
-    if (!ok)
-    {
-        std::cout << "Viewer::Viewer() --> failed to find index of http!" << std::endl;
-        index_of_http = -1;
-        abort();
-    }
-
-    index_of_archived_link_start_code = matchmaker::lookup("]~~", &ok);
-    if (!ok)
-    {
-        std::cout << "Viewer::Viewer() --> failed to find index of ']~~'" << std::endl;
-        index_of_archived_link_start_code = -1;
-        abort();
-    }
+    CellViewer::follow_library();
 
     reposition();
 }
@@ -96,6 +41,41 @@ CellViewer::CellViewer(int x, int y, int w, int h, ScrollbarLocation::Type sl)
 
 CellViewer::~CellViewer() noexcept
 {
+}
+
+
+
+// the index of a word, or -2, which no cell holds, when the base has no such word
+static int index_of(char const * word)
+{
+    bool found{false};
+    int const index = matchmaker::lookup(word, &found);
+    return found ? index : -2;
+}
+
+
+
+void CellViewer::follow_library()
+{
+    index_of_space = index_of(" ");
+    index_of_slash = index_of("/");
+    index_of_comma = index_of(",");
+    index_of_minus = index_of("-");
+    index_of_colon = index_of(":");
+    index_of_http = index_of("http");
+    index_of_archived_link_start_code = index_of("]~~");
+
+    for (int l = 0; l < MAX_LINES; ++l)
+        for (int t = 0; t < MAX_CELLS_PER_LINE; ++t)
+            cells[l][t].reset();
+
+    offsets_dirty = true;
+    hover_box_visible = false;
+    mouse_down = false;
+    currently_selecting = false;
+    chapter_offset = -1;
+    saved_chapter_offset = -1;
+    restore_saved_chapter_offset = false;
 }
 
 

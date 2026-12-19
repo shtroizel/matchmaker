@@ -57,7 +57,7 @@ include_directories(
 )
 
 set(
-    diggable_srcs
+    window_srcs
     AbstractViewer.cpp
     AbstractViewer.h
     CellViewer.cpp
@@ -74,12 +74,11 @@ set(
     ../common/CompletionStack.cpp
     MainWindow.cpp
     MainWindow.h
-    diggable.cpp
     ../common/matchmaker.cpp
 )
+add_library(window OBJECT ${window_srcs})
 
-
-add_executable(diggable ${diggable_srcs})
+add_executable(diggable diggable.cpp $<TARGET_OBJECTS:window>)
 target_link_libraries(diggable Threads::Threads ${FLTK_LIBRARIES} stdc++fs ${CMAKE_DL_LIBS})
 
 install(TARGETS diggable DESTINATION bin)
@@ -98,4 +97,40 @@ if(diggable_images)
     )
 else()
     message(STATUS "no pictures are installed: -Ddiggable_images=<folder> names their folder")
+endif()
+
+
+enable_testing()
+
+set(installed_library ${CMAKE_CURRENT_SOURCE_DIR}/../../matchmaker/install/lib/matchmaker/libmatchmaker.so)
+if(NOT EXISTS ${installed_library})
+    set(installed_library "")
+endif()
+set(test_library "${installed_library}" CACHE FILEPATH "the libmatchmaker.so the tests load")
+
+# each test that needs a display starts one of its own, one test at a time
+set(on_display ${CMAKE_CURRENT_SOURCE_DIR}/../test/on_display.sh)
+
+add_test(NAME starts_with_no_base COMMAND ${on_display} stays $<TARGET_FILE:diggable>)
+set_tests_properties(starts_with_no_base PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77 RESOURCE_LOCK display)
+
+add_executable(gui_check ../test/gui_check.cpp $<TARGET_OBJECTS:window>)
+target_link_libraries(gui_check Threads::Threads ${FLTK_LIBRARIES} stdc++fs ${CMAKE_DL_LIBS})
+
+if(test_library)
+    add_test(
+        NAME starts_with_library
+        COMMAND ${on_display} stays $<TARGET_FILE:diggable> -l ${test_library}
+    )
+    set_tests_properties(starts_with_library PROPERTIES
+        TIMEOUT 120 SKIP_RETURN_CODE 77 RESOURCE_LOCK display
+    )
+
+    add_test(
+        NAME window_follows_library
+        COMMAND ${on_display} run $<TARGET_FILE:gui_check> ${test_library}
+    )
+    set_tests_properties(window_follows_library PROPERTIES
+        TIMEOUT 300 SKIP_RETURN_CODE 77 RESOURCE_LOCK display PASS_REGULAR_EXPRESSION "(^|\n)0 problems\n$"
+    )
 endif()

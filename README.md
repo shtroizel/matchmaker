@@ -58,7 +58,8 @@ cmake --build program/gui/build
 cmake --install program/gui/build
 program/install/bin/diggable -l matchmaker/install/lib/matchmaker/libmatchmaker.so
 ```
-always run the installed diggable: running it from the build directory is not supported
+always run the installed diggable: running it from the build directory is not supported. Without `-l`
+diggable starts with no library and its window shows no book
 
 ### diggable's pictures
 the pictures of the Crumbs book lie in a repository of their own, through Git LFS:
@@ -77,10 +78,11 @@ diggable. Without it diggable is built and installed with no picture
 ```
 cmake -S matchmaker/test -B <build dir> && cmake --build <build dir> && ctest --test-dir <build dir>
 cd program/build && ctest
+cd program/gui/build && ctest
 ```
-completable's tests that need a library load `matchmaker/install`'s, or the one
-`-Dtest_library=<libmatchmaker.so>` names, and are left out without one. Its curses tests
-need the Python `pyte` module and are skipped without it
+the program's tests that need a library load `matchmaker/install`'s, or the one
+`-Dtest_library=<libmatchmaker.so>` names, and are left out without one. completable's curses tests
+need the Python `pyte` module, and diggable's tests `xvfb-run`; each is skipped without it
 
 ## releases
 versions and changes are in `CHANGELOG.md`. diggable's release `4966-1`, with its AppImage, stays where

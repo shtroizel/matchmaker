@@ -61,6 +61,10 @@ MATCHABLE_FWD(Viewer)
 
 namespace Data
 {
+    // has each change of the library's state drop what the window holds of a base and build it from
+    // the base open now: the term colors, the term stack's root and the completions, then the viewers'
+    void watch_library_state();
+
     void term_clicked(int term, Viewer::Type caller);
     void set_font_size(int fs);
     void restore_image();
