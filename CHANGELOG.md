@@ -420,8 +420,8 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   `crumbs/images/`. `-Ddiggable_images=<folder>` installs the files of that folder as diggable's
   pictures, and without it diggable is built and installed with no picture
 - matchmaker, completable, and diggable are one repository. The library lies in `matchmaker/`,
-  completable in `diggable/shell/`, `diggable/tui/`, `diggable/scripts/`, and `diggable/test/`,
-  diggable's window in `diggable/gui/`, and matchable is a submodule at the top. Every script and CMake
+  completable in `program/shell/`, `program/tui/`, `program/scripts/`, and `program/test/`,
+  diggable's window in `program/gui/`, and matchable is a submodule at the top. Every script and CMake
   file is reached by its folder from the top, as in `matchmaker/scripts/build_and_install.py`. The
   library and completable build and install what they did, and each program is still built against an
   installed matchmaker

@@ -179,7 +179,7 @@ slower with `-e`. Example: test/mini_export/
 
 ## using matchmaker in your cmake project
 just use find_package() like completable does:<br>
-[../diggable/CMakeLists.txt](../diggable/CMakeLists.txt) <br>
+[../program/CMakeLists.txt](../program/CMakeLists.txt) <br>
 
 ## current progress and direction
 * matchmaker currently supports several hundreds of thousands of symbols, words and phrases<br>

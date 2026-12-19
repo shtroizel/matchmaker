@@ -6,7 +6,7 @@
 __pycache__/
 .kdev4
 *.kdev4
-/diggable/build*
-/diggable/install*
-/diggable/gui/build*
-/diggable/gui/install*
+/program/build*
+/program/install*
+/program/gui/build*
+/program/gui/install*

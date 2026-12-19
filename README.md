@@ -4,7 +4,7 @@ this repository holds the library, the program and what both are written with:
 
 * `matchmaker/` is the library: a C library of compiled english-language words, phrases and books
   (see `matchmaker/README.md`)
-* `diggable/` is the program, a folder for each of its layers:
+* `program/` is the program, a folder for each of its layers:
   - `shell/` the commands, without curses and without a window
   - `tui/` completable, the dictionary and the books as an ncurses terminal application
   - `gui/` diggable's own window, a graphical interface to the books
@@ -43,20 +43,20 @@ the same names, so give each base its own `-b` and `-i`
 
 ### completable
 ```
-diggable/scripts/build_and_install.py -h
-diggable/scripts/build_and_install.py
-diggable/install/bin/completable
+program/scripts/build_and_install.py -h
+program/scripts/build_and_install.py
+program/install/bin/completable
 ```
 this links the matchmaker in `matchmaker/install`, and `-m` names another one
 
 ### diggable
 ```
-cmake -S diggable/gui -B diggable/gui/build -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_INSTALL_PREFIX=$PWD/diggable/install \
+cmake -S program/gui -B program/gui/build -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=$PWD/program/install \
     -Dmatchmaker_DIR=$PWD/matchmaker/install/lib/matchmaker/cmake
-cmake --build diggable/gui/build
-cmake --install diggable/gui/build
-diggable/install/bin/diggable
+cmake --build program/gui/build
+cmake --install program/gui/build
+program/install/bin/diggable
 ```
 always run the installed diggable: running it from the build directory is not supported
 
@@ -69,14 +69,14 @@ git clone https://github.com/shtroizel/matchmaker-datasets.git
 diggable. Without it diggable is built and installed with no picture
 
 ## using the programs
-* completable: press `$` for its shell, or see `diggable/install/bin/completable -h`
+* completable: press `$` for its shell, or see `program/install/bin/completable -h`
 * diggable: the "Book Viewer", the "Term Viewer" and the "Location Viewer" are its three columns. Type
   into the white input area for completions, and type `~~~` to browse the pictures
 
 ## tests
 ```
 cmake -S matchmaker/test -B <build dir> && cmake --build <build dir> && ctest --test-dir <build dir>
-cd diggable/build && ctest
+cd program/build && ctest
 ```
 completable's curses tests need the Python `pyte` module and are skipped without it
 
