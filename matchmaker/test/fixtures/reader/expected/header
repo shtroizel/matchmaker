@@ -1,5 +1,8 @@
 == leaf list
 donx27_29ab8255632d don't
+== leaf firsts
+0,
+6,
 == donx27_29ab8255632d.h
 #pragma once
 

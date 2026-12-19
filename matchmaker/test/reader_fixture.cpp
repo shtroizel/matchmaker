@@ -20,6 +20,7 @@
 #include <matchmaker/data_reader_common.h>
 #include <matchmaker/parts_of_speech.h>
 
+#include <ArrayData.h>
 #include <base.h>
 #include <leaf_cuts.h>
 #include <SerialTask.h>
@@ -303,6 +304,7 @@ int main(int argc, char ** argv)
     WordData::book_vocab_dir() = (work / "book_vocabulary").string();
     WordData::output_dir() = (work / "out").string();
     WordData::leaves_filename() = (work / "leaf_list").string();
+    ArrayData::nil.as_mutable_workspace_dir() = work.string();
     // LEAF_BUDGET, or a small budget so the fixture words fill several leaves
     char const * const budget = std::getenv("LEAF_BUDGET");
     WordData::leaf_budget() = nullptr == budget ? 10 : std::atoi(budget);

@@ -14,6 +14,7 @@
 
 #include <matchmaker/data_reader_common.h>
 
+#include <ArrayData.h>
 #include <base.h>
 #include <SerialTask.h>
 #include <WordData.h>
@@ -118,6 +119,7 @@ int main(int argc, char ** argv)
     WordData::book_vocab_dir() = (work / "book_vocabulary").string();
     WordData::output_dir() = (work / "out").string();
     WordData::leaves_filename() = (work / "leaf_list").string();
+    ArrayData::nil.as_mutable_workspace_dir() = work.string();
 
     // the reader's progress output goes to stderr, leaving stdout for the result
     auto * const out = std::cout.rdbuf(std::cerr.rdbuf());

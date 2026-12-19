@@ -1,4 +1,7 @@
-#include <arrays.h>
+#include <span>
+
+#include <tree.h>
+#include <view.h>
 #ifdef MM_ARRAYS_BINARY
 #include <incbin.h>
 #endif
@@ -8,6 +11,8 @@
 #define MM_CAT_(a, b) a##b
 #define MM_CAT(a, b) MM_CAT_(a, b)
 
+#define MM_ARRAY leaf_firsts
+#include "array.inc"
 #define MM_ARRAY lengths
 #include "array.inc"
 #define MM_ARRAY length_firsts
@@ -44,24 +49,57 @@
 #define MM_UNITS ordinal_summations
 #include "units.inc"
 
-int const arrays::unit_shift{
+namespace arrays
+{
+    constexpr int unit_shift{
 #include "arrays/unit_shift.inc"
-};
-int const arrays::location_shift{
+    };
+    constexpr int location_shift{
 #include "arrays/location_shift.inc"
-};
-int const arrays::synonyms_shift{
+    };
+    constexpr int synonyms_shift{
 #include "arrays/synonyms_shift.inc"
-};
-int const arrays::antonyms_shift{
+    };
+    constexpr int antonyms_shift{
 #include "arrays/antonyms_shift.inc"
-};
-int const arrays::embedded_shift{
+    };
+    constexpr int embedded_shift{
 #include "arrays/embedded_shift.inc"
-};
-int const arrays::ordinal_summations_shift{
+    };
+    constexpr int ordinal_summations_shift{
 #include "arrays/ordinal_summations_shift.inc"
-};
-int const arrays::ordinal_summations_count{
+    };
+    constexpr int ordinal_summations_count{
 #include "arrays/ordinal_summations_count.inc"
+    };
+}
+
+constinit view::View view::current{
+    .leaves = tree::leaves,
+    .first_terms = tree::first_terms,
+    .leaf_firsts = arrays::leaf_firsts,
+    .lengths = arrays::lengths,
+    .length_firsts = arrays::length_firsts,
+    .length_counts = arrays::length_counts,
+    .unit_shift = arrays::unit_shift,
+    .from_longest = arrays::from_longest,
+    .as_longest = arrays::as_longest,
+    .used_in_book = arrays::used_in_book,
+    .location_shift = arrays::location_shift,
+    .locations = arrays::locations,
+    .synonyms_shift = arrays::synonyms_shift,
+    .antonyms_shift = arrays::antonyms_shift,
+    .embedded_shift = arrays::embedded_shift,
+    .synonyms = arrays::synonyms,
+    .antonyms = arrays::antonyms,
+    .embedded = arrays::embedded,
+    .ordinal_summations_shift = arrays::ordinal_summations_shift,
+    .ordinal_summations_count = arrays::ordinal_summations_count,
+    .ordinal_summations = arrays::ordinal_summations,
+    .book_chapter_starts = arrays::book_chapter_starts,
+    .book_groups = arrays::book_groups,
+    .chapters = arrays::chapters,
+    .headings = arrays::headings,
+    .book_title_starts = arrays::book_title_starts,
+    .book_author_starts = arrays::book_author_starts,
 };

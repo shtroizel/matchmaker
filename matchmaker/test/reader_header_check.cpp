@@ -1,9 +1,10 @@
 // reader_header_check <data dir> <work dir>
 // Adds a few words as the data reader's sources add them, two of the sources only annotating, then
-// saves, as the reader does once it has read, and prints the leaf list and each leaf header written
-// (test/fixtures/reader/expected/header). The words are ones the fixture data lacks: a word of two
-// sources has the parts of speech of both and its flags in the order the sources set them, a source that
-// only annotates adds no word, and a word with a byte outside printable ASCII is passed over.
+// saves, as the reader does once it has read, and prints the leaf list, each leaf's first index and each
+// leaf header written (test/fixtures/reader/expected/header). The words are ones the fixture data lacks:
+// a word of two sources has the parts of speech of both and its flags in the order the sources set them,
+// a source that only annotates adds no word, and a word with a byte outside printable ASCII is passed
+// over.
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
@@ -15,6 +16,7 @@
 #include <matchmaker/data_reader_common.h>
 #include <matchmaker/parts_of_speech.h>
 
+#include <ArrayData.h>
 #include <SerialTask.h>
 #include <WordData.h>
 
@@ -66,6 +68,8 @@ int main(int argc, char ** argv)
     WordData::data_dir() = argv[1];
     WordData::output_dir() = (work / "out").string();
     WordData::leaves_filename() = (work / "leaf_list").string();
+    ArrayData::nil.as_mutable_workspace_dir() = work.string();
+    ArrayData::nil.as_mutable_array_form() = array_files::Form::text;
 
     namespace attribute = WordData::word_attribute;
 
@@ -96,6 +100,7 @@ int main(int argc, char ** argv)
     std::cout.rdbuf(out);
 
     print(work / "leaf_list", "leaf list");
+    print(work / "generated_src" / "arrays" / "leaf_firsts.inc", "leaf firsts");
     std::vector<std::filesystem::path> headers;
     for (auto const & entry : std::filesystem::recursive_directory_iterator(work / "out"))
         if (entry.path().extension() == ".h")

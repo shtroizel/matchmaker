@@ -25,7 +25,7 @@ if run.returncode == 0:
     failures.append('the reader ended with the exit status 0')
 if "the assembler can't include" not in said:
     failures.append('the reader does not say that the assembler can\'t include the file')
-if not tasks or not tasks[-1].startswith('calculating longest words'):
+if not tasks or not tasks[-1].startswith('saving matchables'):
     failures.append('the last task is not the one that fails: ' + (tasks[-1] if tasks else 'none ran'))
 
 for failure in failures:

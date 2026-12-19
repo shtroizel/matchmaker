@@ -14,6 +14,7 @@
 #include <arrays.h>
 #include <relations.h>
 #include <tree.h>
+#include <view.h>
 
 
 #include <matchmaker/parts_of_speech.h>
@@ -57,45 +58,47 @@ namespace
     // the entry of an array that is compiled in units
     int unit_entry(std::span<int const * const> units, size_t entry)
     {
-        return units[entry >> arrays::unit_shift][entry & ((size_t{1} << arrays::unit_shift) - 1)];
+        int const shift = view::current.unit_shift;
+        return units[entry >> shift][entry & ((size_t{1} << shift) - 1)];
     }
 }
 
 
 int mm_as_longest(int index)
 {
-    if (index < 0 || index >= mm_count() || arrays::as_longest.empty())
+    if (index < 0 || index >= mm_count() || view::current.as_longest.empty())
         return -1;
 
-    return unit_entry(arrays::as_longest, index);
+    return unit_entry(view::current.as_longest, index);
 }
 
 
 int mm_from_longest(int length_index)
 {
-    if (length_index < 0 || length_index >= mm_count() || arrays::from_longest.empty())
+    if (length_index < 0 || length_index >= mm_count() || view::current.from_longest.empty())
         return -1;
 
-    return unit_entry(arrays::from_longest, length_index);
+    return unit_entry(view::current.from_longest, length_index);
 }
 
 
 void mm_lengths(int const * * lengths, int * count)
 {
-    *lengths = arrays::lengths.data();
-    *count = (int) arrays::lengths.size();
+    *lengths = view::current.lengths.data();
+    *count = (int) view::current.lengths.size();
 }
 
 
 bool mm_length_location(int length, int * index, int * count)
 {
-    auto const iter = std::lower_bound(arrays::lengths.begin(), arrays::lengths.end(), length);
-    if (iter == arrays::lengths.end() || *iter != length)
+    std::span<int const> const lengths = view::current.lengths;
+    auto const iter = std::lower_bound(lengths.begin(), lengths.end(), length);
+    if (iter == lengths.end() || *iter != length)
         return false;
 
-    auto const i = iter - arrays::lengths.begin();
-    *index = arrays::length_firsts[i];
-    *count = arrays::length_counts[i];
+    auto const i = iter - lengths.begin();
+    *index = view::current.length_firsts[i];
+    *count = view::current.length_counts[i];
     return true;
 }
 
@@ -117,15 +120,15 @@ void mm_from_ordinal_summation(int summation, int const * * words, int * count)
     if (nullptr == words || nullptr == count)
         return;
 
-    if (summation < 0 || summation >= arrays::ordinal_summations_count)
+    if (summation < 0 || summation >= view::current.ordinal_summations_count)
     {
         *words = nullptr;
         *count = 0;
         return;
     }
 
-    arrays::block_list(arrays::ordinal_summations, arrays::ordinal_summations_shift, summation, words,
-                       count);
+    arrays::block_list(view::current.ordinal_summations, view::current.ordinal_summations_shift, summation,
+                       words, count);
 }
 
 
@@ -255,10 +258,10 @@ bool mm_is_used_in_book(int book_index, int index)
 
     size_t const ints_per_book = ((size_t) mm_count() + 31) / 32;
     size_t const entry = book_index * ints_per_book + index / 32;
-    if (entry >> arrays::unit_shift >= arrays::used_in_book.size())
+    if (entry >> view::current.unit_shift >= view::current.used_in_book.size())
         return false;
 
-    return ((unsigned) unit_entry(arrays::used_in_book, entry) >> (index % 32) & 1u) != 0;
+    return ((unsigned) unit_entry(view::current.used_in_book, entry) >> (index % 32) & 1u) != 0;
 }
 
 
@@ -320,7 +323,7 @@ namespace
             return;
         }
 
-        *terms = arrays::headings.data() + starts[index];
+        *terms = view::current.headings.data() + starts[index];
         *count = starts[index + 1] - starts[index];
     }
 
@@ -331,9 +334,9 @@ namespace
         if (chapter_index < 0 || chapter_index >= mm_chapter_count(book_index))
             return nullptr;
 
-        int const shift = arrays::book_groups[2 * book_index + 1];
+        int const shift = view::current.book_groups[2 * book_index + 1];
         *chapter = chapter_index & ((1 << shift) - 1);
-        return arrays::chapters[arrays::book_groups[2 * book_index] + (chapter_index >> shift)];
+        return view::current.chapters[view::current.book_groups[2 * book_index] + (chapter_index >> shift)];
     }
 
 
@@ -388,7 +391,7 @@ void mm_locations(
     int * count
 )
 {
-    if (index < 0 || index >= mm_count() || arrays::locations.empty())
+    if (index < 0 || index >= mm_count() || view::current.locations.empty())
     {
         *book_indexes = nullptr;
         *chapter_indexes = nullptr;
@@ -398,8 +401,8 @@ void mm_locations(
         return;
     }
 
-    int const * const block = arrays::locations[index >> arrays::location_shift];
-    int const * const starts = block + (index & ((1 << arrays::location_shift) - 1));
+    int const * const block = view::current.locations[index >> view::current.location_shift];
+    int const * const starts = block + (index & ((1 << view::current.location_shift) - 1));
     *count = (starts[1] - starts[0]) / 4;
     *book_indexes = block + starts[0];
     *chapter_indexes = *book_indexes + *count;
@@ -448,19 +451,19 @@ void mm_complete(char const * prefix, int * start, int * length)
 
 int mm_book_count()
 {
-    return range_count(arrays::book_chapter_starts);
+    return range_count(view::current.book_chapter_starts);
 }
 
 
 void mm_book_title(int book_index, int const * * book_title, int * word_count)
 {
-    heading(arrays::book_title_starts, book_index, book_title, word_count);
+    heading(view::current.book_title_starts, book_index, book_title, word_count);
 }
 
 
 void mm_book_author(int book_index, int const * * book_author, int * word_count)
 {
-    heading(arrays::book_author_starts, book_index, book_author, word_count);
+    heading(view::current.book_author_starts, book_index, book_author, word_count);
 }
 
 
@@ -469,7 +472,8 @@ int mm_chapter_count(int book_index)
     if (book_index < 0 || book_index >= mm_book_count())
         return 0;
 
-    return arrays::book_chapter_starts[book_index + 1] - arrays::book_chapter_starts[book_index];
+    std::span<int const> const starts = view::current.book_chapter_starts;
+    return starts[book_index + 1] - starts[book_index];
 }
 
 

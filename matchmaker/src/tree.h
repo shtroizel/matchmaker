@@ -7,6 +7,8 @@
 
 #include <matchable/matchable.h>
 
+#include <view.h>
+
 
 
 namespace tree
@@ -28,17 +30,21 @@ namespace tree
         bool (*is_phrase)(int);
     };
 
-    // generated (tree_data.cpp): the leaves in word order (word_order.h), and each leaf's first term
+    // generated (tree_data.cpp): the base's leaves in word order (word_order.h), and each leaf's first term
     extern Leaf const leaves[];
     extern char const * const first_terms[];
-    extern int const leaf_count;
+
+    inline int leaf_count()
+    {
+        return (int) view::current.leaf_firsts.size() - 1;
+    }
 
     int count();
 
     // index must be within [0, count())
     Leaf const & leaf_at(int index, int * index_in_leaf);
 
-    // the index of a leaf's first term; first_index(leaf_count) is count()
+    // the index of a leaf's first term; first_index(leaf_count()) is count()
     int first_index(int leaf);
 
     // the last leaf whose first term is not after term, or the first leaf for terms before every leaf
@@ -53,13 +59,14 @@ namespace tree
     int first_not_before(Before const & before)
     {
         // the first leaf whose first term is not before
+        char const * const * const firsts = view::current.first_terms;
         int first = 0;
-        int remaining = leaf_count;
+        int remaining = leaf_count();
         while (remaining > 0)
         {
             int const step = remaining / 2;
             int const middle = first + step;
-            if (before(first_terms[middle], std::strlen(first_terms[middle])))
+            if (before(firsts[middle], std::strlen(firsts[middle])))
             {
                 first = middle + 1;
                 remaining -= step + 1;
@@ -73,7 +80,7 @@ namespace tree
             return 0;
 
         // the leaf before it starts with a term that is before, so the answer is in it or is its end
-        return first_index(first - 1) + leaves[first - 1].names().lower_bound_by(before);
+        return first_index(first - 1) + view::current.leaves[first - 1].names().lower_bound_by(before);
     }
 }
 

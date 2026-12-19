@@ -1,10 +1,12 @@
 // routing_check <leaf list> <tree.cmake>
 // Checks that the generated leaf table (generate_code.py from the data reader's leaf list, read by
 // src/tree.cpp) sends each term to the last leaf whose first word is not after it: linked with a
-// tree_data.cpp built on stub_leaves.h, and tree::leaf_of() gives the leaf a term reaches.
+// tree_data.cpp built on stub_leaves.h, a leaf of one term each, and tree::leaf_of() gives the leaf a term
+// reaches.
 #include <algorithm>
 #include <fstream>
 #include <iostream>
+#include <numeric>
 #include <string>
 #include <utility>
 #include <vector>
@@ -12,6 +14,10 @@
 #include <matchmaker/word_order.h>
 
 #include <tree.h>
+
+
+
+view::View view::current{};
 
 
 
@@ -114,13 +120,21 @@ int main(int argc, char ** argv)
         if (!mm_word_less(firsts[i - 1], firsts[i]))
             fail("first words out of order: \"" + firsts[i - 1] + "\", \"" + firsts[i] + "\"");
     auto const generated = generated_leaves(argv[2]);
-    if (generated.size() != listed.size() || tree::leaf_count != (int) listed.size())
-        fail("leaves generated: " + std::to_string(generated.size()) + " (leaf_count " +
-             std::to_string(tree::leaf_count) + "), listed " + std::to_string(listed.size()));
+    if (generated.size() != listed.size())
+        fail("leaves generated: " + std::to_string(generated.size()) + ", listed " +
+             std::to_string(listed.size()));
     for (size_t i = 0; i < std::min(generated.size(), listed.size()); ++i)
         if (generated[i] != listed[i].first)
             fail("leaf " + std::to_string(i) + " is " + generated[i] + ", listed " + listed[i].first);
-    for (int i = 0; i < std::min(tree::leaf_count, (int) firsts.size()); ++i)
+    if (failures > 0)
+        return 1;
+
+    std::vector<int> leaf_firsts(listed.size() + 1);
+    std::iota(leaf_firsts.begin(), leaf_firsts.end(), 0);
+    view::current.leaves = tree::leaves;
+    view::current.first_terms = tree::first_terms;
+    view::current.leaf_firsts = leaf_firsts;
+    for (size_t i = 0; i < firsts.size(); ++i)
         if (tree::first_terms[i] != firsts[i])
             fail("leaf " + std::to_string(i) + " first word \"" + tree::first_terms[i] + "\", listed \"" +
                  firsts[i] + "\"");

@@ -291,6 +291,11 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   MATCHABLE_DESTROY_STATICS, so their words, names and values go when the program closes the library,
   and a program that opens and closes it again and again keeps the same memory. What a call gave goes
   with the library. A build with `-e` keeps them for the units of words that grow its leaves
+- The calls read the leaves and the generated arrays through one view, set when the library is
+  compiled. The data reader writes each leaf's first index as one more generated array, `leaf_firsts`,
+  in place of the table of the leaves' first indexes that the library built on the heap at its first
+  call, so no call allocates for it. mini_close and mini_system_close check that the first call after
+  each open, mm_count(), allocates nothing
 - mm_lookup(), mm_lookup_any_case() and mm_complete() search the leaves' first words and then one leaf's
   names, comparing words where they are: none of them allocates, and mm_complete() takes O(log N) string
   comparisons however many terms match. Each leaf gives its names table (mm_names_<leaf>) instead of a

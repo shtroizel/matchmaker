@@ -97,7 +97,7 @@ add_routing_test(small ${FIXTURES}/leaf_list_small)
 # each) and the single ints, the shifts and the count of ordinal summations
 add_executable(arrays_fixture arrays_fixture.cpp)
 target_compile_options(arrays_fixture PRIVATE -Wall -Werror -Wextra)
-set(ARRAYS_WHOLE lengths length_firsts length_counts book_chapter_starts book_groups headings
+set(ARRAYS_WHOLE leaf_firsts lengths length_firsts length_counts book_chapter_starts book_groups headings
     book_title_starts book_author_starts)
 set(ARRAYS_IN_UNITS from_longest as_longest used_in_book locations chapters synonyms antonyms embedded
     ordinal_summations)
@@ -1497,7 +1497,8 @@ set_tests_properties(mini_levels PROPERTIES
 )
 
 # mini_close: the library mini_build installs, opened and closed four times, unloads with its leaf
-# libraries at each close and gives back what it allocated (counted through glibc's malloc)
+# libraries at each close and gives back what it allocated (counted through glibc's malloc), and its first
+# call after each open, mm_count(), allocates nothing
 if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_executable(mini_close_check mini_close_check.cpp)
     target_compile_options(mini_close_check PRIVATE -Wall -Werror -Wextra)

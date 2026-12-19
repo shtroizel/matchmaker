@@ -104,7 +104,7 @@ def prepare_leaves(workspace_root, tree_only, leaf_list):
     tree_data += ''.join('        MM_LEAF(' + name + '),\n' for name, _ in leaves)
     tree_data += '    };\n\n    extern char const * const first_terms[] = {\n'
     tree_data += ''.join('        ' + c_string(first) + ',\n' for _, first in leaves)
-    tree_data += '    };\n\n    extern int const leaf_count = ' + str(len(leaves)) + ';\n}\n'
+    tree_data += '    };\n}\n'
     os.makedirs(generated_src, exist_ok=True)
     write_if_changed(generated_src / 'tree_data.cpp', tree_data)
 

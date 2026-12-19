@@ -9,60 +9,38 @@
 
 namespace tree
 {
-    namespace
-    {
-        // offsets[i] is the index of leaf i's first term, offsets[leaf_count] is the term count
-        std::vector<int> const & offsets()
-        {
-            static std::vector<int> const o =
-                []()
-                {
-                    std::vector<int> ret;
-                    ret.reserve(leaf_count + 1);
-                    int sum{0};
-                    for (int i = 0; i < leaf_count; ++i)
-                    {
-                        ret.push_back(sum);
-                        sum += leaves[i].count();
-                    }
-                    ret.push_back(sum);
-                    return ret;
-                }();
-            return o;
-        }
-    }
-
-
     int count()
     {
-        return offsets().back();
+        return view::current.leaf_firsts.back();
     }
 
 
     Leaf const & leaf_at(int index, int * index_in_leaf)
     {
-        auto const & o = offsets();
-        int const i = (int) (std::upper_bound(o.begin(), o.end() - 1, index) - o.begin()) - 1;
-        *index_in_leaf = index - o[i];
-        return leaves[i];
+        std::span<int const> const firsts = view::current.leaf_firsts;
+        int const i = (int) (std::upper_bound(firsts.begin(), firsts.end() - 1, index) - firsts.begin())
+                      - 1;
+        *index_in_leaf = index - firsts[i];
+        return view::current.leaves[i];
     }
 
 
     int first_index(int leaf)
     {
-        return offsets()[leaf];
+        return view::current.leaf_firsts[leaf];
     }
 
 
     int leaf_of(char const * term, size_t length)
     {
+        char const * const * const firsts = view::current.first_terms;
         int first = 0;
-        int remaining = leaf_count;
+        int remaining = leaf_count();
         while (remaining > 0)
         {
             int const step = remaining / 2;
             int const middle = first + step;
-            if (mm_word_compare(term, length, first_terms[middle], std::strlen(first_terms[middle])) < 0)
+            if (mm_word_compare(term, length, firsts[middle], std::strlen(firsts[middle])) < 0)
             {
                 remaining = step;
             }
@@ -85,12 +63,12 @@ namespace tree
             return 0;
 
         int const leaf = leaf_of(term, length);
-        ::matchable::VariantNames const & names = leaves[leaf].names();
+        ::matchable::VariantNames const & names = view::current.leaves[leaf].names();
         int const position = names.lower_bound_by(
             [&](char const * name, size_t name_length)
                 { return mm_word_compare(name, name_length, term, length) < 0; });
         if (nullptr != found)
             *found = position != names.size() && names.equals(position, term, length);
-        return position + offsets()[leaf];
+        return position + first_index(leaf);
     }
 }

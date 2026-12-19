@@ -6,7 +6,13 @@
 #include <cstddef>
 #include <iostream>
 
-#include <arrays.h>
+#include <tree.h>
+#include <view.h>
+
+
+
+tree::Leaf const tree::leaves[1]{};
+char const * const tree::first_terms[1]{};
 
 
 
@@ -23,11 +29,10 @@ int main()
                       << expected << " alone" << std::endl;
         };
 
-#define WHOLE(name, value)                                                                                 \
-    check(#name, arrays::name.size(), arrays::name.empty() ? 0 : arrays::name[0], value);
-#define UNITS(name, value)                                                                                 \
-    check(#name, arrays::name.size(), arrays::name.empty() ? 0 : arrays::name[0][0], value);
-#define SHIFT(name, value) check(#name, 1, arrays::name, value);
+    view::View const & v = view::current;
+#define WHOLE(name, value) check(#name, v.name.size(), v.name.empty() ? 0 : v.name[0], value);
+#define UNITS(name, value) check(#name, v.name.size(), v.name.empty() ? 0 : v.name[0][0], value);
+#define SHIFT(name, value) check(#name, 1, v.name, value);
 #include "arrays_expected.inc"
 
     std::cout << (failures == 0 ? "arrays: ok" : "arrays: FAILED") << std::endl;

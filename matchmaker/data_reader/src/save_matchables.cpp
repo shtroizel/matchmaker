@@ -14,6 +14,7 @@
 #include <leaf_cuts.h>
 #include <SerialTask.h>
 #include <WordData.h>
+#include <write_array.h>
 
 
 
@@ -59,7 +60,8 @@ bool save_matchables(SerialTask::Type task)
     task.set_progress(0);
     task.set_goal(starts.size());
 
-    // one header per leaf, and the leaf list for generate_code.py: "<name> <first word>" per leaf
+    // one header per leaf, the leaf list for generate_code.py ("<name> <first word>" per leaf), and each
+    // leaf's first index with one entry more, the term count
     std::ofstream leaves_file{WordData::leaves_filename(), std::ios::binary};
     std::set<std::string> names;
     for (size_t l = 0; l < starts.size(); ++l)
@@ -107,5 +109,7 @@ bool save_matchables(SerialTask::Type task)
         std::cout << "failed to write: '" << WordData::leaves_filename() << "'" << std::endl;
         abort();
     }
-    return true;
+    std::vector<int> firsts(starts.begin(), starts.end());
+    firsts.push_back((int) terms.size());
+    return write_array("leaf_firsts", firsts);
 }

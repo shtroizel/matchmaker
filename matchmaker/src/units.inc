@@ -18,9 +18,12 @@ static int const * const MM_CAT(MM_UNITS, _units)[] = {
 #include MM_STR(arrays/MM_UNITS.inc)
 #undef MM_UNIT
 };
-std::span<int const * const> const arrays::MM_UNITS{
-    MM_CAT(MM_UNITS, _units) + 1,
-    sizeof(MM_CAT(MM_UNITS, _units)) / sizeof(int const *) - 1
-};
+namespace arrays
+{
+    constexpr std::span<int const * const> MM_UNITS{
+        MM_CAT(MM_UNITS, _units) + 1,
+        sizeof(MM_CAT(MM_UNITS, _units)) / sizeof(int const *) - 1
+    };
+}
 
 #undef MM_UNITS

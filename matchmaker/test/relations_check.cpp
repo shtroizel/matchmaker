@@ -10,8 +10,8 @@
 #include <utility>
 #include <vector>
 
-#include <arrays.h>
 #include <relations.h>
+#include <view.h>
 
 
 
@@ -66,12 +66,17 @@ namespace
     }
 }
 
-int const arrays::synonyms_shift{0};
-int const arrays::antonyms_shift{1};
-int const arrays::embedded_shift{2};
-std::span<int const * const> const arrays::synonyms{blocks(relations::synonyms, 0)};
-std::span<int const * const> const arrays::antonyms{blocks(relations::antonyms, 1)};
-std::span<int const * const> const arrays::embedded{blocks(relations::embedded, 2)};
+view::View view::current = []()
+{
+    view::View v{};
+    v.synonyms_shift = 0;
+    v.antonyms_shift = 1;
+    v.embedded_shift = 2;
+    v.synonyms = blocks(relations::synonyms, 0);
+    v.antonyms = blocks(relations::antonyms, 1);
+    v.embedded = blocks(relations::embedded, 2);
+    return v;
+}();
 
 
 

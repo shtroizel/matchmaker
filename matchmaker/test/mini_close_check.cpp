@@ -3,7 +3,8 @@
 // close must unload the library and every library of its folder, and give back what it allocated: the
 // blocks malloc hands out and takes back are counted by wrapping malloc, calloc, realloc and free in this
 // program, which every library calls. The C library keeps some blocks across a close and reuses them at
-// the next open, so the count after the second close is the one the later closes must keep. Needs glibc.
+// the next open, so the count after the second close is the one the later closes must keep. The first
+// call after each open, mm_count(), must allocate nothing. Needs glibc.
 #include <dirent.h>
 #include <dlfcn.h>
 
@@ -21,13 +22,17 @@ extern "C" void * __libc_memalign(size_t, size_t);
 extern "C" void __libc_free(void *);
 
 static long live = 0;
+static long allocations = 0;
 
 
 extern "C" void * malloc(size_t size)
 {
     void * const p = __libc_malloc(size);
     if (nullptr != p)
+    {
         ++live;
+        ++allocations;
+    }
     return p;
 }
 
@@ -36,7 +41,10 @@ extern "C" void * calloc(size_t count, size_t size)
 {
     void * const p = __libc_calloc(count, size);
     if (nullptr != p)
+    {
         ++live;
+        ++allocations;
+    }
     return p;
 }
 
@@ -48,6 +56,8 @@ extern "C" void * realloc(void * old, size_t size)
         ++live;
     else if (nullptr != old && 0 == size)
         --live;
+    if (0 != size)
+        ++allocations;
     return p;
 }
 
@@ -56,7 +66,10 @@ extern "C" void * memalign(size_t alignment, size_t size)
 {
     void * const p = __libc_memalign(alignment, size);
     if (nullptr != p)
+    {
         ++live;
+        ++allocations;
+    }
     return p;
 }
 
@@ -106,6 +119,25 @@ namespace
     F resolve(void * library, char const * name)
     {
         return reinterpret_cast<F>(dlsym(library, name));
+    }
+
+
+    bool counts_without_allocating(void * library)
+    {
+        auto const mm_count = resolve<int (*)()>(library, "mm_count");
+        if (nullptr == mm_count)
+        {
+            std::printf("missing mm_count\n");
+            return false;
+        }
+        long const before = allocations;
+        mm_count();
+        if (allocations != before)
+        {
+            std::printf("FAILED: mm_count() allocated %ld blocks\n", allocations - before);
+            return false;
+        }
+        return true;
     }
 
 
@@ -163,7 +195,7 @@ int main(int argc, char ** argv)
             std::printf("dlopen: %s\n", dlerror());
             return 2;
         }
-        if (!use(library))
+        if (!counts_without_allocating(library) || !use(library))
             return 1;
         long const open = live - at_start;
         dlclose(library);
