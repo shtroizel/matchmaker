@@ -1496,6 +1496,18 @@ set_tests_properties(mini_levels PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_library RESOURCE_LOCK mini_install SKIP_RETURN_CODE 77
 )
 
+# mini_close: the library mini_build installs, opened and closed four times, unloads with its leaf
+# libraries at each close and gives back what it allocated (counted through glibc's malloc)
+if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    add_executable(mini_close_check mini_close_check.cpp)
+    target_compile_options(mini_close_check PRIVATE -Wall -Werror -Wextra)
+    target_link_libraries(mini_close_check ${CMAKE_DL_LIBS})
+    add_test(NAME mini_close COMMAND mini_close_check ${MINI_BUILD}/install/lib/matchmaker/libmatchmaker.so)
+    set_tests_properties(mini_close PROPERTIES
+        LABELS mini_build FIXTURES_REQUIRED mini_library RESOURCE_LOCK mini_install
+    )
+endif()
+
 # mini_rerun: the data reader again (-r -f) on mini_build's build with the same data, which compiles
 # nothing in the workspace, then mini_rerun_library checks what it installs; it rewrites the install that
 # mini_library reads, so those tests take turns with it
@@ -1989,6 +2001,17 @@ set_tests_properties(mini_system_library mini_system_compiler mini_system_form m
     mini_system_text mini_system_text_form mini_system_text_library
     PROPERTIES RESOURCE_LOCK mini_system_install
 )
+# mini_system_close: mini_close on mini_system's library, before mini_system_text builds it again
+if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    add_test(
+        NAME mini_system_close
+        COMMAND mini_close_check ${MINI_SYSTEM}/install/lib/matchmaker/libmatchmaker.so
+    )
+    set_tests_properties(mini_system_close PROPERTIES
+        LABELS mini_build FIXTURES_REQUIRED mini_system RESOURCE_LOCK mini_system_install
+    )
+    set_property(TEST mini_system_text APPEND PROPERTY DEPENDS mini_system_close)
+endif()
 
 # mini_export: the same build with -e, which exports every symbol and installs a type header per leaf;
 # mini_export_units builds two units of words against that install with the toolchain that built it, and

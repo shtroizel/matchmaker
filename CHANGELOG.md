@@ -56,6 +56,8 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   unloaded at run time. Programs start slower with it
 - mini_export and mini_export_units tests (Linux): a mini build with `-e`, then two units loaded, unloaded
   and swapped on top of it
+- mini_close and mini_system_close tests (Linux with glibc): the library of a mini build, opened and
+  closed four times, unloads with its leaf libraries at each close and gives back the blocks it allocated
 - Builds warn when a library's loaded sections pass 1.5 GiB, well before the 2 GiB that 32-bit offsets
   reach, and when the largest leaf library's link needs more than half of the machine's memory
 - link tests: the link pool calculation and the library size warning
@@ -280,10 +282,15 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   the others
 - `--time_compiles=<file>` works with `-r`: a kept build logs to the file given, and changing the
   file no longer compiles everything again
-- Requires matchable 16.0.0 (unreleased: matchable's dev branch at f07fb5b), which compares
+- Requires matchable 16.0.0 (unreleased: matchable's dev branch at 6aa3d63), which compares
   names as unsigned bytes, lets each leaf declare its sort key, lets matchmaker search a leaf's names
-  with its own comparison, finds a MatchableMaker variant by name in constant time and refuses a file
-  that declares a variant its matchable already has
+  with its own comparison, finds a MatchableMaker variant by name in constant time, refuses a file
+  that declares a variant its matchable already has and destroys a type's storage with the code that
+  built it under MATCHABLE_DESTROY_STATICS
+- A closed library gives back what it allocated: the libraries are compiled with
+  MATCHABLE_DESTROY_STATICS, so their words, names and values go when the program closes the library,
+  and a program that opens and closes it again and again keeps the same memory. What a call gave goes
+  with the library. A build with `-e` keeps them for the units of words that grow its leaves
 - mm_lookup(), mm_lookup_any_case() and mm_complete() search the leaves' first words and then one leaf's
   names, comparing words where they are: none of them allocates, and mm_complete() takes O(log N) string
   comparisons however many terms match. Each leaf gives its names table (mm_names_<leaf>) instead of a

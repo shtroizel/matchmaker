@@ -33,6 +33,11 @@ include(${MATCHMAKER_ROOT}/workspace_common/array_form.cmake)
 mm_check_array_form("${ARRAY_FORM}")
 
 add_definitions(-DMATCHABLE_OMIT_BY_INDEX)
+# the libraries' matchables are their own, so they go when the libraries are closed, unless units of words
+# grow them
+if(NOT EXPORT_ALL)
+    add_definitions(-DMATCHABLE_DESTROY_STATICS)
+endif()
 find_package(matchable 15.1.0 REQUIRED)
 include_directories(${matchable_DIR}/../../../include)
 
