@@ -103,7 +103,7 @@ set(
     src/fill_reflections.cpp
     src/calculate_longest_words.cpp
     src/discover_embedded_words.cpp
-    src/generate_ordinal_summation_header.cpp
+    src/write_ordinal_summations.cpp
     src/read_crumbs_text.cpp
     src/create_books.cpp
     src/record_word_locations.cpp

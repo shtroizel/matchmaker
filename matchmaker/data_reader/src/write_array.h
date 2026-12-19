@@ -39,10 +39,10 @@ inline bool write_units(std::string const & name, std::vector<std::vector<int>> 
 }
 
 
-// writes the ints kept per term in blocks of 1 << shift terms, the largest shift that keeps a block within
-// the array budget, and the shift as shift_name. A block begins with where in it each of its
-// terms' ints begin, and one entry more for where the last term's end. term_ints says how many ints each
-// term has, and append(term, block) adds them to the block
+// writes the ints kept per term, or per ordinal summation, in blocks of 1 << shift terms, the largest shift
+// that keeps a block within the array budget, and the shift as shift_name. A block begins with where in it
+// each of its terms' ints begin, and one entry more for where the last term's end. term_ints says how many
+// ints each term has, and append(term, block) adds them to the block
 template<typename Append>
 bool write_term_blocks(
     std::string const & name,

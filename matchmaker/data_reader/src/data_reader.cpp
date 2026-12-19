@@ -30,7 +30,7 @@ namespace
         for (auto v : Buch::variants_by_index())
             std::cout << " " << v;
         std::cout << "\n    [4]  workspace: the directory that gets the leaf headers, the leaf list, the\n"
-                  << "         book vocabulary, the generated arrays and ordinal_summation.h\n"
+                  << "         book vocabulary and the generated arrays\n"
                   << "    [5]  thread count (optional, defaults to the number of hardware threads)\n"
                   << "    [6]  leaf budget (optional, defaults to 170), the most words in a leaf\n"
                   << "    [7]  array budget (optional, defaults to 1000000), the most ints in a compiled"

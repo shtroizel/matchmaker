@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-# mini_rerun_check.py <log> <build dir> [moved_text | recut | form]
-# Checks the --time_compiles log of a build that read the data again (-f) on mini_build's build: the data
-# reader, whose sources are as they were, wasn't compiled again, matchable wasn't, and no leaf was. With
-# the same data the reader writes the same files, so nothing the library embeds is compiled again either.
+# mini_rerun_check.py <log> <build dir> [moved_text | recut | form | removed_word]
+# Checks the --time_compiles log of a build that read the data again (-f) on a mini build's build: the
+# data reader, whose sources are as they were, wasn't compiled again, matchable wasn't, and no leaf was.
+# With the same data the reader writes the same files, so nothing the library embeds is compiled again
+# either.
 # With moved_text the data has the text of two posts at other locations: their groups of chapters and the
 # blocks holding their terms' locations are compiled again, and not the first post's group, the blocks of
 # other terms, the arrays the text leaves alone (each term's links among them) or the tables. With recut
 # the budget differs, so the units and the tables are compiled again. With form the arrays are in the
-# other form, so every source of theirs and the tables are compiled again. A run that compiled nothing
-# wrote no log.
+# other form, so every source of theirs and the tables are compiled again. With removed_word the data
+# lacks a word the build had: the leaf that held it is compiled again and no other leaf, so is a block of
+# the ordinal summations, the leaf table and the tables may be, and none of matchmaker's own sources but
+# the tables is. A run that compiled nothing wrote no log.
 
 import os
 import re
@@ -30,9 +33,15 @@ for s in sources:
         failures.append('matchable was built again: ' + s)
 units = [s for s in sources if '/workspace/generated_src/arrays/' in s]
 tables = [s for s in sources if s.endswith('/src/arrays.cpp')]
-for s in sources:
-    if '/workspace/' in s and s not in units:
-        failures.append('compiled again: ' + s)
+others = [s for s in sources if '/workspace/' in s and s not in units]
+if mode == 'removed_word':
+    leaves = [s for s in others if re.search(r'/workspace/generated_src/[^/]+\.cpp$', s) and
+              not s.endswith('/generated_src/tree_data.cpp')]
+    if len(leaves) != 1:
+        failures.append('%d leaves were compiled again, not the one that held the word' % len(leaves))
+    others = [s for s in others if s not in leaves and not s.endswith('/generated_src/tree_data.cpp')]
+for s in others:
+    failures.append('compiled again: ' + s)
 
 
 def compiled(kind):
@@ -72,6 +81,13 @@ if mode == 'form':
         failures.append('no array sources in ' + arrays)
     if not tables:
         failures.append('the tables were not compiled again')
+if mode == 'removed_word':
+    if not compiled('ordinal_summations'):
+        failures.append('no block of ordinal_summations was compiled again')
+    src = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), 'src') + os.sep
+    for s in sources:
+        if os.path.realpath(s).startswith(src) and not s.endswith('/src/arrays.cpp'):
+            failures.append('compiled again: ' + s)
 
 for failure in failures:
     print(failure)

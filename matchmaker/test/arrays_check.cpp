@@ -1,7 +1,8 @@
 // arrays_check
 // Checks that the library gives each array the data reader writes the ints of its own file. The suite
 // writes every file with one int that no other file has, and lists what each array must then hold: WHOLE
-// for an array written whole, UNITS for one written in units (one unit here) and SHIFT for a shift.
+// for an array written whole, UNITS for one written in units (one unit here) and SHIFT for a single int,
+// a shift or the count of ordinal summations.
 #include <cstddef>
 #include <iostream>
 

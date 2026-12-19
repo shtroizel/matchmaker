@@ -38,7 +38,7 @@ PROPERTYx6_MATCHABLE(
     fill_spc_reflections,
     calculating_spc_longest_spc_words,
     discover_spc_embedded_spc_words,
-    generating_spc_ordinal_summation_dot_h,
+    writing_spc_ordinal_summations,
     reading_spc_crumbs,
     creating_spc_books,
     recording_spc_word_spc_locations,

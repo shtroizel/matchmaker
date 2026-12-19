@@ -40,6 +40,22 @@ namespace arrays
     extern std::span<int const * const> const antonyms;
     extern std::span<int const * const> const embedded;
 
+    // the terms of each ordinal summation below ordinal_summations_count as alphabetic indexes, ascending,
+    // compiled in blocks of 1 << ordinal_summations_shift summations as the links are
+    extern int const ordinal_summations_shift;
+    extern int const ordinal_summations_count;
+    extern std::span<int const * const> const ordinal_summations;
+
+    // the list of an item of an array compiled in blocks of 1 << shift items, as the links are
+    inline void block_list(std::span<int const * const> blocks, int shift, int item, int const * * ints,
+                           int * count)
+    {
+        int const * const block = blocks[item >> shift];
+        int const * const starts = block + (item & ((1 << shift) - 1));
+        *ints = block + starts[0];
+        *count = starts[1] - starts[0];
+    }
+
     // chapters are numbered through all books: a book's run from book_chapter_starts[b] up to
     // book_chapter_starts[b + 1]
     extern std::span<int const> const book_chapter_starts;

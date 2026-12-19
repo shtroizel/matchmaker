@@ -4,9 +4,10 @@
 # (workspace/generated_src/arrays), in either form: each kind's list names exactly its unit files,
 # numbered from 0; as_longest, from_longest and used_in_book come in units of the largest power of two of
 # entries within the budget; a block of locations, a block of a kind of link (synonyms, antonyms,
-# embedded) or a group of chapters is over the budget only when it holds one term or one chapter; each
-# kind has the number of units given, so the fixture stays cut the way the other tests rely on; and every
-# unit file is of one of these kinds.
+# embedded) or a group of chapters is over the budget only when it holds one term or one chapter, and a
+# block of the ordinal summations only when it holds one summation; each kind has the number of units
+# given, so the fixture stays cut the way the other tests rely on; and every unit file is of one of these
+# kinds.
 
 import array
 import os
@@ -56,7 +57,7 @@ for kind in ('as_longest', 'from_longest', 'used_in_book'):
         failures.append('%s units hold %s entries' % (kind, sizes))
 
 shifts = {'locations': ints('location_shift.inc')[0]}
-for kind in ('synonyms', 'antonyms', 'embedded'):
+for kind in ('synonyms', 'antonyms', 'embedded', 'ordinal_summations'):
     shifts[kind] = ints(kind + '_shift.inc')[0]
 for kind, shift in shifts.items():
     for block, size in enumerate(units(kind)):

@@ -17,7 +17,6 @@
 
 
 #include <matchmaker/parts_of_speech.h>
-#include <matchmaker/ordinal_summation.h>
 
 
 int mm_count()
@@ -118,15 +117,15 @@ void mm_from_ordinal_summation(int summation, int const * * words, int * count)
     if (nullptr == words || nullptr == count)
         return;
 
-    if (summation < 0 || summation >= (int) ORDINAL_SUMMATIONS.size())
+    if (summation < 0 || summation >= arrays::ordinal_summations_count)
     {
         *words = nullptr;
         *count = 0;
         return;
     }
 
-    *words = ORDINAL_SUMMATIONS[summation].data();
-    *count = (int) ORDINAL_SUMMATIONS[summation].size();
+    arrays::block_list(arrays::ordinal_summations, arrays::ordinal_summations_shift, summation, words,
+                       count);
 }
 
 

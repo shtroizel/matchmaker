@@ -2,7 +2,7 @@
 # generate_code_check.py <generate_code.py> <work dir>
 # Checks what generate_code.py removes and keeps in a workspace that an earlier run filled. The source and
 # the symbols header of a leaf that is no longer listed go. What the data reader wrote beside them stays:
-# the generated arrays, a folder among the leaves' sources, and ordinal_summation.h. Each listed leaf gets
+# the generated arrays, a folder among the leaves' sources, and a leaf header. Each listed leaf gets
 # its source and its symbols header, and the leaf table is written. A run for the leaf table alone (-p)
 # leaves its two files as they are when the leaf list is the same, so nothing is compiled for it, and
 # writes them for another leaf list.
@@ -17,7 +17,7 @@ shutil.rmtree(work, ignore_errors=True)
 symbols = os.path.join('generated_include', 'matchmaker', 'generated_symbols')
 kept = [os.path.join('generated_src', 'arrays', 'as_longest_0.cpp'),
         os.path.join('generated_src', 'arrays', 'form'),
-        os.path.join('generated_include', 'matchmaker', 'ordinal_summation.h')]
+        os.path.join('generated_include', 'matchmaker', 'generated_matchables', 'l00', 'l00.h')]
 gone = [os.path.join('generated_src', 'l99.cpp'), os.path.join(symbols, 'l99', 'l99.h')]
 for path in kept + gone:
     os.makedirs(os.path.dirname(os.path.join(work, path)), exist_ok=True)

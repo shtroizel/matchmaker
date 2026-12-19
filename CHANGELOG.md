@@ -91,6 +91,9 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   header holds a link from a word to other words) and mini_added tests: a mini build from the
   fixture data with one more word has the same header for every leaf but the word's own, and every link
   on the terms where they now are
+- mini_removed tests: the data reader run again (`-f`) on that build with the word taken out compiles
+  the word's leaf and a block of the ordinal summations again, and none of libmatchmaker's own sources
+  but its tables, and gives back the library built without the word
 - arrays test: libmatchmaker gives each generated array and each shift the ints of its own file
 - mini_build_compiles finds each source of the libraries compiled once, each leaf among them.
   mini_folders and mini_q_folders: a mini build keeps to its build directory and its install directory,
@@ -232,8 +235,8 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   same lists
 - reader_writes and reader_writes_q tests: data_reader on the fixture data and its datasets, run as a
   build of the base all and as a build of the base q run it. They hold how many tasks it runs and the
-  SHA-256 of every file it writes: each leaf header, the leaf list, the book vocabulary,
-  ordinal_summation.h and each file of the generated arrays, in the text form. The expected listings
+  SHA-256 of every file it writes: each leaf header, the leaf list, the book vocabulary and each file
+  of the generated arrays, in the text form. The expected listings
   are of what the stage 0 and the stage 1 data reader wrote, and a task's line that doesn't end with
   SUCCESS fails them. reader_defaults: given its two directories, its base and its workspace alone, it
   writes what the arguments that state its defaults give. reader_refuses tests:
@@ -269,6 +272,12 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   mini_export_units builds its units with the toolchain
 - Running the data reader again (`-r -f`) compiles only the generated files whose content changed:
   files it writes with the same content keep their earlier modification times
+- The ordinal summations are generated arrays: the data reader writes the terms of each summation, from
+  0 up to the largest a term has, in blocks, as it writes each term's links, in place of
+  ordinal_summation.h, a header of 21,777 vectors that matchmaker.cpp compiled and that each program
+  built on the heap as the library loaded. Nothing is allocated for them, a word added or taken out with
+  `-f` no longer compiles matchmaker.cpp again, and a term whose summation is over 21,776 is listed with
+  the others
 - `--time_compiles=<file>` works with `-r`: a kept build logs to the file given, and changing the
   file no longer compiles everything again
 - Requires matchable 16.0.0 (unreleased: matchable's dev branch at f07fb5b), which compares

@@ -15,9 +15,5 @@ void relations::get(Kind kind, int index, int const * * terms, int * count)
         &arrays::synonyms_shift, &arrays::antonyms_shift, &arrays::embedded_shift
     };
 
-    int const shift = *shifts[kind];
-    int const * const block = (*blocks[kind])[index >> shift];
-    int const * const starts = block + (index & ((1 << shift) - 1));
-    *terms = block + starts[0];
-    *count = starts[1] - starts[0];
+    arrays::block_list(*blocks[kind], *shifts[kind], index, terms, count);
 }

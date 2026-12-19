@@ -434,6 +434,18 @@ namespace
                 problem("mm_locations(" + std::to_string(i) + ") is not empty");
         }
 
+        int largest_summation = -1;
+        for (int i = 0; i < mm_count(); ++i)
+            largest_summation = std::max(largest_summation, mm_ordinal_summation(i));
+        for (int s : outside(largest_summation + 1))
+        {
+            int const * terms = &s;
+            int count = -1;
+            mm_from_ordinal_summation(s, &terms, &count);
+            if (!empty(terms, count))
+                problem("mm_from_ordinal_summation(" + std::to_string(s) + ") is not empty");
+        }
+
         for (int b : outside(books))
         {
             int const * title = &b;

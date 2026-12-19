@@ -41,6 +41,8 @@
 #include "units.inc"
 #define MM_UNITS embedded
 #include "units.inc"
+#define MM_UNITS ordinal_summations
+#include "units.inc"
 
 int const arrays::unit_shift{
 #include "arrays/unit_shift.inc"
@@ -56,4 +58,10 @@ int const arrays::antonyms_shift{
 };
 int const arrays::embedded_shift{
 #include "arrays/embedded_shift.inc"
+};
+int const arrays::ordinal_summations_shift{
+#include "arrays/ordinal_summations_shift.inc"
+};
+int const arrays::ordinal_summations_count{
+#include "arrays/ordinal_summations_count.inc"
 };

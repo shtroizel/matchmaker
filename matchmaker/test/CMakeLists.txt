@@ -24,8 +24,8 @@ cmake_minimum_required(VERSION 3.16.3)
 #     mini_build build_and_install.py on the fixture data, then the library it installs, again with -e,
 #                then units of words loaded on top, again with the base q, again with -S (the system
 #                compiler), again with one more dictionary word, and the data reader again with -r -f,
-#                on the same data, on moved book text, with another array budget and with the text form
-#                of the arrays (with the toolchain and with -S)
+#                on the same data, on moved book text, on the data without that word, with another
+#                array budget and with the text form of the arrays (with the toolchain and with -S)
 #                (about 12 minutes; build_and_install.py runs every label but this one before it
 #                builds matchable). The pinned toolchain builds the others, and these tests build
 #                with this compiler. The toolchain is the one in -DMM_TOOLCHAIN=<LLVM install> (or
@@ -94,13 +94,15 @@ add_routing_test(small ${FIXTURES}/leaf_list_small)
 # arrays, arrays_binary: the library gives each array the data reader writes the ints of its own file,
 # in the text form and in the binary form. arrays_fixture writes the files with the reader's writer, each
 # holding one int that no other file has: the arrays written whole, the ones written in units (one unit
-# each) and the shifts
+# each) and the single ints, the shifts and the count of ordinal summations
 add_executable(arrays_fixture arrays_fixture.cpp)
 target_compile_options(arrays_fixture PRIVATE -Wall -Werror -Wextra)
 set(ARRAYS_WHOLE lengths length_firsts length_counts book_chapter_starts book_groups headings
     book_title_starts book_author_starts)
-set(ARRAYS_IN_UNITS from_longest as_longest used_in_book locations chapters synonyms antonyms embedded)
-set(ARRAYS_SHIFTS unit_shift location_shift synonyms_shift antonyms_shift embedded_shift)
+set(ARRAYS_IN_UNITS from_longest as_longest used_in_book locations chapters synonyms antonyms embedded
+    ordinal_summations)
+set(ARRAYS_SHIFTS unit_shift location_shift synonyms_shift antonyms_shift embedded_shift
+    ordinal_summations_shift ordinal_summations_count)
 function(add_arrays_test name form)
     set(fixture ${CMAKE_CURRENT_BINARY_DIR}/${name}_files)
     set(written ${fixture}/arrays_expected.inc)
@@ -428,11 +430,11 @@ set_tests_properties(reader_links_antonyms PROPERTIES LABELS reader)
 
 # reader_writes: every file data_reader writes from the fixture data and its datasets by the base all, run
 # as build_and_install.py runs it, by the SHA-256 of its content: the leaf headers, the leaf list, the
-# book vocabulary, ordinal_summation.h and the generated arrays, here in the text form, which is the same
-# on every machine. A leaf budget of 10 gives several leaves, and an array budget of 350 a file or a few
-# for each array. reader_writes_q: the same by the base q. The expected files list what the two readers
-# wrote that this one was made of. reader_writes_no_book: by a base that lists the datasets of all and no
-# book, the reader runs no task of a book and writes arrays that hold no book
+# book vocabulary and the generated arrays, here in the text form, which is the same on every machine. A
+# leaf budget of 10 gives several leaves, and an array budget of 350 a file or a few for each array.
+# reader_writes_q: the same by the base q. The expected files list what the two readers wrote that this
+# one was made of. reader_writes_no_book: by a base that lists the datasets of all and no book, the reader
+# runs no task of a book and writes arrays that hold no book
 function(add_reader_writes_test name base)
     add_test(
         NAME ${name}
@@ -458,8 +460,8 @@ add_test(
 )
 set_tests_properties(reader_defaults PROPERTIES LABELS reader)
 
-# reader_stops: data_reader stops at a task that fails, here the task that can't write ordinal_summation.h
-# where a folder of that name is, and runs no task after it
+# reader_stops: data_reader stops at a task that fails, here the first that writes a binary array, into a
+# workspace whose path holds a quote, and runs no task after it
 add_test(
     NAME reader_stops
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/reader_stops_check.py
@@ -1437,7 +1439,7 @@ set_tests_properties(mini_api PROPERTIES
 # units the tests of the cut rely on. mini_array_form: they are in the binary form, the default
 set(MINI_ARRAY_UNITS
     as_longest=66 from_longest=66 used_in_book=3 locations=131 chapters=5
-    synonyms=131 antonyms=131 embedded=131
+    synonyms=131 antonyms=131 embedded=131 ordinal_summations=319
 )
 add_test(
     NAME mini_array_units
@@ -1648,21 +1650,27 @@ set_tests_properties(mini_moved mini_moved_library mini_moved_back mini_moved_ba
 # mini_added: the same build from the fixture data with one more dictionary word, aardvark, which moves
 # every term after it one alphabetic index up. No leaf holds an index, so mini_added_leaves finds the
 # header mini_build has for every leaf but the one that holds the word, and mini_added_library finds every
-# link on the terms where they now are
+# link on the terms where they now are. It times its compiles as mini_removed does, so the two compile
+# with the same commands
 set(MINI_ADDED ${CMAKE_CURRENT_BINARY_DIR}/mini_added)
 set(MINI_ADDED_DATA ${CMAKE_CURRENT_BINARY_DIR}/mini_added_data)
+set(MINI_ADDED_COMPILES ${CMAKE_CURRENT_BINARY_DIR}/mini_added_compiles)
 add_test(
     NAME mini_added_data
     COMMAND ${CMAKE_COMMAND} -DDATA=${READER_DATA} -DOUT=${MINI_ADDED_DATA} -DWORD=aardvark
             -P ${CMAKE_CURRENT_SOURCE_DIR}/added_word_data.cmake
 )
-set_tests_properties(mini_added_data PROPERTIES LABELS mini_build FIXTURES_SETUP mini_added_start)
+add_test(NAME mini_added_compiles_clear COMMAND ${CMAKE_COMMAND} -E rm -f ${MINI_ADDED_COMPILES})
+set_tests_properties(mini_added_data mini_added_compiles_clear PROPERTIES
+    LABELS mini_build FIXTURES_SETUP mini_added_start
+)
 add_test(
     NAME mini_added
     COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s
             ${MINI_TOOLCHAIN} -j ${MINI_BUILD_JOBS} --data_dir=${MINI_ADDED_DATA}
             --leaf_budget=${MINI_LEAF_BUDGET} --array_budget=${MINI_ARRAY_BUDGET}
             --base=${BASES}/all -b ${MINI_ADDED}/build -i ${MINI_ADDED}/install
+            --time_compiles=${MINI_ADDED_COMPILES}
 )
 set_tests_properties(mini_added PROPERTIES
     LABELS mini_build
@@ -1685,6 +1693,45 @@ add_test(
             $<TARGET_FILE:mini_library_check> ${MINI_ADDED}/install/lib/matchmaker/libmatchmaker.so
 )
 set_tests_properties(mini_added_library PROPERTIES LABELS mini_build FIXTURES_REQUIRED mini_added)
+
+# mini_removed: the data reader again (-f) on mini_added's build with the fixture data, which takes
+# aardvark out again, after the tests of mini_added. mini_removed_compiles checks that the leaf that held
+# the word was compiled again and a block of the ordinal summations, and none of matchmaker's own sources
+# but the tables; mini_removed_library that the library is mini_build's again
+set(MINI_REMOVED_COMPILES ${CMAKE_CURRENT_BINARY_DIR}/mini_removed_compiles)
+add_test(NAME mini_removed_compiles_clear COMMAND ${CMAKE_COMMAND} -E rm -f ${MINI_REMOVED_COMPILES})
+set_tests_properties(mini_removed_compiles_clear PROPERTIES
+    LABELS mini_build FIXTURES_SETUP mini_removed_start
+)
+add_test(
+    NAME mini_removed
+    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s -f
+            ${MINI_TOOLCHAIN} -j ${MINI_BUILD_JOBS} --data_dir=${READER_DATA}
+            --leaf_budget=${MINI_LEAF_BUDGET} --array_budget=${MINI_ARRAY_BUDGET}
+            -b ${MINI_ADDED}/build -i ${MINI_ADDED}/install
+            --time_compiles=${MINI_REMOVED_COMPILES}
+)
+set_tests_properties(mini_removed PROPERTIES
+    LABELS mini_build
+    FIXTURES_REQUIRED "mini_added;mini_removed_start"
+    FIXTURES_SETUP mini_removed
+    DEPENDS "mini_added_leaves;mini_added_library"
+    TIMEOUT 3600
+)
+add_test(
+    NAME mini_removed_compiles
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_rerun_check.py
+            ${MINI_REMOVED_COMPILES} ${MINI_ADDED}/build removed_word
+)
+add_test(
+    NAME mini_removed_library
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+            ${READER_EXPECTED}/mini_library
+            $<TARGET_FILE:mini_library_check> ${MINI_ADDED}/install/lib/matchmaker/libmatchmaker.so
+)
+set_tests_properties(mini_removed_compiles mini_removed_library PROPERTIES
+    LABELS mini_build FIXTURES_REQUIRED mini_removed
+)
 
 # mini_recut: the data reader again (-f alone, which goes on with a build) on the same build and data with
 # a larger array budget, which
@@ -1721,7 +1768,7 @@ add_test(
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_array_units_check.py
             ${MINI_BUILD}/build ${MINI_RECUT_BUDGET}
             as_longest=1 from_longest=1 used_in_book=1 locations=1 chapters=3
-            synonyms=1 antonyms=1 embedded=1
+            synonyms=1 antonyms=1 embedded=1 ordinal_summations=3
 )
 add_test(
     NAME mini_recut_compiles
