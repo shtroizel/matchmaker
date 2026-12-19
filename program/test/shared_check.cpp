@@ -47,6 +47,29 @@ static std::vector<int> longest_of(std::vector<int> const & words)
 }
 
 
+static std::vector<int> completed(std::string const & prefix)
+{
+    int start{0};
+    int length{0};
+    matchmaker::complete(prefix.c_str(), &start, &length);
+    std::vector<int> words;
+    for (int i = start; i < start + length; ++i)
+        words.push_back(i);
+    return words;
+}
+
+
+// the first letter whose completion meets the condition, or 0
+template<typename Condition>
+static char first_letter(Condition condition)
+{
+    for (int c = 1; c < 128; ++c)
+        if (condition(completed(std::string(1, (char) c))))
+            return (char) c;
+    return 0;
+}
+
+
 static void check_without_library()
 {
     int length{-1};
@@ -111,17 +134,22 @@ static void check_completion_stack()
     check(cs.top().length_completion == longest_of(cs.top().standard_completion),
           "the first length completion is every word's length index, sorted");
 
-    std::string const first = matchmaker::at(0, nullptr);
+    char const unsorted = first_letter(
+        [](std::vector<int> const & words)
+        {
+            std::vector<int> longest;
+            for (int i : words)
+                longest.push_back(matchmaker::as_longest(i));
+            return !std::is_sorted(longest.begin(), longest.end());
+        }
+    );
+    check(0 != unsorted, "the library has a letter whose words are not in the order of their lengths");
+    std::string const first = 0 == unsorted ? matchmaker::at(0, nullptr) : std::string(1, unsorted);
     cs.push(first[0]);
-    int start{0};
-    int length{0};
-    matchmaker::complete(first.substr(0, 1).c_str(), &start, &length);
-    std::vector<int> completed;
-    for (int i = start; i < start + length; ++i)
-        completed.push_back(i);
     check(2 == cs.count() && cs.top().prefix == first.substr(0, 1), "a push adds a completion");
-    check(cs.top().standard_completion == completed, "a push completes the prefix");
-    check(cs.top().length_completion == longest_of(completed), "a push sorts the length completion");
+    check(cs.top().standard_completion == completed(first.substr(0, 1)), "a push completes the prefix");
+    check(cs.top().length_completion == longest_of(completed(first.substr(0, 1))),
+          "a push sorts the length completion");
 
     cs.push('\x01');
     check(2 == cs.count(), "a push that makes no word is undone");
@@ -141,6 +169,29 @@ static void check_completion_stack()
     check(1 == cs.count(), "clear_all() keeps one completion");
     check(!used.empty(), "the library has words used in its first book");
     check(cs.top().standard_completion == used, "the stack's own filter chooses its first completion");
+
+    auto used_of = [](std::vector<int> const & words)
+    {
+        std::vector<int> kept;
+        for (int i : words)
+            if (matchmaker::is_used_in_book(0, i))
+                kept.push_back(i);
+        return kept;
+    };
+    char const mixed = first_letter(
+        [&](std::vector<int> const & words)
+        {
+            auto const kept = used_of(words);
+            return !kept.empty() && kept.size() < words.size();
+        }
+    );
+    check(0 != mixed, "the library has a letter with words used in its first book and words not");
+    if (0 != mixed)
+    {
+        cs.push(mixed);
+        check(cs.top().standard_completion == used_of(completed(std::string(1, mixed))),
+              "the stack's own filter chooses what a push completes");
+    }
 
     CompletionStack const & read_only = cs;
     check(read_only.filter().direction == filter_direction::inclusive::grab(),
