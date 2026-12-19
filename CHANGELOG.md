@@ -449,8 +449,6 @@ other entry is the library's. Each release is tagged vX.Y.Z.
 ### Fixed
 - The data reader read one element before the start of its longest order while finding the terms of
   each length
-- The data reader stops when it can't write ordinal_summation.h. The task said so and ended with
-  success, so the build went on to a compile that had no such header
 - A 51155 key that means a hint word gives no links. Its synonyms and antonyms went to the key of the
   entry before it. No key did that in a build with every dictionary. In a `-q` build two did, through
   their only case form: `anon` had the lists of Anonymous and `rooted` those of Rot, 18 links with their
