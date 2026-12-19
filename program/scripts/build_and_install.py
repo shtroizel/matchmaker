@@ -19,20 +19,11 @@ def usage():
     print('    -i  --install_dir         install directory')
     print('                                * defaults to <completable root>/install')
     print('                                * relative paths are relative to build_dir\n')
-    print('    -m  --matchmaker_dir      location of installed matchmaker cmake directory')
-    print('                                * defaults to <completable root>/../matchmaker/install/'        \
-                                                         'lib/matchmaker/cmake')
-    print('                                * relative paths are relative to <completable root>')
-    print('                                * picks the matchmaker to link, whatever base it was built')
-    print('                                  from: <matchmaker install dir>/lib/matchmaker/cmake')
-    print('                                * ignored if dynamic_loading (\'-l\')\n')
     print('    -c  --clang               force use of clang compiler (defaults to system compiler)\n')
     print('    -d  --debug               debug build (default is release)\n')
-    print('    -l  --dynamic_loading     load matchmaker at runtime')
-    print('                                * avoids linking to matchmaker\n')
 
 
-def build_and_install(build_dir, install_dir, matchmaker_dir, use_clang, debug, dynamic_loading):
+def build_and_install(build_dir, install_dir, use_clang, debug):
     start_dir = os.getcwd()
 
     completable_root = os.path.dirname(os.path.realpath(__file__)) + '/../'
@@ -47,9 +38,6 @@ def build_and_install(build_dir, install_dir, matchmaker_dir, use_clang, debug, 
         install_dir = completable_root + '/install'
     while install_dir[-1] == '/':
         install_dir = install_dir[:-1]
-
-    if matchmaker_dir == '':
-        matchmaker_dir = completable_root + '/../matchmaker/install/lib/matchmaker/cmake'
 
     shutil.rmtree(build_dir, ignore_errors=True)
     os.makedirs(build_dir)
@@ -67,12 +55,6 @@ def build_and_install(build_dir, install_dir, matchmaker_dir, use_clang, debug, 
         cmake_cmd.append('-DCMAKE_BUILD_TYPE=Debug')
     else:
         cmake_cmd.append('-DCMAKE_BUILD_TYPE=Release')
-
-    if dynamic_loading:
-        cmake_cmd.append('-Dmatchmaker_DL=ON')
-    else:
-        cmake_cmd.append('-Dmatchmaker_DL=OFF')
-        cmake_cmd.append('-Dmatchmaker_DIR=' + matchmaker_dir)
 
     cmake_cmd.append(completable_root)
 
@@ -105,9 +87,8 @@ def build_and_install(build_dir, install_dir, matchmaker_dir, use_clang, debug, 
 
 def main():
     try:
-        opts, args = getopt.getopt(sys.argv[1:], 'hcb:i:m:dl',
-                ['help', 'clang', 'build_dir=', 'install_dir=', 'matchmaker_dir=', 'debug',
-                 'dynamic_loading'])
+        opts, args = getopt.getopt(sys.argv[1:], 'hcb:i:d',
+                ['help', 'clang', 'build_dir=', 'install_dir=', 'debug'])
     except getopt.GetoptError as err:
         print(err)
         usage()
@@ -116,9 +97,7 @@ def main():
     use_clang = False
     build_dir = ''
     install_dir = ''
-    matchmaker_dir = ''
     debug = False
-    dynamic_loading = False
 
     for o, a in opts:
         if o in ('-h', '--help'):
@@ -130,17 +109,13 @@ def main():
             build_dir = a
         elif o in ('-i', '--install_dir'):
             install_dir = a
-        elif o in ('-m', '--matchmaker_dir'):
-            matchmaker_dir = a
         elif o in ('-d', '--debug'):
             debug = True
-        elif o in ('-l', '--dynamic_loading'):
-            dynamic_loading = True
         else:
             assert False, "unhandled option"
 
 
-    build_and_install(build_dir, install_dir, matchmaker_dir, use_clang, debug, dynamic_loading)
+    build_and_install(build_dir, install_dir, use_clang, debug)
 
     exit(0)
 

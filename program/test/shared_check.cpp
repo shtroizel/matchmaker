@@ -1,7 +1,6 @@
-// shared_check [libmatchmaker.so]
+// shared_check <libmatchmaker.so>
 // Checks the code completable and diggable share against a matchmaker library: the shim with no library
-// and with one, the word filter's four rules, and the completion stack with the filter it owns. Built
-// linked, it takes the linked library; built to load at run time, it loads the one named.
+// and with the one named, the word filter's four rules, and the completion stack with the filter it owns.
 #include <algorithm>
 #include <iostream>
 #include <string>
@@ -201,9 +200,10 @@ static void check_completion_stack()
 
 int main(int argc, char ** argv)
 {
+    check(MatchmakerState::Instance::grab().as_state() == LibraryState::Unloaded::grab(),
+          "no library is open before one is loaded");
     check_without_library();
 
-#ifdef MM_DYNAMIC_LOADING
     if (argc != 2)
     {
         std::cerr << "usage: shared_check <libmatchmaker.so>" << std::endl;
@@ -212,12 +212,6 @@ int main(int argc, char ** argv)
     char const * error = matchmaker::set_library(argv[1]);
     check(nullptr == error, std::string{"the library loads: "} + (nullptr == error ? "" : error));
     check(MatchmakerState::Instance::grab().as_state() == LibraryState::Loaded::grab(), "state Loaded");
-#else
-    (void) argc;
-    (void) argv;
-    matchmaker::set_library(nullptr);
-    check(MatchmakerState::Instance::grab().as_state() == LibraryState::Linked::grab(), "state Linked");
-#endif
 
     check(matchmaker::count() > 0, "the library has words");
     if (matchmaker::count() > 0)

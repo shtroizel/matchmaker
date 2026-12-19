@@ -4,11 +4,7 @@
 #include <iostream>
 #include <string>
 
-#ifdef MM_DYNAMIC_LOADING
-    #include <dlfcn.h>
-#else
-    #include <matchmaker/matchmaker.h>
-#endif
+#include <dlfcn.h>
 
 
 
@@ -51,9 +47,7 @@
 
 namespace matchmaker
 {
-#ifdef MM_DYNAMIC_LOADING
     static void * handle{nullptr};
-#endif
 
     #define DECLARE_SHIM(name, ret, params) static ret (*shim_##name) params{nullptr};
     MM_FUNCTIONS(DECLARE_SHIM)
@@ -65,7 +59,6 @@ namespace matchmaker
     {
         unset_library();
 
-#ifdef MM_DYNAMIC_LOADING
         // copied before anything else can call into libdl and replace dlerror()'s text
         static std::string error;
 
@@ -94,14 +87,6 @@ namespace matchmaker
             unset_library();
             return error.data();
         }
-#else
-        (void) so_filename;
-
-        // the linked library's own functions; their types must match MM_FUNCTIONS
-        #define LINK_SHIM(name, ret, params) shim_##name = &::mm_##name;
-        MM_FUNCTIONS(LINK_SHIM)
-        #undef LINK_SHIM
-#endif
 
         return nullptr;
     }
@@ -109,14 +94,10 @@ namespace matchmaker
 
     void publish_library_state()
     {
-#ifdef MM_DYNAMIC_LOADING
         if (nullptr != handle)
             MatchmakerState::Instance::grab().set_state(LibraryState::Loaded::grab());
         else
             MatchmakerState::Instance::grab().set_state(LibraryState::Unloaded::grab());
-#else
-        MatchmakerState::Instance::grab().set_state(LibraryState::Linked::grab());
-#endif
     }
 
 
@@ -130,13 +111,11 @@ namespace matchmaker
 
     void unset_library()
     {
-#ifdef MM_DYNAMIC_LOADING
         if (nullptr != handle)
         {
             dlclose(handle);
             handle = nullptr;
         }
-#endif
 
         #define CLEAR_SHIM(name, ret, params) shim_##name = nullptr;
         MM_FUNCTIONS(CLEAR_SHIM)

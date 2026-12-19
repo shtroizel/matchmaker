@@ -15,21 +15,6 @@ if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
     endif()
 endif()
 
-if(matchmaker_DL STREQUAL "ON")
-    add_definitions(-DMM_DYNAMIC_LOADING)
-else()
-    get_filename_component(rpath_dir "${matchmaker_DIR}/.." REALPATH)
-    get_filename_component(matchmaker_name "${matchmaker_DIR}/.." REALPATH)
-    get_filename_component(matchmaker_name "${matchmaker_name}" NAME)
-    set(
-        CMAKE_INSTALL_RPATH
-        "$ORIGIN/../lib/${matchmaker_name}"
-        "${rpath_dir}"
-    )
-    find_package(matchmaker 4.0.0 REQUIRED)
-endif()
-
-
 find_package(FLTK REQUIRED)
 
 include(CheckCXXSourceCompiles)
@@ -68,6 +53,7 @@ include_directories(
     ${fltk_cairo_include_dirs}
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/../common
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../matchable/include
 )
 
 set(
@@ -94,20 +80,7 @@ set(
 
 
 add_executable(diggable ${diggable_srcs})
-target_link_libraries(diggable Threads::Threads ${FLTK_LIBRARIES} stdc++fs)
-
-if(matchmaker_DL STREQUAL "ON")
-    target_link_libraries(diggable dl)
-else()
-    target_link_libraries(diggable matchmaker)
-endif()
-
-target_include_directories(
-    diggable
-    PRIVATE
-    include
-    matchable/include
-)
+target_link_libraries(diggable Threads::Threads ${FLTK_LIBRARIES} stdc++fs ${CMAKE_DL_LIBS})
 
 install(TARGETS diggable DESTINATION bin)
 

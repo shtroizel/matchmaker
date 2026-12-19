@@ -424,7 +424,12 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   diggable's window in `program/gui/`, the code both share in `program/common/`, and matchable is a
   submodule at the top. Every script and CMake file is reached by its folder from the top, as in
   `matchmaker/scripts/build_and_install.py`. The library and completable build and install what they
-  did, and each program is still built against an installed matchmaker
+  did
+- completable and diggable open their matchmaker library at run time, always, and build with no
+  matchmaker installed. `-l <library>` opens one at start: completable then starts at its completion
+  tab, and without it at its matchmaker tab, where a library is chosen. diggable takes `-l` beside
+  FLTK's own options. completable's tests that need a library load the one
+  `-Dtest_library` names, by default `matchmaker/install`'s when it is there
 - A release build compiles the leaves at `-O1`, where it compiled them at `-O3`: they compile faster, and
   their calls and size are the same. matchmaker's own code, the leaf table and the arrays stay at
   `-O3`, and a debug build (`-d`) is as it was
@@ -453,10 +458,13 @@ other entry is the library's. Each release is tagged vX.Y.Z.
 - The stage 0 mode of the library (`STAGE0` in CMake): a library without the generated arrays, which
   the stage 1 reader asked for each term's index, and the relations_empty test of such a library
 - completable: `-q` in its build_and_install.py, with the cmake option `q`: it picked the `matchmaker_q`
-  that a matchmaker built with `-q` installed as. `-m` picks the matchmaker to link by its path
+  that a matchmaker built with `-q` installed as
 - completable: the `:def` shell command and the shell_def_spelling test: matchmaker no longer has
   mm_definition(). completable doesn't ask a library for that function, so it loads libraries with it
   and without it
+- completable and diggable linked to a matchmaker: the cmake options `matchmaker_DL` and
+  `matchmaker_DIR`, and `-m` (`--matchmaker_dir`) and `-l` (`--dynamic_loading`) in completable's
+  build_and_install.py
 
 ### Fixed
 - The data reader read one element before the start of its longest order while finding the terms of

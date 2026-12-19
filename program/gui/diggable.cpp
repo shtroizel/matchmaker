@@ -15,12 +15,43 @@
 
 
 
+static std::string library;
+
+
+// takes -l <library> from the command line, leaving the rest to FLTK
+static int take_library(int argc, char ** argv, int & i)
+{
+    if (std::string{argv[i]} != "-l" || i + 1 >= argc)
+        return 0;
+    library = argv[i + 1];
+    i += 2;
+    return 2;
+}
+
+
+
 int main(int argc, char **argv)
 {
-    fl_register_images();
+    int i{0};
+    if (Fl::args(argc, argv, i, take_library) < argc)
+    {
+        std::cerr << "usage: diggable [-l <library>] [FLTK options]\n"
+                  << "    -l <library>    load a matchmaker library at startup\n"
+                  << Fl::help << std::endl;
+        return 1;
+    }
 
-    // disable dynamic loading and use dynamic linking instead
-    matchmaker::set_library(nullptr);
+    if (!library.empty())
+    {
+        char const * error = matchmaker::set_library(library.c_str());
+        if (nullptr != error)
+        {
+            std::cerr << "failed to load " << library << ": " << error << std::endl;
+            return 1;
+        }
+    }
+
+    fl_register_images();
 
     // completions hold the words of the book alone
     {

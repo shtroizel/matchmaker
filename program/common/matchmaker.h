@@ -4,8 +4,8 @@
 
 
 /*
-    The matchmaker interface is wrapped here to abstract away dynamic linking vs dynamic loading, so that
-    for both cases these functions can be used.
+    The matchmaker interface, through a library opened at run time. With no library open each call gives
+    an empty answer.
 */
 
 namespace matchmaker

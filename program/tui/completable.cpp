@@ -15,6 +15,7 @@
 #include "SettingsTabAgent.h"
 #include "key_codes.h"
 #include "matchmaker.h"
+#include "MatchmakerState.h"
 #include "completable_shell.h"
 
 
@@ -26,9 +27,7 @@ static void print_usage()
               << "    -s              start in shell mode, reading commands from stdin\n"
               << "                    (on a terminal, :curses and $ switch back and forth)\n"
               << "    -n              leave timing out of shell output\n"
-#ifdef MM_DYNAMIC_LOADING
               << "    -l <library>    load a matchmaker library at startup\n"
-#endif
               << "    -h              print this message" << std::endl;
 }
 
@@ -60,12 +59,10 @@ int main(int argc, char ** argv)
         {
             show_timing = false;
         }
-#ifdef MM_DYNAMIC_LOADING
         else if (arg == "-l" && i + 1 < argc)
         {
             library = argv[++i];
         }
-#endif
         else if (arg == "-h")
         {
             print_usage();
@@ -79,7 +76,6 @@ int main(int argc, char ** argv)
         }
     }
 
-#ifdef MM_DYNAMIC_LOADING
     if (!library.empty())
     {
         char const * error = matchmaker::set_library(library.c_str());
@@ -89,9 +85,6 @@ int main(int argc, char ** argv)
             return 1;
         }
     }
-#else
-    matchmaker::set_library(nullptr); // disable dynamic loading, use linking instead
-#endif
 
     // commands and piped stdin run without curses; a terminal shell can switch to curses and back
     if (!commands.empty() || (shell && !isatty(STDIN_FILENO)))
@@ -130,14 +123,13 @@ int main(int argc, char ** argv)
     cta()->set_left_neighbor(sta()->as_handle());
     sta()->set_right_neighbor(cta()->as_handle());
 
-#ifdef MM_DYNAMIC_LOADING
     MatchmakerTabAgent mta{tab_desc_win, indicator_win};
     mta()->set_right_neighbor(sta()->as_handle());
     sta()->set_left_neighbor(mta()->as_handle());
-    AbstractTab::set_active_tab(mta()->as_handle());
-#else
-    AbstractTab::set_active_tab(cta()->as_handle());
-#endif
+    if (MatchmakerState::Instance::grab().as_state() == LibraryState::Loaded::grab())
+        AbstractTab::set_active_tab(cta()->as_handle());
+    else
+        AbstractTab::set_active_tab(mta()->as_handle());
 
 
     bool resized_draw{true};

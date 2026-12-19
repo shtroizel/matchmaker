@@ -12,8 +12,8 @@ this repository holds the library, the program and what both are written with:
 * `matchable/` is the library all of it is written with, a submodule
   (https://github.com/shtroizel/matchable)
 
-two programs are built for now, each against an installed matchmaker: `completable` from `shell/` and
-`tui/`, and `diggable` from `gui/`
+two programs are built for now: `completable` from `shell/` and `tui/`, and `diggable` from `gui/`. Each
+opens a matchmaker library while it runs, and `-l <library>` names the one to open at start
 
 this repository was three until lately, and its parts are still growing together: the build steps
 below hold today and will change
@@ -46,18 +46,17 @@ the same names, so give each base its own `-b` and `-i`
 ```
 program/scripts/build_and_install.py -h
 program/scripts/build_and_install.py
-program/install/bin/completable
+program/install/bin/completable -l matchmaker/install/lib/matchmaker/libmatchmaker.so
 ```
-this links the matchmaker in `matchmaker/install`, and `-m` names another one
+without `-l` completable starts at its matchmaker tab: type a folder there and choose a library in it
 
 ### diggable
 ```
 cmake -S program/gui -B program/gui/build -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_INSTALL_PREFIX=$PWD/program/install \
-    -Dmatchmaker_DIR=$PWD/matchmaker/install/lib/matchmaker/cmake
+    -DCMAKE_INSTALL_PREFIX=$PWD/program/install
 cmake --build program/gui/build
 cmake --install program/gui/build
-program/install/bin/diggable
+program/install/bin/diggable -l matchmaker/install/lib/matchmaker/libmatchmaker.so
 ```
 always run the installed diggable: running it from the build directory is not supported
 
@@ -79,7 +78,9 @@ diggable. Without it diggable is built and installed with no picture
 cmake -S matchmaker/test -B <build dir> && cmake --build <build dir> && ctest --test-dir <build dir>
 cd program/build && ctest
 ```
-completable's curses tests need the Python `pyte` module and are skipped without it
+completable's tests that need a library load `matchmaker/install`'s, or the one
+`-Dtest_library=<libmatchmaker.so>` names, and are left out without one. Its curses tests
+need the Python `pyte` module and are skipped without it
 
 ## releases
 versions and changes are in `CHANGELOG.md`. diggable's release `4966-1`, with its AppImage, stays where
