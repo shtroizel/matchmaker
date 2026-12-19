@@ -18,7 +18,6 @@
 #include "Settings.h"
 #include "SynonymWindow.h"
 #include "VisibilityAspect.h"
-#include "word_filter.h"
 
 
 
@@ -28,17 +27,18 @@ CompletableTabAgent::CompletableTabAgent(
 )
     : tab_desc_win{pdw}
     , indicator_win{iw}
-    , wf{std::make_shared<word_filter>()}
-    , cs{std::make_shared<CompletionStack>(*wf)}
+    , cs{std::make_shared<CompletionStack>()}
     , ws{}
     , input_win{std::make_shared<InputWindow>(*cs, ws)}
-    , completion_win{std::make_shared<CompletionWindow>(*cs, ws, *input_win, *wf)}
-    , len_completion_win{std::make_shared<LengthCompletionWindow>(*cs, ws, *input_win, *wf, *completion_win)}
-    , ord_sum_win{std::make_shared<OrdinalSummationWindow>(*cs, ws, *input_win, *wf, *completion_win)}
-    , syn_win{std::make_shared<SynonymWindow>(*cs, ws, *input_win, *completion_win, *wf)}
-    , ant_win{std::make_shared<AntonymWindow>(*cs, ws, *input_win, *completion_win, *syn_win, *wf)}
+    , completion_win{std::make_shared<CompletionWindow>(*cs, ws, *input_win, cs->filter())}
+    , len_completion_win{
+          std::make_shared<LengthCompletionWindow>(*cs, ws, *input_win, cs->filter(), *completion_win)}
+    , ord_sum_win{
+          std::make_shared<OrdinalSummationWindow>(*cs, ws, *input_win, cs->filter(), *completion_win)}
+    , syn_win{std::make_shared<SynonymWindow>(*cs, ws, *input_win, *completion_win, cs->filter())}
+    , ant_win{std::make_shared<AntonymWindow>(*cs, ws, *input_win, *completion_win, *syn_win, cs->filter())}
     , att_win{std::make_shared<AttributeWindow>(*cs, ws, *completion_win, *len_completion_win, *syn_win, *ant_win)}
-    , filter_win{std::make_shared<FilterWindow>(*cs, ws, *input_win, *wf)}
+    , filter_win{std::make_shared<FilterWindow>(*cs, ws, *input_win, cs->filter())}
     , completable_help_win{std::make_shared<CompletableHelpWindow>()}
     , completable_tab{std::make_shared<CompletableTab>()}
 {

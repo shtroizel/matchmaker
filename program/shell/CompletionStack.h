@@ -3,16 +3,13 @@
 #include <string>
 #include <vector>
 
-#include <matchable/matchable_fwd.h>
-
-
-struct word_filter;
+#include "word_filter.h"
 
 
 /**
- * The CompletionStack class provides the data for everything that is seen in the various views under
- * the "completable" tab. The stack consists of "completion" structs, with each representing the letters
- * making up a word as typed so far (completion.prefix).
+ * The CompletionStack class provides the completions of the letters typed so far. The stack consists of
+ * "completion" structs, with each representing the letters making up a word as typed so far
+ * (completion.prefix), and holding the words its own word filter passes.
  */
 class CompletionStack
 {
@@ -44,7 +41,7 @@ public:
         int ant_display_start{0};
     };
 
-    CompletionStack(word_filter const &);
+    CompletionStack();
 
     /**
      * Add a letter (character) to the stack if doing so would make an known word
@@ -81,10 +78,16 @@ public:
      */
     void clear_all();
 
+    /**
+     * The filter each word of a completion passes; clear_all() applies a change to every completion
+     */
+    word_filter & filter() { return wf; }
+    word_filter const & filter() const { return wf; }
+
 
 private:
     completion completions[CAPACITY];
     int completion_count{1};
 
-    word_filter const & wf;
+    word_filter wf;
 };

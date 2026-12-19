@@ -20,7 +20,6 @@ class OrdinalSummationWindow;
 class TabDescriptionWindow;
 class SynonymWindow;
 
-struct word_filter;
 struct word_stack_element;
 
 
@@ -40,7 +39,6 @@ private:
     std::shared_ptr<TabDescriptionWindow> tab_desc_win;
     std::shared_ptr<IndicatorWindow> indicator_win;
 
-    std::shared_ptr<word_filter> wf;
     std::shared_ptr<CompletionStack> cs;
     std::stack<word_stack_element> ws;
     std::shared_ptr<InputWindow> input_win;

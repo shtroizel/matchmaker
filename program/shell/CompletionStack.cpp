@@ -4,11 +4,10 @@
 
 #include "MatchmakerState.h"
 #include "matchmaker.h"
-#include "word_filter.h"
 
 
 
-CompletionStack::CompletionStack(word_filter const & f) : wf(f)
+CompletionStack::CompletionStack()
 {
     clear_top();
 }

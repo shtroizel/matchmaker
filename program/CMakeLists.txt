@@ -95,7 +95,18 @@ if(matchmaker_DL STREQUAL "ON" AND completable_test_library)
 endif()
 string(REPLACE ";" " " library_args_sh "${library_args}")
 
+add_executable(shared_check test/shared_check.cpp shell/CompletionStack.cpp shell/matchmaker.cpp)
+target_include_directories(shared_check PRIVATE shell)
+if(matchmaker_DL STREQUAL "ON")
+    target_link_libraries(shared_check dl)
+else()
+    target_link_libraries(shared_check matchmaker)
+endif()
+
 if(NOT matchmaker_DL STREQUAL "ON" OR completable_test_library)
+    add_test(NAME shared COMMAND shared_check ${completable_test_library})
+    set_tests_properties(shared PROPERTIES TIMEOUT 300 PASS_REGULAR_EXPRESSION "^0 problems\n$")
+
     add_test(NAME shell_commands COMMAND completable ${library_args} -n -c ":len" -c "!zzzzzz" -c "zzzzzz")
     set_tests_properties(shell_commands PROPERTIES TIMEOUT 60 PASS_REGULAR_EXPRESSION "\\$ zzzzzz")
 
