@@ -122,6 +122,7 @@ macro(add_leaf_library lib_name)
         list(APPEND cur_sources "generated_src/${prefix}.cpp")
     endforeach()
     add_library(matchmaker_${lib_name} SHARED ${cur_sources})
+    target_compile_options(matchmaker_${lib_name} PRIVATE $<$<CONFIG:Release>:-O1>)
     add_lib_finalization(${lib_name} ${ARGN})
 endmacro()
 

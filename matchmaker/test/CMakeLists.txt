@@ -1484,6 +1484,16 @@ set_tests_properties(mini_toolchain PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_library RESOURCE_LOCK mini_install
 )
 
+# mini_levels: mini_build compiled its leaves at -O1 and the rest of its libraries at -O3
+add_test(
+    NAME mini_levels
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_levels_check.py ${MINI_BUILD}/build
+            -O1 -O3
+)
+set_tests_properties(mini_levels PROPERTIES
+    LABELS mini_build FIXTURES_REQUIRED mini_library RESOURCE_LOCK mini_install SKIP_RETURN_CODE 77
+)
+
 # mini_rerun: the data reader again (-r -f) on mini_build's build with the same data, which compiles
 # nothing in the workspace, then mini_rerun_library checks what it installs; it rewrites the install that
 # mini_library reads, so those tests take turns with it
@@ -1860,7 +1870,8 @@ set_tests_properties(mini_no_book_library PROPERTIES LABELS mini_build FIXTURES_
 
 # mini_system: the same build with -S, the system compiler in place of the toolchain; mini_system_library
 # checks that its library matches mini_library, mini_system_compiler that the toolchain check tells the
-# two apart, and mini_system_form that its arrays are in the binary form. mini_system_text runs the data
+# two apart, mini_system_form that its arrays are in the binary form, and mini_system_levels that it
+# compiled its leaves at -O1 and the rest of its libraries at -O3. mini_system_text runs the data
 # reader again (-f) with --array_form=text after those, and mini_system_text_form and
 # mini_system_text_library check its arrays and its library
 set(MINI_SYSTEM ${CMAKE_CURRENT_BINARY_DIR}/mini_system)
@@ -1888,9 +1899,15 @@ add_test(
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_array_form_check.py
             ${MINI_SYSTEM}/build ${MINI_SYSTEM}/install/lib/matchmaker binary
 )
-set_tests_properties(mini_system_library mini_system_form PROPERTIES
+add_test(
+    NAME mini_system_levels
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_levels_check.py ${MINI_SYSTEM}/build
+            -O1 -O3
+)
+set_tests_properties(mini_system_library mini_system_form mini_system_levels PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_system
 )
+set_tests_properties(mini_system_levels PROPERTIES SKIP_RETURN_CODE 77)
 set_tests_properties(mini_system_compiler PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED "mini_system;mini_toolchain" WILL_FAIL TRUE
 )
@@ -1904,7 +1921,7 @@ set_tests_properties(mini_system_text PROPERTIES
     LABELS mini_build
     FIXTURES_REQUIRED mini_system
     FIXTURES_SETUP mini_system_text
-    DEPENDS "mini_system_library;mini_system_compiler;mini_system_form"
+    DEPENDS "mini_system_library;mini_system_compiler;mini_system_form;mini_system_levels"
     TIMEOUT 3600
 )
 add_test(
@@ -1921,8 +1938,9 @@ add_test(
 set_tests_properties(mini_system_text_form mini_system_text_library PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_system_text
 )
-set_tests_properties(mini_system_library mini_system_compiler mini_system_form mini_system_text
-    mini_system_text_form mini_system_text_library PROPERTIES RESOURCE_LOCK mini_system_install
+set_tests_properties(mini_system_library mini_system_compiler mini_system_form mini_system_levels
+    mini_system_text mini_system_text_form mini_system_text_library
+    PROPERTIES RESOURCE_LOCK mini_system_install
 )
 
 # mini_export: the same build with -e, which exports every symbol and installs a type header per leaf;
