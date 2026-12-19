@@ -22,6 +22,14 @@ int main(int argc, char **argv)
     // disable dynamic loading and use dynamic linking instead
     matchmaker::set_library(nullptr);
 
+    // completions hold the words of the book alone
+    {
+        CompletionStack & cs = Data::nil.as_mutable_completion_stack();
+        cs.filter().direction = filter_direction::inclusive::grab();
+        cs.filter().attributes.set(word_attribute::used_spc_in_spc_Crumbs::grab());
+        cs.clear_all();
+    }
+
     // initialize term colors for each view
     {
         matchable::MatchBox<Viewer::Type, std::vector<Fl_Color>> & term_colors =

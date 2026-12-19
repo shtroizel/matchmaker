@@ -421,10 +421,10 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   pictures, and without it diggable is built and installed with no picture
 - matchmaker, completable, and diggable are one repository. The library lies in `matchmaker/`,
   completable in `program/shell/`, `program/tui/`, `program/scripts/`, and `program/test/`,
-  diggable's window in `program/gui/`, and matchable is a submodule at the top. Every script and CMake
-  file is reached by its folder from the top, as in `matchmaker/scripts/build_and_install.py`. The
-  library and completable build and install what they did, and each program is still built against an
-  installed matchmaker
+  diggable's window in `program/gui/`, the code both share in `program/common/`, and matchable is a
+  submodule at the top. Every script and CMake file is reached by its folder from the top, as in
+  `matchmaker/scripts/build_and_install.py`. The library and completable build and install what they
+  did, and each program is still built against an installed matchmaker
 - A release build compiles the leaves at `-O1`, where it compiled them at `-O3`: they compile faster, and
   their calls and size are the same. matchmaker's own code, the leaf table and the arrays stay at
   `-O3`, and a debug build (`-d`) is as it was

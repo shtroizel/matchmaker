@@ -52,7 +52,7 @@ set(
     tui/CompletableHelpWindow.cpp
     tui/CompletableTab.cpp
     tui/CompletableTabAgent.cpp
-    shell/CompletionStack.cpp
+    common/CompletionStack.cpp
     tui/CompletionWindow.cpp
     tui/FilterWindow.cpp
     tui/IndicatorWindow.cpp
@@ -73,11 +73,11 @@ set(
     tui/completable.cpp
     shell/completable_shell.cpp
     tui/exec_long_task_with_busy_animation.cpp
-    shell/matchmaker.cpp
+    common/matchmaker.cpp
 )
 
 add_executable(completable ${completable_srcs})
-target_include_directories(completable PRIVATE shell)
+target_include_directories(completable PRIVATE common shell)
 target_link_libraries(completable Threads::Threads ${CURSES_LIBRARIES} stdc++fs)
 
 if(matchmaker_DL STREQUAL "ON")
@@ -95,8 +95,8 @@ if(matchmaker_DL STREQUAL "ON" AND completable_test_library)
 endif()
 string(REPLACE ";" " " library_args_sh "${library_args}")
 
-add_executable(shared_check test/shared_check.cpp shell/CompletionStack.cpp shell/matchmaker.cpp)
-target_include_directories(shared_check PRIVATE shell)
+add_executable(shared_check test/shared_check.cpp common/CompletionStack.cpp common/matchmaker.cpp)
+target_include_directories(shared_check PRIVATE common)
 if(matchmaker_DL STREQUAL "ON")
     target_link_libraries(shared_check dl)
 else()

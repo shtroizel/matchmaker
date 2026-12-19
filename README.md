@@ -5,6 +5,7 @@ this repository holds the library, the program and what both are written with:
 * `matchmaker/` is the library: a C library of compiled english-language words, phrases and books
   (see `matchmaker/README.md`)
 * `program/` is the program, a folder for each of its layers:
+  - `common/` the code the layers share: the library's shim, the completion stack and the word filter
   - `shell/` the commands, without curses and without a window
   - `tui/` completable, the dictionary and the books as an ncurses terminal application
   - `gui/` diggable's own window, a graphical interface to the books

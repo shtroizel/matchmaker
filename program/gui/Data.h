@@ -8,6 +8,7 @@ by index required!
 
 
 #include <matchable/matchable.h>
+#include <matchable/matchable_fwd.h>
 
 #include <CompletionStack.h>
 #include <Cell.h>

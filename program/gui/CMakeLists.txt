@@ -67,6 +67,7 @@ include_directories(
     ${FLTK_INCLUDE_DIR}
     ${fltk_cairo_include_dirs}
     ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/../common
 )
 
 set(
@@ -84,12 +85,11 @@ set(
     Settings.h
     TermViewer.cpp
     TermViewer.h
-    CompletionStack.cpp
+    ../common/CompletionStack.cpp
     MainWindow.cpp
     MainWindow.h
     diggable.cpp
-    matchmaker.cpp
-    matchmaker.h
+    ../common/matchmaker.cpp
 )
 
 
