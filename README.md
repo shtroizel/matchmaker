@@ -50,9 +50,10 @@ program/scripts/build_and_install.py -h
 program/scripts/build_and_install.py
 program/install/bin/matchmaker -l matchmaker/install/lib/matchmaker/libmatchmaker.so
 ```
-with no option it starts the window when a display answers, else the terminal windows when a terminal is
-attached, else the shell, reading commands from stdin. `--tui-only` starts the terminal windows and
-`--shell-only` the shell alone; `-h` lists every option. Without `-l` the window shows no book, and the
+with no option it opens the interface that was open when it last ended, when that can run, or else the
+window when a display answers, else the terminal windows when a terminal is attached, else the shell,
+reading commands from stdin. `--tui-only` starts the terminal windows and `--shell-only` the shell
+alone; `-h` lists every option. Without `-l` the window shows no book, and the
 terminal windows start at their matchmaker tab: type a folder there and choose a library in it. Run the
 installed matchmaker for the window's pictures
 
