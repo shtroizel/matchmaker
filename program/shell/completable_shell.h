@@ -6,7 +6,8 @@
 /**
  * completable_shell() implements a simple, non-ncurses command-line app using the matchmaker library
  *
- * Given commands, it runs them in order and returns instead of reading stdin.
+ * Given commands, it runs them in order and returns instead of reading stdin. With curses, :curses
+ * returns to the terminal windows; without, the shell says they are not in this run.
  * Returns true when the user asks to quit.
  */
-bool completable_shell(std::vector<std::string> const & commands, bool show_timing);
+bool completable_shell(std::vector<std::string> const & commands, bool show_timing, bool curses);

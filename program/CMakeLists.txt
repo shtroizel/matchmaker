@@ -78,13 +78,11 @@ if(ncurses)
         tui/SynonymWindow.cpp
         tui/TabDescriptionWindow.cpp
         tui/exec_long_task_with_busy_animation.cpp
+        tui/run_curses.cpp
     )
     target_include_directories(tui PUBLIC tui ${CURSES_INCLUDE_DIRS})
     target_link_libraries(tui PUBLIC shell ${CURSES_LIBRARIES} stdc++fs)
 
-    add_executable(completable tui/completable.cpp)
-    target_link_libraries(completable tui)
-    install(TARGETS completable DESTINATION bin)
 endif()
 
 
@@ -132,13 +130,12 @@ if(fltk)
         gui/LocationViewer.cpp
         gui/MainWindow.cpp
         gui/TermViewer.cpp
+        gui/window.cpp
     )
+    find_package(X11 REQUIRED)
     target_include_directories(gui PUBLIC gui ${FLTK_INCLUDE_DIR} ${fltk_cairo_include_dirs})
-    target_link_libraries(gui PUBLIC shell ${FLTK_LIBRARIES} stdc++fs)
+    target_link_libraries(gui PUBLIC shell ${FLTK_LIBRARIES} X11::X11 stdc++fs)
 
-    add_executable(diggable gui/diggable.cpp)
-    target_link_libraries(diggable gui)
-    install(TARGETS diggable DESTINATION bin)
 
     set(diggable_images "" CACHE PATH "folder that holds the pictures of the book's image terms")
     if(diggable_images)
@@ -150,6 +147,20 @@ if(fltk)
         message(STATUS "no pictures are installed: -Ddiggable_images=<folder> names their folder")
     endif()
 endif()
+
+
+# the program: the shell, with the terminal windows and the window each when built
+add_executable(matchmaker main.cpp)
+target_link_libraries(matchmaker shell)
+if(ncurses)
+    target_compile_definitions(matchmaker PRIVATE MM_NCURSES)
+    target_link_libraries(matchmaker tui)
+endif()
+if(fltk)
+    target_compile_definitions(matchmaker PRIVATE MM_FLTK)
+    target_link_libraries(matchmaker gui)
+endif()
+install(TARGETS matchmaker DESTINATION bin)
 
 
 enable_testing()
@@ -168,43 +179,50 @@ target_link_libraries(shared_check shell)
 if(test_library)
     add_test(NAME shared COMMAND shared_check ${test_library})
     set_tests_properties(shared PROPERTIES TIMEOUT 300 PASS_REGULAR_EXPRESSION "^0 problems\n$")
-endif()
 
-if(ncurses AND test_library)
-
-    add_test(NAME shell_commands COMMAND completable ${library_args} -n -c ":len" -c "!zzzzzz" -c "zzzzzz")
+    add_test(NAME shell_commands COMMAND matchmaker ${library_args} -n -c ":len" -c "!zzzzzz" -c "zzzzzz")
     set_tests_properties(shell_commands PROPERTIES TIMEOUT 60 PASS_REGULAR_EXPRESSION "\\$ zzzzzz")
 
-    add_test(NAME shell_no_timing COMMAND completable ${library_args} -n -c "zzzzzz")
+    add_test(NAME shell_no_timing COMMAND matchmaker ${library_args} -n -c "zzzzzz")
     set_tests_properties(shell_no_timing PROPERTIES TIMEOUT 60 FAIL_REGULAR_EXPRESSION "seconds")
 
-    add_test(NAME shell_timing_ns COMMAND completable ${library_args} -c "!zzzzzz" -c ":it 0 1" -c "zzzzzz")
+    add_test(NAME shell_timing_ns COMMAND matchmaker ${library_args} -c "!zzzzzz" -c ":it 0 1" -c "zzzzzz")
     set_tests_properties(shell_timing_ns PROPERTIES TIMEOUT 60 PASS_REGULAR_EXPRESSION "nanoseconds"
         FAIL_REGULAR_EXPRESSION "microseconds")
 
     add_test(
         NAME shell_stdin_eof
-        COMMAND sh -c "printf 'zzzzzz\\n' | \"$<TARGET_FILE:completable>\" ${library_args_sh} -n -s"
+        COMMAND sh -c "printf 'zzzzzz\\n' | \"$<TARGET_FILE:matchmaker>\" ${library_args_sh} -n -s"
     )
     set_tests_properties(shell_stdin_eof PROPERTIES TIMEOUT 60 PASS_REGULAR_EXPRESSION "\\$ zzzzzz")
 
     add_test(
         NAME shell_quit
-        COMMAND sh -c "printf ':q\\nzzzzzz\\n' | \"$<TARGET_FILE:completable>\" ${library_args_sh} -n -s"
+        COMMAND sh -c "printf ':q\\nzzzzzz\\n' | \"$<TARGET_FILE:matchmaker>\" ${library_args_sh} -n -s"
     )
     set_tests_properties(shell_quit PROPERTIES TIMEOUT 60 FAIL_REGULAR_EXPRESSION "\\$ zzzzzz")
 
-    add_test(NAME bad_option COMMAND completable --bogus)
+    add_test(NAME bad_option COMMAND matchmaker --bogus)
     set_tests_properties(bad_option PROPERTIES TIMEOUT 60 WILL_FAIL TRUE)
 
+    # with no display and no terminal, the shell reads its commands from stdin
+    add_test(
+        NAME no_display_no_terminal_reads_commands
+        COMMAND env -u DISPLAY
+            sh -c "printf 'zzzzzz\\n' | \"$<TARGET_FILE:matchmaker>\" ${library_args_sh} -n"
+    )
+    set_tests_properties(no_display_no_terminal_reads_commands PROPERTIES
+        TIMEOUT 60 PASS_REGULAR_EXPRESSION "\\$ zzzzzz"
+    )
+
     foreach(it :it :itl)
-        add_test(NAME shell_${it}_overflow COMMAND completable ${library_args} -n -c "${it} 1 2147483647")
+        add_test(NAME shell_${it}_overflow COMMAND matchmaker ${library_args} -n -c "${it} 1 2147483647")
         set_tests_properties(
             shell_${it}_overflow PROPERTIES
             TIMEOUT 300 PASS_REGULAR_EXPRESSION "\\[ *1\\]" FAIL_REGULAR_EXPRESSION "runtime error"
         )
 
-        add_test(NAME shell_${it}_negative COMMAND completable ${library_args} -n -c "${it} -2 3")
+        add_test(NAME shell_${it}_negative COMMAND matchmaker ${library_args} -n -c "${it} -2 3")
         set_tests_properties(
             shell_${it}_negative PROPERTIES
             TIMEOUT 60 PASS_REGULAR_EXPRESSION "\\[ *0\\]" FAIL_REGULAR_EXPRESSION "\\[ *-[0-9]"
@@ -231,7 +249,8 @@ add_test(
         '${CMAKE_COMMAND}' -S '${CMAKE_CURRENT_SOURCE_DIR}' -B '${no_drawing}' -G '${CMAKE_GENERATOR}' \\
             -DCMAKE_BUILD_TYPE=Release -Dncurses=OFF -Dfltk=OFF \\
             -DCMAKE_DISABLE_FIND_PACKAGE_Curses=ON -DCMAKE_DISABLE_FIND_PACKAGE_FLTK=ON &&
-        '${CMAKE_COMMAND}' --build '${no_drawing}'"
+        '${CMAKE_COMMAND}' --build '${no_drawing}' &&
+        '${no_drawing}/matchmaker' -n -c zzzzzz | grep -q 'zzzzzz'"
 )
 set_tests_properties(builds_with_ncurses_and_fltk_off PROPERTIES TIMEOUT 600)
 
@@ -274,10 +293,48 @@ set_tests_properties(build_script_refuses_q PROPERTIES
     TIMEOUT 60 PASS_REGULAR_EXPRESSION "^option -q not recognized"
 )
 
+add_test(
+    NAME tui_only_and_shell_only
+    COMMAND sh -c "out=$('$<TARGET_FILE:matchmaker>' --tui-only --shell-only 2>&1); rc=$?; echo \"$out\";
+        test $rc -ne 0 && echo \"$out\" | grep -q -- 'choose one'"
+)
+set_tests_properties(tui_only_and_shell_only PROPERTIES TIMEOUT 60)
+
+# --tui-only stops at its start when it can't run, with a line that says why
+if(ncurses)
+    set(tui_only_stop "needs a terminal")
+else()
+    set(tui_only_stop "built with -Dncurses=OFF")
+endif()
+add_test(
+    NAME tui_only_stops_without_a_terminal
+    COMMAND sh -c "out=$('$<TARGET_FILE:matchmaker>' --tui-only < /dev/null 2>&1); rc=$?; echo \"$out\";
+        test $rc -ne 0 && echo \"$out\" | grep -q -- '${tui_only_stop}'"
+)
+set_tests_properties(tui_only_stops_without_a_terminal PROPERTIES TIMEOUT 60)
+
+if(ncurses)
+    add_test(
+        NAME curses_shell_only
+        COMMAND ${curses_driver} $<TARGET_FILE:matchmaker> --shell-only --
+            "wait:enter :help" text::curses key:RET "wait:not in this run" text::q key:RET
+    )
+    set_tests_properties(curses_shell_only PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
+endif()
+
 if(ncurses AND test_library)
+    # with no display, a terminal gets the terminal windows
+    find_program(env_program env)
+    add_test(
+        NAME curses_without_a_display
+        COMMAND ${curses_driver} ${env_program} -u DISPLAY $<TARGET_FILE:matchmaker> ${library_args} --
+            "wait:Completion \\(" key:ESC
+    )
+    set_tests_properties(curses_without_a_display PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
+
     add_test(
         NAME curses_delete_from_other_window
-        COMMAND ${curses_driver} $<TARGET_FILE:completable> ${library_args} --
+        COMMAND ${curses_driver} $<TARGET_FILE:matchmaker> ${library_args} --tui-only --
             "wait:Completion \\(" text:q key:DOWN key:DOWN key:DOWN remember:4
             key:RET key:RIGHT key:DEL same:4 key:ESC
     )
@@ -285,14 +342,14 @@ if(ncurses AND test_library)
 
     add_test(
         NAME curses_filter_busy_animation
-        COMMAND ${curses_driver} $<TARGET_FILE:completable> ${library_args} --
+        COMMAND ${curses_driver} $<TARGET_FILE:matchmaker> ${library_args} --tui-only --
             "wait:Completion \\(" text:q key:F1 key:F1 "wait:Completion \\(" key:ESC
     )
     set_tests_properties(curses_filter_busy_animation PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
 
     add_test(
         NAME curses_shell_round_trip
-        COMMAND ${curses_driver} $<TARGET_FILE:completable> ${library_args} -s --
+        COMMAND ${curses_driver} $<TARGET_FILE:matchmaker> ${library_args} --tui-only -s --
             "wait:enter :help" text::curses key:RET "wait:Completion \\("
             text:$ "wait:enter :help" text::curses key:RET "wait:Completion \\("
             text:$ "wait:enter :help" text::q key:RET
@@ -303,7 +360,7 @@ if(ncurses AND test_library)
     set(libs ${CMAKE_CURRENT_BINARY_DIR}/test_library)
     add_test(
         NAME curses_book_after_failed_load
-        COMMAND ${curses_driver} $<TARGET_FILE:completable> --
+        COMMAND ${curses_driver} $<TARGET_FILE:matchmaker> --tui-only --
             "sh:rm -rf ${libs} && mkdir ${libs} && ln -s ${test_library_dir}/*.so ${libs}/"
             "wait:search location" text:${libs} key:TAB wait:libmatchmaker.so key:RET "wait:Completion \\("
             "sh:ln -sf /dev/null ${libs}/libmatchmaker.so"
@@ -321,7 +378,7 @@ if(ncurses)
     )
     add_test(
         NAME curses_partial_library_unloads
-        COMMAND ${curses_driver} $<TARGET_FILE:completable> --
+        COMMAND ${curses_driver} $<TARGET_FILE:matchmaker> --tui-only --
             "wait:search location" text:${CMAKE_CURRENT_BINARY_DIR}/partial_library key:TAB
             wait:libmatchmaker.so key:RET
             text:$ "wait:enter :help" "expect:*:matchmaker \\(0\\)" text::q key:RET
@@ -333,7 +390,7 @@ if(fltk)
     # each test that needs a display starts one of its own, one test at a time
     set(on_display ${CMAKE_CURRENT_SOURCE_DIR}/test/on_display.sh)
 
-    add_test(NAME starts_with_no_base COMMAND ${on_display} stays $<TARGET_FILE:diggable>)
+    add_test(NAME starts_with_no_base COMMAND ${on_display} stays $<TARGET_FILE:matchmaker>)
     set_tests_properties(starts_with_no_base PROPERTIES
         TIMEOUT 120 SKIP_RETURN_CODE 77 RESOURCE_LOCK display
     )
@@ -342,9 +399,19 @@ if(fltk)
     target_link_libraries(gui_check gui)
 
     if(test_library)
+        # -s starts the shell where the window would open
+        add_test(
+            NAME shell_first_with_a_display
+            COMMAND ${on_display} run
+                sh -c "printf 'zzzzzz\\n' | \"$<TARGET_FILE:matchmaker>\" ${library_args_sh} -n -s"
+        )
+        set_tests_properties(shell_first_with_a_display PROPERTIES
+            TIMEOUT 60 SKIP_RETURN_CODE 77 RESOURCE_LOCK display PASS_REGULAR_EXPRESSION "\\$ zzzzzz"
+        )
+
         add_test(
             NAME starts_with_library
-            COMMAND ${on_display} stays $<TARGET_FILE:diggable> -l ${test_library}
+            COMMAND ${on_display} stays $<TARGET_FILE:matchmaker> -l ${test_library}
         )
         set_tests_properties(starts_with_library PROPERTIES
             TIMEOUT 120 SKIP_RETURN_CODE 77 RESOURCE_LOCK display

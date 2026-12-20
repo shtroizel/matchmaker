@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 
 '''
-Runs completable in a pseudo terminal, sends keys, and checks the rendered screen.
+Runs the program in a pseudo terminal, sends keys, and checks the rendered screen.
 
-usage: curses_driver.py <completable> [completable args...] -- <step>...
+usage: curses_driver.py <program> [program args...] -- <step>...
 
 steps:
     key:<name>            send a named key (see KEYS)
@@ -15,7 +15,7 @@ steps:
     sh:<command>          run a shell command
     show                  print the screen
 
-Address space randomization is off for completable. After the last step the driver waits for completable
+Address space randomization is off for the program. After the last step the driver waits for the program
 to exit and fails unless it exits with 0.
 Exits with 77 (skip) when the pyte module is missing.
 '''
@@ -118,7 +118,7 @@ class Session:
                 time.sleep(0.1)
         os.kill(self.pid, 9)
         os.waitpid(self.pid, 0)
-        print('completable did not exit')
+        print('the program did not exit')
         return 1
 
     def show(self):
@@ -169,7 +169,7 @@ def main():
     status = session.finish()
     if status != 0:
         session.show()
-        print(f'completable exited with {status}')
+        print(f'the program exited with {status}')
     return status
 
 

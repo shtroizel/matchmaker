@@ -1,20 +1,47 @@
 #!/bin/sh
 # on_display.sh run <program> [arguments]: runs the program on a virtual display of its own
 # on_display.sh stays <program> [arguments]: passes when the program still runs 10 seconds after its start
-# Exits with 77 (skip) when xvfb-run is missing.
-command -v xvfb-run > /dev/null || exit 77
+# The display's server is gone when it returns. Exits with 77 (skip) when Xvfb is missing.
+command -v Xvfb > /dev/null || exit 77
 mode=$1
 shift
 case $mode in
-    run)
-        exec xvfb-run -a "$@"
-        ;;
-    stays)
-        xvfb-run -a timeout 10 "$@"
-        test $? -eq 124
-        ;;
+    run|stays) ;;
     *)
         echo "on_display.sh: run or stays, not $mode" >&2
         exit 2
         ;;
 esac
+
+dir=$(mktemp -d)
+Xvfb -displayfd 3 -screen 0 1280x900x24 -nolisten tcp 3> "$dir/display" 2> "$dir/log" &
+server=$!
+
+# the server writes its display's number once it takes connections
+tries=0
+while [ ! -s "$dir/display" ] && [ $tries -lt 100 ] && kill -0 $server 2> /dev/null; do
+    sleep 0.1
+    tries=$((tries + 1))
+done
+if [ ! -s "$dir/display" ]; then
+    echo "on_display.sh: Xvfb gave no display" >&2
+    cat "$dir/log" >&2
+    kill $server 2> /dev/null
+    wait $server
+    rm -rf "$dir"
+    exit 1
+fi
+display=:$(cat "$dir/display")
+
+if [ "$mode" = run ]; then
+    DISPLAY=$display "$@"
+    ret=$?
+else
+    DISPLAY=$display timeout 10 "$@"
+    if [ $? -eq 124 ]; then ret=0; else ret=1; fi
+fi
+
+kill $server
+wait $server
+rm -rf "$dir"
+exit $ret

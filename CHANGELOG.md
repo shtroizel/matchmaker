@@ -435,11 +435,18 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   three libraries. `-Dncurses=OFF` leaves out the terminal windows and `-Dfltk=OFF` the window, in
   any mix, and a configure with one of them on stops when its library isn't found. The tests of both
   run from the one build directory
+- The program is one executable, `matchmaker`, built from the shell, the terminal windows and the
+  window. With no option it starts the window when a display answers, else the terminal windows when a
+  terminal is attached, else the shell, reading commands from stdin. `--tui-only` starts the terminal
+  windows, and stops at its start with a line that says why when there is no terminal or the build has
+  none. `--shell-only` starts the shell alone, where `:curses` says the terminal windows are not in the
+  run. `-s`, `-c`, `-n`, `-l` and `borders_disabled` are completable's, and the window takes FLTK's own
+  options beside them
 - diggable: without `-l` it starts with no library, where it stopped, and its window shows no book.
   What the window holds of a base (the chapters in each sorting order, the term colors, the term stack,
   the completions, the locations) is built when a library loads and dropped when one unloads. A base
   without a space, a slash, a comma, a minus, a colon, `http` or `]~~` no longer stops it at its
-  start. Its first tests run on a virtual display (`xvfb-run`): it starts with no library and with
+  start. Its first tests run on a virtual display (`Xvfb`): it starts with no library and with
   one, and the window follows a library loaded, unloaded and loaded again
 - A release build compiles the leaves at `-O1`, where it compiled them at `-O3`: they compile faster, and
   their calls and size are the same. matchmaker's own code, the leaf table and the arrays stay at
@@ -473,6 +480,8 @@ other entry is the library's. Each release is tagged vX.Y.Z.
 - completable: the `:def` shell command and the shell_def_spelling test: matchmaker no longer has
   mm_definition(). completable doesn't ask a library for that function, so it loads libraries with it
   and without it
+- The executables `completable` and `diggable`: `matchmaker --tui-only` is what completable was, and
+  `matchmaker` with a display what diggable was
 - completable and diggable linked to a matchmaker: the cmake options `matchmaker_DL` and
   `matchmaker_DIR`, and `-m` (`--matchmaker_dir`) and `-l` (`--dynamic_loading`) in completable's
   build_and_install.py

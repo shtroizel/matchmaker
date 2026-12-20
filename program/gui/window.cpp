@@ -1,3 +1,5 @@
+#include "window.h"
+
 #include <iostream>
 
 #include <deque>
@@ -6,6 +8,7 @@
 
 #include <FL/Fl.H>
 #include <FL/Fl_Shared_Image.H>
+#include <X11/Xlib.h>
 
 #include <MainWindow.h>
 #include <matchmaker.h>
@@ -15,52 +18,31 @@
 
 
 
-static std::string library;
-
-
-// takes -l <library> from the command line, leaving the rest to FLTK
-static int take_library(int argc, char ** argv, int & i)
+void prepare_window()
 {
-    if (std::string{argv[i]} != "-l" || i + 1 >= argc)
-        return 0;
-    library = argv[i + 1];
-    i += 2;
-    return 2;
-}
-
-
-
-int main(int argc, char **argv)
-{
-    int i{0};
-    if (Fl::args(argc, argv, i, take_library) < argc)
-    {
-        std::cerr << "usage: diggable [-l <library>] [FLTK options]\n"
-                  << "    -l <library>    load a matchmaker library at startup\n"
-                  << Fl::help << std::endl;
-        return 1;
-    }
-
     // completions hold the words of the book alone
     word_filter & wf = Data::nil.as_mutable_completion_stack().filter();
     wf.direction = filter_direction::inclusive::grab();
     wf.attributes.set(word_attribute::used_spc_in_spc_Crumbs::grab());
 
     Data::watch_library_state();
-    if (library.empty())
-    {
-        matchmaker::publish_library_state();
-    }
-    else
-    {
-        char const * error = matchmaker::set_library(library.c_str());
-        if (nullptr != error)
-        {
-            std::cerr << "failed to load " << library << ": " << error << std::endl;
-            return 1;
-        }
-    }
+}
 
+
+
+bool display_answers()
+{
+    Display * display = XOpenDisplay(nullptr);
+    if (nullptr == display)
+        return false;
+    XCloseDisplay(display);
+    return true;
+}
+
+
+
+int run_window(int argc, char ** argv)
+{
     fl_register_images();
 
     // images

@@ -1,5 +1,5 @@
 # matchmaker
-the matchmaker library, and diggable, the program that reads its books and looks up their words<br/>
+the matchmaker library, and the program that reads its books and looks up their words<br/>
 this repository holds the library, the program and what both are written with:
 
 * `matchmaker/` is the library: a C library of compiled english-language words, phrases and books
@@ -7,22 +7,23 @@ this repository holds the library, the program and what both are written with:
 * `program/` is the program, a folder for each of its layers:
   - `common/` the code the layers share: the library's shim, the completion stack and the word filter
   - `shell/` the commands, without curses and without a window
-  - `tui/` completable, the dictionary and the books as an ncurses terminal application
-  - `gui/` diggable's own window, a graphical interface to the books
+  - `tui/` the terminal windows: the dictionary and the books, drawn with ncurses
+  - `gui/` the window, a graphical interface to the books, drawn with FLTK
 * `matchable/` is the library all of it is written with, a submodule
   (https://github.com/shtroizel/matchable)
 
-one CMake project, `program/CMakeLists.txt`, builds two programs for now: `completable` from `shell/` and
-`tui/`, and `diggable` from `gui/`. Each opens a matchmaker library while it runs, and `-l <library>`
-names the one to open at start
+one CMake project, `program/CMakeLists.txt`, builds the program, `matchmaker`. It opens a matchmaker
+library while it runs, and `-l <library>` names the one to open at start. The programs completable and
+diggable are its layers now: `matchmaker --tui-only` is what completable was, and `matchmaker` with a
+display is what diggable was
 
 this repository was three until lately, and its parts are still growing together: the build steps
 below hold today and will change
 
 ## dependencies
 * for matchmaker see `matchmaker/README.md`
-* completable needs ncurses, and `-Dncurses=OFF` builds without it
-* diggable needs fltk, 1.3 or 1.4, and `-Dfltk=OFF` builds without it
+* the terminal windows need ncurses, and `-Dncurses=OFF` builds without them
+* the window needs fltk, 1.3 or 1.4, and `-Dfltk=OFF` builds without it
 
 ## clone and initialize
 ```
@@ -43,34 +44,35 @@ matchmaker/scripts/build_and_install.py --base=matchmaker/data_reader/bases/q
 this builds in `matchmaker/build` and installs to `matchmaker/install`. Every matchmaker installs under
 the same names, so give each base its own `-b` and `-i`
 
-### completable and diggable
+### the program
 ```
 program/scripts/build_and_install.py -h
 program/scripts/build_and_install.py
-program/install/bin/completable -l matchmaker/install/lib/matchmaker/libmatchmaker.so
-program/install/bin/diggable -l matchmaker/install/lib/matchmaker/libmatchmaker.so
+program/install/bin/matchmaker -l matchmaker/install/lib/matchmaker/libmatchmaker.so
 ```
-without `-l` completable starts at its matchmaker tab: type a folder there and choose a library in it,
-and diggable starts with no library and its window shows no book. Always run the installed diggable:
-running it from the build directory is not supported
+with no option it starts the window when a display answers, else the terminal windows when a terminal is
+attached, else the shell, reading commands from stdin. `--tui-only` starts the terminal windows and
+`--shell-only` the shell alone; `-h` lists every option. Without `-l` the window shows no book, and the
+terminal windows start at their matchmaker tab: type a folder there and choose a library in it. Run the
+installed matchmaker for the window's pictures
 
-### diggable's pictures
+### the window's pictures
 the pictures of the Crumbs book lie in a repository of their own, through Git LFS:
 ```
 git clone https://github.com/shtroizel/matchmaker-datasets.git
 ```
-these steps build both programs and install the pictures with diggable:
+these steps build the program and install the pictures with it:
 ```
 cmake -S program -B program/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$PWD/program/install \
     -Ddiggable_images=<matchmaker-datasets>/crumbs/images
 cmake --build program/build
 cmake --install program/build
 ```
-without `-Ddiggable_images` diggable is built and installed with no picture
+without `-Ddiggable_images` the program is built and installed with no picture
 
 ## using the programs
-* completable: press `$` for its shell, or see `program/install/bin/completable -h`
-* diggable: the "Book Viewer", the "Term Viewer" and the "Location Viewer" are its three columns. Type
+* the terminal windows: press `$` for the shell, and `:curses` there to come back
+* the window: the "Book Viewer", the "Term Viewer" and the "Location Viewer" are its three columns. Type
   into the white input area for completions, and type `~~~` to browse the pictures
 
 ## tests
@@ -79,8 +81,8 @@ cmake -S matchmaker/test -B <build dir> && cmake --build <build dir> && ctest --
 cd program/build && ctest
 ```
 the program's tests that need a library load `matchmaker/install`'s, or the one
-`-Dtest_library=<libmatchmaker.so>` names, and are left out without one. completable's curses tests
-need the Python `pyte` module, and diggable's tests `xvfb-run`; each is skipped without it
+`-Dtest_library=<libmatchmaker.so>` names, and are left out without one. The terminal windows' tests
+need the Python `pyte` module, and the window's tests `Xvfb`; each is skipped without it
 
 ## releases
 versions and changes are in `CHANGELOG.md`. diggable's release `4966-1`, with its AppImage, stays where

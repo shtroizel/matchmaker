@@ -14,7 +14,7 @@
 
 
 
-static void print_prompt(bool help)
+static void print_prompt(bool help, bool curses)
 {
     std::cout << "\n\n";
     if (help)
@@ -31,7 +31,9 @@ static void print_prompt(bool help)
                   << "{ use  :book <index>              to read a book                              }\n"
                   << "{ use  :loc <index>               to locate all occurrences of a word         }\n"
                   << "{ use  :p <b> <ch> <p> <w>        show a word's parent and index within parent}\n"
-                  << "{ use  :curses                    return to curses mode                       }\n"
+                  << (curses
+                      ? "{ use  :curses                    return to curses mode                       }\n"
+                      : "")
                   << "{ use  :q                         to quit                                     }\n"
                   << "{ use  :help                      to toggle help                              }\n"
                   << "matchmaker (" << matchmaker::count() << ") $  ";
@@ -41,7 +43,7 @@ static void print_prompt(bool help)
 
 
 
-bool completable_shell(std::vector<std::string> const & commands, bool show_timing)
+bool completable_shell(std::vector<std::string> const & commands, bool show_timing, bool curses)
 {
     bool const batch{!commands.empty()};
     size_t next_command{0};
@@ -71,7 +73,7 @@ bool completable_shell(std::vector<std::string> const & commands, bool show_timi
         }
         else
         {
-            print_prompt(help);
+            print_prompt(help, curses);
 
             std::getline(std::cin, line);
             if (std::cin.fail() && std::cin.eof() && !isatty(STDIN_FILENO))
@@ -464,7 +466,9 @@ bool completable_shell(std::vector<std::string> const & commands, bool show_timi
         }
         else if (terms[0] == ":curses")
         {
-            return false;
+            if (curses)
+                return false;
+            std::cout << "the terminal windows are not in this run" << std::endl;
         }
         else if (terms[0] == ":q")
         {
