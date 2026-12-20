@@ -304,11 +304,11 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   the others
 - `--time_compiles=<file>` works with `-r`: a kept build logs to the file given, and changing the
   file no longer compiles everything again
-- Requires matchable 16.0.0 (unreleased: matchable's dev branch at 6aa3d63), which compares
+- Requires matchable 16.0.0 (unreleased: matchable's dev branch at 4fafe67), which compares
   names as unsigned bytes, lets each leaf declare its sort key, lets matchmaker search a leaf's names
   with its own comparison, finds a MatchableMaker variant by name in constant time, refuses a file
-  that declares a variant its matchable already has and destroys a type's storage with the code that
-  built it under MATCHABLE_DESTROY_STATICS
+  that declares a variant its matchable already has, destroys a type's storage with the code that
+  built it under MATCHABLE_DESTROY_STATICS and allocates nothing for grab() or a copy of a variant
 - A closed library gives back what it allocated: the libraries are compiled with
   MATCHABLE_DESTROY_STATICS, so their words, names and values go when the program closes the library,
   and a program that opens and closes it again and again keeps the same memory. What a call gave goes
