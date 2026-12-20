@@ -127,8 +127,8 @@ Interface::Type run_curses(bool borders)
         }
         else if (ch == KEY_F(4))
         {
-            if (Interface::Window::grab().as_reachable())
-                return set_aside(Interface::Window::grab());
+            if (Interface::Books::grab().as_reachable())
+                return set_aside(Interface::Books::grab());
         }
         else if (ch == ESC)
         {

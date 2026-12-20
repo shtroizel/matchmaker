@@ -172,10 +172,10 @@ int main(int argc, char ** argv)
     bool const terminal = isatty(STDIN_FILENO) && isatty(STDOUT_FILENO);
     Interface::Shell::grab().set_reachable(terminal);
 #ifdef MM_NCURSES
-    Interface::TerminalWindows::grab().set_reachable(terminal && !options.shell_only);
+    Interface::Words::grab().set_reachable(terminal && !options.shell_only);
 #endif
 #ifdef MM_FLTK
-    Interface::Window::grab().set_reachable(!options.tui_only && !options.shell_only && display_answers());
+    Interface::Books::grab().set_reachable(!options.tui_only && !options.shell_only && display_answers());
 #endif
 
     load_settings();
@@ -184,7 +184,7 @@ int main(int argc, char ** argv)
     Interface::Type next;
     if (options.tui_only)
     {
-        if (!Interface::TerminalWindows::grab().as_reachable())
+        if (!Interface::Words::grab().as_reachable())
         {
 #ifdef MM_NCURSES
             std::cerr << "--tui-only needs a terminal: stdin and stdout are not one" << std::endl;
@@ -195,7 +195,7 @@ int main(int argc, char ** argv)
             matchmaker::unset_library();
             return 1;
         }
-        next = options.shell ? Interface::Shell::grab() : Interface::TerminalWindows::grab();
+        next = options.shell ? Interface::Shell::grab() : Interface::Words::grab();
     }
     else if (options.shell || options.shell_only)
     {
@@ -205,13 +205,13 @@ int main(int argc, char ** argv)
     {
         next = saved;
     }
-    else if (Interface::Window::grab().as_reachable())
+    else if (Interface::Books::grab().as_reachable())
     {
-        next = Interface::Window::grab();
+        next = Interface::Books::grab();
     }
-    else if (Interface::TerminalWindows::grab().as_reachable())
+    else if (Interface::Words::grab().as_reachable())
     {
-        next = Interface::TerminalWindows::grab();
+        next = Interface::Words::grab();
     }
     else
     {
@@ -225,11 +225,11 @@ int main(int argc, char ** argv)
         if (next == Interface::Shell::grab())
             next = completable_shell({}, options.show_timing);
 #ifdef MM_NCURSES
-        else if (next == Interface::TerminalWindows::grab())
+        else if (next == Interface::Words::grab())
             next = run_curses(options.borders);
 #endif
 #ifdef MM_FLTK
-        else if (next == Interface::Window::grab())
+        else if (next == Interface::Books::grab())
             next = run_window(argc, argv);
 #endif
         else

@@ -257,8 +257,10 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   that can run now. It keeps it in `settings`, a matchable text file in the folder above its `bin`,
   read and written with MatchableMaker, which the program now builds from the matchable submodule.
   Each setting is a variant of the matchable `Setting` with one `value`; the first, `cur_interface`,
-  follows each switch. `-s`, `--tui-only` and `--shell-only` choose for themselves, `-c` and the shell
-  reading commands with no terminal save nothing, and a program in no `bin` folder keeps no settings
+  follows each switch, its value `Shell`, `Words` (the terminal windows) or `Books` (the window): each
+  interface is named for what it offers, and where it is drawn is left to what can run. `-s`,
+  `--tui-only` and `--shell-only` choose for themselves, `-c` and the shell reading commands with no
+  terminal save nothing, and a program in no `bin` folder keeps no settings
 
 ### Changed
 - build_and_install.py builds in one of three ways, and its usage text leads with them: with `--base`

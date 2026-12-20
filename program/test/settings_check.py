@@ -92,7 +92,7 @@ def expect_none(r):
 
 # what a terminal with no display and nothing saved opens: its steps, and the name saved
 def start_rule():
-    return (TERMINAL_WINDOWS, 'TerminalWindows') if ncurses else (SHELL, 'Shell')
+    return (TERMINAL_WINDOWS, 'Words') if ncurses else (SHELL, 'Shell')
 
 
 if scenario == 'shell_restored':
@@ -110,19 +110,19 @@ elif scenario == 'switch_saved':
     drive(exe, ['--tui-only'], ['wait:Completion \\(', 'key:F2'] + SHELL)
     expect_saved(r, 'Shell')
     drive(exe, ['--tui-only'], TERMINAL_WINDOWS)
-    expect_saved(r, 'TerminalWindows')
+    expect_saved(r, 'Words')
 
-elif scenario == 'terminal_windows_restored':
+elif scenario == 'words_restored':
     r, exe = root()
     drive(exe, ['--tui-only'], TERMINAL_WINDOWS)
     drive(exe, [], TERMINAL_WINDOWS, display=True)
 
-elif scenario == 'window_saved':
+elif scenario == 'books_saved':
     # closing the window saves it; where no display answers, the start rule opens another
     r, exe = root()
     if not window(exe):
         problems.append('the window never showed')
-    expect_saved(r, 'Window')
+    expect_saved(r, 'Books')
     steps, name = start_rule()
     drive(exe, [], steps)
     expect_saved(r, name)

@@ -135,7 +135,7 @@ int TermViewer::handle(int event)
                         break;
 
                     case F3:
-                        leave_window(Interface::TerminalWindows::grab());
+                        leave_window(Interface::Words::grab());
                         break;
 
                     case F11:
