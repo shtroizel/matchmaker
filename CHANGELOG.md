@@ -462,6 +462,8 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   run from the one build directory
 - The terminal windows show the filter with F5 alone, where every F key showed it; F2, F3 and F4
   switch among the interfaces
+- The terminal windows' first tab is `completion`, named for what it does, where it showed
+  `completable`; its letter in the tab indicator stays `c`
 - The program is one executable, `matchmaker`, built from the shell, the terminal windows and the
   window. With no option it starts the window when a display answers, else the terminal windows when a
   terminal is attached, else the shell, reading commands from stdin. `--tui-only` starts the terminal

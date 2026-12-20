@@ -3,7 +3,7 @@
 #include <memory>
 #include <stack>
 
-#include "CompletableTab.h"
+#include "CompletionTab.h"
 
 
 
@@ -12,7 +12,7 @@ class AttributeWindow;
 class CompletionStack;
 class CompletionWindow;
 class FilterWindow;
-class CompletableHelpWindow;
+class CompletionHelpWindow;
 class IndicatorWindow;
 class InputWindow;
 class LengthCompletionWindow;
@@ -24,16 +24,16 @@ struct word_stack_element;
 
 
 /**
- * CompletableTabAgent constructs and provides access to CompletableTab
+ * CompletionTabAgent constructs and provides access to CompletionTab
  */
-class CompletableTabAgent
+class CompletionTabAgent
 {
 public:
-    CompletableTabAgent(CompletableTabAgent const &) = delete;
-    CompletableTabAgent & operator=(CompletableTabAgent const &) = delete;
+    CompletionTabAgent(CompletionTabAgent const &) = delete;
+    CompletionTabAgent & operator=(CompletionTabAgent const &) = delete;
 
-    CompletableTabAgent(std::shared_ptr<TabDescriptionWindow>, std::shared_ptr<IndicatorWindow>);
-    CompletableTab * operator()() { return completable_tab.get(); }
+    CompletionTabAgent(std::shared_ptr<TabDescriptionWindow>, std::shared_ptr<IndicatorWindow>);
+    CompletionTab * operator()() { return completion_tab.get(); }
 
 private:
     std::shared_ptr<TabDescriptionWindow> tab_desc_win;
@@ -49,6 +49,6 @@ private:
     std::shared_ptr<AntonymWindow> ant_win;
     std::shared_ptr<AttributeWindow> att_win;
     std::shared_ptr<FilterWindow> filter_win;
-    std::shared_ptr<CompletableHelpWindow> completable_help_win;
-    std::shared_ptr<CompletableTab> completable_tab;
+    std::shared_ptr<CompletionHelpWindow> completion_help_win;
+    std::shared_ptr<CompletionTab> completion_tab;
 };

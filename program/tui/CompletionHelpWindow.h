@@ -5,9 +5,9 @@
 
 
 /**
- * The CompletableHelpWindow provides help on window usage within the "completable" tab
+ * The CompletionHelpWindow provides help on window usage within the "completion" tab
  */
-class CompletableHelpWindow : public AbstractWindow
+class CompletionHelpWindow : public AbstractWindow
 {
     using AbstractWindow::AbstractWindow;
 

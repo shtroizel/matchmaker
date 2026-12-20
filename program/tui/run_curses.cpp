@@ -4,7 +4,7 @@
 
 #include <ncurses.h>
 
-#include "CompletableTabAgent.h"
+#include "CompletionTabAgent.h"
 #include "Settings.h"
 #include "IndicatorWindow.h"
 #include "MatchmakerTab.h"
@@ -24,7 +24,7 @@ namespace
     {
         std::shared_ptr<TabDescriptionWindow> tab_desc_win{std::make_shared<TabDescriptionWindow>()};
         std::shared_ptr<IndicatorWindow> indicator_win{std::make_shared<IndicatorWindow>()};
-        CompletableTabAgent cta{tab_desc_win, indicator_win};
+        CompletionTabAgent cta{tab_desc_win, indicator_win};
         SettingsTabAgent sta{tab_desc_win, indicator_win};
         MatchmakerTabAgent mta{tab_desc_win, indicator_win};
 

@@ -59,9 +59,9 @@ if(ncurses)
         tui/AccessHelpWindow.cpp
         tui/AntonymWindow.cpp
         tui/AttributeWindow.cpp
-        tui/CompletableHelpWindow.cpp
-        tui/CompletableTab.cpp
-        tui/CompletableTabAgent.cpp
+        tui/CompletionHelpWindow.cpp
+        tui/CompletionTab.cpp
+        tui/CompletionTabAgent.cpp
         tui/CompletionWindow.cpp
         tui/FilterWindow.cpp
         tui/IndicatorWindow.cpp
@@ -467,9 +467,9 @@ if(ncurses AND test_library)
         NAME curses_f_keys
         COMMAND ${display_run} ${curses_driver} $<TARGET_FILE:matchmaker> ${library_args} --tui-only --
             "wait:Completion \\(" key:F3 key:F4 key:F1 key:F5 "wait:Filter" key:F5
-            "text:\\$" "wait:completable +.[$] "
+            "text:\\$" "wait:completion +.[$] "
             key:F2 "wait:enter :help" text::len key:RET "wait:letter terms begin"
-            "text::go words" key:RET text:1 "wait:completable +.[$]1 " key:ESC
+            "text::go words" key:RET text:1 "wait:completion +.[$]1 " key:ESC
     )
     set_tests_properties(curses_f_keys PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77 RESOURCE_LOCK display)
 
@@ -487,8 +487,8 @@ if(ncurses AND test_library)
     add_test(
         NAME curses_escape
         COMMAND ${curses_driver} $<TARGET_FILE:matchmaker> ${library_args} --tui-only --
-            "wait:Completion \\(" "text:\\$" "wait:completable +.[$] " key:BACKSPACE
-            "text:\\," "wait:completable +., " key:BACKSPACE
+            "wait:Completion \\(" "text:\\$" "wait:completion +.[$] " key:BACKSPACE
+            "text:\\," "wait:completion +., " key:BACKSPACE
             "text:\\\\$" "wait:enter :help" "text::go words" key:RET "wait:Completion \\("
             "text:\\" key:DOWN text:, "wait:enter shell mode" text:, key:ESC
     )

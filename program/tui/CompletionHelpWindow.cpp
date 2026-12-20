@@ -1,4 +1,4 @@
-#include "CompletableHelpWindow.h"
+#include "CompletionHelpWindow.h"
 
 #include <string>
 #include <vector>
@@ -38,14 +38,14 @@ static std::vector<std::string> const content =
 
 
 
-std::string CompletableHelpWindow::title()
+std::string CompletionHelpWindow::title()
 {
     static std::string const t{"Help"};
     return t;
 }
 
 
-void CompletableHelpWindow::resize_hook()
+void CompletionHelpWindow::resize_hook()
 {
     height = (int) content.size() + 2; // 2 for top/bottom borders
 
@@ -66,7 +66,7 @@ void CompletableHelpWindow::resize_hook()
 }
 
 
-void CompletableHelpWindow::draw_hook()
+void CompletionHelpWindow::draw_hook()
 {
     int i = 0;
     for (; i < (int) content.size() && i < height; ++i)
@@ -89,7 +89,7 @@ void CompletableHelpWindow::draw_hook()
 }
 
 
-Layer::Type CompletableHelpWindow::layer() const
+Layer::Type CompletionHelpWindow::layer() const
 {
     return Layer::Help::grab();
 }

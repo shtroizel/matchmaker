@@ -1,13 +1,13 @@
-#include "CompletableTabAgent.h"
+#include "CompletionTabAgent.h"
 
 #include "AntonymWindow.h"
 #include "AttributeWindow.h"
-#include "CompletableTab.h"
+#include "CompletionTab.h"
 #include "CompletionStack.h"
 #include "CompletionWindow.h"
 #include "exec_long_task_with_busy_animation.h"
 #include "FilterWindow.h"
-#include "CompletableHelpWindow.h"
+#include "CompletionHelpWindow.h"
 #include "IndicatorWindow.h"
 #include "InputWindow.h"
 #include "Layer.h"
@@ -21,7 +21,7 @@
 
 
 
-CompletableTabAgent::CompletableTabAgent(
+CompletionTabAgent::CompletionTabAgent(
     std::shared_ptr<TabDescriptionWindow> pdw,
     std::shared_ptr<IndicatorWindow> iw
 )
@@ -39,37 +39,37 @@ CompletableTabAgent::CompletableTabAgent(
     , ant_win{std::make_shared<AntonymWindow>(*cs, ws, *input_win, *completion_win, *syn_win, cs->filter())}
     , att_win{std::make_shared<AttributeWindow>(*cs, ws, *completion_win, *len_completion_win, *syn_win, *ant_win)}
     , filter_win{std::make_shared<FilterWindow>(*cs, ws, *input_win, cs->filter())}
-    , completable_help_win{std::make_shared<CompletableHelpWindow>()}
-    , completable_tab{std::make_shared<CompletableTab>()}
+    , completion_help_win{std::make_shared<CompletionHelpWindow>()}
+    , completion_tab{std::make_shared<CompletionTab>()}
 {
     filter_win->disable(VisibilityAspect::WindowVisibility::grab());
 
-    completable_tab->add_window(tab_desc_win.get());
-    completable_tab->add_window(indicator_win.get());
-    completable_tab->add_window(input_win.get());
-    completable_tab->add_window(completion_win.get());
-    completable_tab->add_window(len_completion_win.get());
-    completable_tab->add_window(ord_sum_win.get());
-    completable_tab->add_window(att_win.get());
-    completable_tab->add_window(syn_win.get());
-    completable_tab->add_window(ant_win.get());
-    completable_tab->add_window(filter_win.get());
-    completable_tab->add_window(completable_help_win.get());
+    completion_tab->add_window(tab_desc_win.get());
+    completion_tab->add_window(indicator_win.get());
+    completion_tab->add_window(input_win.get());
+    completion_tab->add_window(completion_win.get());
+    completion_tab->add_window(len_completion_win.get());
+    completion_tab->add_window(ord_sum_win.get());
+    completion_tab->add_window(att_win.get());
+    completion_tab->add_window(syn_win.get());
+    completion_tab->add_window(ant_win.get());
+    completion_tab->add_window(filter_win.get());
+    completion_tab->add_window(completion_help_win.get());
 
-    completable_tab->set_active_window(completion_win.get());
-    completable_tab->set_active_window(completable_help_win.get());
+    completion_tab->set_active_window(completion_win.get());
+    completion_tab->set_active_window(completion_help_win.get());
 
-    // define neighbors for left/right arrow key switching of windows within completable tab
-    completion_win->set_left_neighbor(Tab::completable::grab(), ant_win.get());
-    completion_win->set_right_neighbor(Tab::completable::grab(), syn_win.get());
-    len_completion_win->set_left_neighbor(Tab::completable::grab(), syn_win.get());
-    len_completion_win->set_right_neighbor(Tab::completable::grab(), ord_sum_win.get());
-    ord_sum_win->set_left_neighbor(Tab::completable::grab(), len_completion_win.get());
-    ord_sum_win->set_right_neighbor(Tab::completable::grab(), ant_win.get());
-    syn_win->set_left_neighbor(Tab::completable::grab(), completion_win.get());
-    syn_win->set_right_neighbor(Tab::completable::grab(), len_completion_win.get());
-    ant_win->set_left_neighbor(Tab::completable::grab(), ord_sum_win.get());
-    ant_win->set_right_neighbor(Tab::completable::grab(), completion_win.get());
+    // define neighbors for left/right arrow key switching of windows within the completion tab
+    completion_win->set_left_neighbor(Tab::completion::grab(), ant_win.get());
+    completion_win->set_right_neighbor(Tab::completion::grab(), syn_win.get());
+    len_completion_win->set_left_neighbor(Tab::completion::grab(), syn_win.get());
+    len_completion_win->set_right_neighbor(Tab::completion::grab(), ord_sum_win.get());
+    ord_sum_win->set_left_neighbor(Tab::completion::grab(), len_completion_win.get());
+    ord_sum_win->set_right_neighbor(Tab::completion::grab(), ant_win.get());
+    syn_win->set_left_neighbor(Tab::completion::grab(), completion_win.get());
+    syn_win->set_right_neighbor(Tab::completion::grab(), len_completion_win.get());
+    ant_win->set_left_neighbor(Tab::completion::grab(), ord_sum_win.get());
+    ant_win->set_right_neighbor(Tab::completion::grab(), completion_win.get());
 
     // prevent both Length_spc_Completion and Ordinal_spc_Summation from being enabled simultaneously!
     // observers run in id order: the "1 exclusive" observers must run before "2 window enabledness"
@@ -132,8 +132,8 @@ CompletableTabAgent::CompletableTabAgent(
                     Enabledness::Disabled::grab(),
                     [&]()
                     {
-                        if (completable_tab->get_active_window(Layer::Bottom::grab()) == win)
-                            win->activate_left(Tab::completable::grab());
+                        if (completion_tab->get_active_window(Layer::Bottom::grab()) == win)
+                            win->activate_left(Tab::completion::grab());
 
                         win->disable(VisibilityAspect::WindowVisibility::grab());
                     }
@@ -141,12 +141,12 @@ CompletableTabAgent::CompletableTabAgent(
             });
 
             // resize all other windows
-            AbstractWindow * start = win->get_left_neighbor(Tab::completable::grab());
+            AbstractWindow * start = win->get_left_neighbor(Tab::completion::grab());
             AbstractWindow * iter = start;
             do
             {
                 iter->resize();
-                iter = iter->get_left_neighbor(Tab::completable::grab());
+                iter = iter->get_left_neighbor(Tab::completion::grab());
             }
             while (iter != start);
         };
@@ -180,7 +180,7 @@ CompletableTabAgent::CompletableTabAgent(
 
     // respond to matchmaker state changes
     MatchmakerState::Instance::grab().add_state_observer(
-        "reset completable",
+        "reset completion",
         [&]()
         {
             // clear out the word stack
@@ -191,7 +191,7 @@ CompletableTabAgent::CompletableTabAgent(
             cs->clear_all();
 
             if (MatchmakerState::Instance::grab().as_state() == LibraryState::Loaded::grab())
-                AbstractTab::set_active_tab(Tab::completable::grab());
+                AbstractTab::set_active_tab(Tab::completion::grab());
         }
     );
 }
