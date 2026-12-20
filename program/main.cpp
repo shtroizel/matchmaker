@@ -4,6 +4,7 @@
 
 #include <unistd.h>
 
+#include "Setting.h"
 #include "completable_shell.h"
 #include "matchmaker.h"
 
@@ -84,7 +85,8 @@ static int take_option(int argc, char ** argv, int & i)
 static void print_usage(std::ostream & out)
 {
     out << "usage: matchmaker [options] [borders_disabled]\n"
-        << "    with no option it starts the first of these that can run:\n"
+        << "    with no option it starts the interface open at its last exit, when that can run,\n"
+        << "    or else the first of these that can run:\n"
 #ifdef MM_FLTK
         << "        the window, when a display answers\n"
 #endif
@@ -176,6 +178,9 @@ int main(int argc, char ** argv)
     Interface::Window::grab().set_reachable(!options.tui_only && !options.shell_only && display_answers());
 #endif
 
+    load_settings();
+    Interface::Type const saved = Interface::from_string(Setting::cur_interface::grab().as_value());
+
     Interface::Type next;
     if (options.tui_only)
     {
@@ -196,6 +201,10 @@ int main(int argc, char ** argv)
     {
         next = Interface::Shell::grab();
     }
+    else if (!saved.is_nil() && saved.as_reachable())
+    {
+        next = saved;
+    }
     else if (Interface::Window::grab().as_reachable())
     {
         next = Interface::Window::grab();
@@ -211,6 +220,8 @@ int main(int argc, char ** argv)
 
     while (!next.is_nil())
     {
+        if (next.as_reachable())
+            Setting::cur_interface::grab().set_value(next.as_string());
         if (next == Interface::Shell::grab())
             next = completable_shell({}, options.show_timing);
 #ifdef MM_NCURSES
@@ -224,6 +235,7 @@ int main(int argc, char ** argv)
         else
             next = Interface::nil;
     }
+    save_settings();
 
 #ifdef MM_NCURSES
     end_curses();

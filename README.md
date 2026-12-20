@@ -81,6 +81,10 @@ without `-Ddiggable_images` the program is built and installed with no picture
   into the white input area for completions, and type `~~~` to browse the pictures
 * in both, `\` then a key types that key, even one that does something else there, such as `$` or `,`
   in the terminal windows and `!` in the window
+* with no option, the program opens the interface that was open when it last ended, when that can run
+  now. It keeps that in `settings`, a matchable text file in the folder above its `bin`, such as
+  `program/install/settings`; a program in no `bin` folder, as in its build folder, keeps none. `-s`,
+  `--tui-only` and `--shell-only` choose for themselves, and `-c` saves nothing
 
 ## tests
 ```

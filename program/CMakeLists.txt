@@ -31,7 +31,9 @@ add_library(
     shell STATIC
     common/CompletionStack.cpp
     common/matchmaker.cpp
+    common/Setting.cpp
     shell/completable_shell.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../matchable/src/MatchableMaker.cpp
 )
 target_include_directories(shell PUBLIC common shell)
 target_link_libraries(shell PUBLIC Threads::Threads ${CMAKE_DL_LIBS})
@@ -278,6 +280,9 @@ find_package(Python3 COMPONENTS Interpreter)
 # each test that needs a display starts one of its own, one test at a time
 set(on_display ${CMAKE_CURRENT_SOURCE_DIR}/test/on_display.sh)
 set(curses_driver ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test/curses_driver.py)
+if(fltk)
+    set(display_run ${on_display} run)
+endif()
 
 # build_and_install.py takes its long options in --name=value form (-h last, so nothing is built)
 add_test(
@@ -362,9 +367,6 @@ if(ncurses AND test_library)
     # F2 goes to the shell and F5 toggles the filter; F1 does nothing, nor do F3, since the terminal
     # windows are open, and F4, since --tui-only leaves the window out even where a display answers.
     # Back from the shell, the search holds what it held
-    if(fltk)
-        set(display_run ${on_display} run)
-    endif()
     add_test(
         NAME curses_f_keys
         COMMAND ${display_run} ${curses_driver} $<TARGET_FILE:matchmaker> ${library_args} --tui-only --
@@ -497,4 +499,46 @@ if(fltk)
             PASS_REGULAR_EXPRESSION "(^|\n)0 problems\n$"
         )
     endif()
+endif()
+
+# the interface open at exit is saved in the settings file of the program's root, the folder above its
+# bin, and opened at the next start with no option; each scenario runs a copy of the program in a root of
+# its own
+if(test_library)
+    set(settings_scenarios batch_saves_nothing outside_bin unreadable_settings)
+    if(ncurses OR fltk)
+        list(APPEND settings_scenarios shell_restored)
+    endif()
+    if(ncurses)
+        list(APPEND settings_scenarios switch_saved)
+    endif()
+    if(fltk)
+        list(APPEND settings_scenarios window_saved)
+        set(settings_x_keys $<TARGET_FILE:x_keys>)
+    else()
+        set(settings_x_keys -)
+    endif()
+    if(ncurses AND fltk)
+        list(APPEND settings_scenarios terminal_windows_restored)
+    endif()
+    set(settings_ncurses 0)
+    set(settings_fltk 0)
+    if(ncurses)
+        set(settings_ncurses 1)
+    endif()
+    if(fltk)
+        set(settings_fltk 1)
+    endif()
+    foreach(scenario ${settings_scenarios})
+        add_test(
+            NAME settings_${scenario}
+            COMMAND ${display_run} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test/settings_check.py
+                ${scenario} ${CMAKE_CURRENT_BINARY_DIR}/settings_roots
+                ${CMAKE_CURRENT_SOURCE_DIR}/test/curses_driver.py ${settings_x_keys}
+                ${settings_ncurses} ${settings_fltk} $<TARGET_FILE:matchmaker> ${library_args}
+        )
+        set_tests_properties(settings_${scenario} PROPERTIES
+            TIMEOUT 900 SKIP_RETURN_CODE 77 RESOURCE_LOCK display
+        )
+    endforeach()
 endif()

@@ -253,6 +253,12 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   `:curses` and new `:window` go to the other two. Each comes back as it was left. Closing the window
   quits the program wherever it was opened from, as Esc does in the terminal windows and `:q` in the
   shell
+- Settings: the program opens, with no option, the interface that was open when it last ended, when
+  that can run now. It keeps it in `settings`, a matchable text file in the folder above its `bin`,
+  read and written with MatchableMaker, which the program now builds from the matchable submodule.
+  Each setting is a variant of the matchable `Setting` with one `value`; the first, `cur_interface`,
+  follows each switch. `-s`, `--tui-only` and `--shell-only` choose for themselves, `-c` and the shell
+  reading commands with no terminal save nothing, and a program in no `bin` folder keeps no settings
 
 ### Changed
 - build_and_install.py builds in one of three ways, and its usage text leads with them: with `--base`
