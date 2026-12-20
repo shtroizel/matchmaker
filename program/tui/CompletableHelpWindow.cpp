@@ -28,8 +28,9 @@ static std::vector<std::string> const content =
         content.push_back("              scrolling   arrow up/down, page up/down, home/end");
         content.push_back("       push input stack   Return");
         content.push_back("        pop input stack   Del");
-        content.push_back("   toggle filter window   any F key (F1..F12)");
-        content.push_back("       enter shell mode   any of '$', '~', '`'");
+        content.push_back("   toggle filter window   F5");
+        content.push_back("       enter shell mode   F2, or any of '$', '~', '`'");
+        content.push_back("        open the window   F4");
         content.push_back("                   quit   Esc, ctrl + c");
         content.push_back("");
         return content;

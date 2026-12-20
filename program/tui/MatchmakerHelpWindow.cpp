@@ -58,7 +58,8 @@ static std::vector<std::string> const content =
         content.push_back("    search given location   Tab");
         content.push_back("         change selection   arrow up/down");
         content.push_back("        select dictionary   Return");
-        content.push_back("         enter shell mode   any of '$', '~', '`'");
+        content.push_back("         enter shell mode   F2, or any of '$', '~', '`'");
+        content.push_back("          open the window   F4");
         content.push_back("                     quit   Esc, ctrl + c");
         content.push_back("");
         return content;

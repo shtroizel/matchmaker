@@ -247,6 +247,12 @@ other entry is the library's. Each release is tagged vX.Y.Z.
 - `\` then a key types that key into the search, in the terminal windows and in the window, so the
   keys they take are searchable: `$`, `~`, `` ` `` and `,` in the terminal windows (no comma could be
   typed there before), `!` in the window. `\\` types a backslash
+- Switching among the shell, the terminal windows and the window while the program runs: F2 goes to
+  the shell, F3 to the terminal windows and F4 to the window, in the terminal windows and in the
+  window, each when it can run in this run; `$` goes to the shell from either, and the shell's
+  `:curses` and new `:window` go to the other two. Each comes back as it was left. Closing the window
+  quits the program wherever it was opened from, as Esc does in the terminal windows and `:q` in the
+  shell
 
 ### Changed
 - build_and_install.py builds in one of three ways, and its usage text leads with them: with `--base`
@@ -438,6 +444,8 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   three libraries. `-Dncurses=OFF` leaves out the terminal windows and `-Dfltk=OFF` the window, in
   any mix, and a configure with one of them on stops when its library isn't found. The tests of both
   run from the one build directory
+- The terminal windows show the filter with F5 alone, where every F key showed it; F2, F3 and F4
+  switch among the interfaces
 - The program is one executable, `matchmaker`, built from the shell, the terminal windows and the
   window. With no option it starts the window when a display answers, else the terminal windows when a
   terminal is attached, else the shell, reading commands from stdin. `--tui-only` starts the terminal

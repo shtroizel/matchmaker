@@ -141,7 +141,7 @@ private:
     virtual int indicator_position() const = 0;
     virtual Tab::Type as_matchable() const = 0;
 
-    void on_ANY_F();
+    void on_F5();
     void on_COMMA();
     void toggle_layer(Layer::Type, bool &);
     void on_SHIFT_LEFT();

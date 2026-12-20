@@ -3,11 +3,12 @@
 #include <string>
 #include <vector>
 
+#include "Interface.h"
+
 /**
  * completable_shell() implements a simple, non-ncurses command-line app using the matchmaker library
  *
- * Given commands, it runs them in order and returns instead of reading stdin. With curses, :curses
- * returns to the terminal windows; without, the shell says they are not in this run.
- * Returns true when the user asks to quit.
+ * Given commands, it runs them in order and returns instead of reading stdin. :curses and :window
+ * go to the interface they name when it is reachable. Returns the interface to go to, nil to quit.
  */
-bool completable_shell(std::vector<std::string> const & commands, bool show_timing, bool curses);
+Interface::Type completable_shell(std::vector<std::string> const & commands, bool show_timing);

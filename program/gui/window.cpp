@@ -18,6 +18,11 @@
 
 
 
+static MainWindow * window{nullptr};
+static Interface::Type next;
+
+
+
 void prepare_window()
 {
     // completions hold the words of the book alone
@@ -41,7 +46,7 @@ bool display_answers()
 
 
 
-int run_window(int argc, char ** argv)
+static MainWindow * open_window(int argc, char ** argv)
 {
     fl_register_images();
 
@@ -90,8 +95,31 @@ int run_window(int argc, char ** argv)
         Fl::set_font(4, "mono");
 
     Fl::visual(FL_RGB);
-    MainWindow * window = new MainWindow(1111, 777, "dig deeper");
-    window->show(argc, argv);
+    MainWindow * mw = new MainWindow(1111, 777, "dig deeper");
+    mw->show(argc, argv);
+    return mw;
+}
+
+
+
+Interface::Type run_window(int argc, char ** argv)
+{
+    next = Interface::nil;
+    if (nullptr == window)
+        window = open_window(argc, argv);
+    else
+        window->show();
     window->make_current();
-    return Fl::run();
+    Fl::run();
+    return next;
+}
+
+
+
+void leave_window(Interface::Type to)
+{
+    if (nullptr == window || !to.as_reachable())
+        return;
+    next = to;
+    window->hide();
 }

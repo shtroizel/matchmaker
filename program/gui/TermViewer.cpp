@@ -19,6 +19,7 @@
 #include <matchmaker.h>
 #include <Settings.h>
 #include <Viewer.h>
+#include <window.h>
 
 
 
@@ -30,6 +31,8 @@ int const KP_ENTER{65421};
 int const ESC{65307};
 int const UP{65362};
 int const DOWN{65364};
+int const F2{FL_F + 2};
+int const F3{FL_F + 3};
 int const F11{65480};
 
 float const HOVER_BOX_MARGIN_SIZE{2};
@@ -127,6 +130,14 @@ int TermViewer::handle(int event)
                 // std::cout << "TermViewer::handle() --> FL_KEYBOARD --> '" << Fl::event_key() << "'" << std::endl;
                 switch (Fl::event_key())
                 {
+                    case F2:
+                        leave_window(Interface::Shell::grab());
+                        break;
+
+                    case F3:
+                        leave_window(Interface::TerminalWindows::grab());
+                        break;
+
                     case F11:
                         if (Data::nil.as_fullscreen())
                         {
@@ -351,6 +362,10 @@ int TermViewer::handle(int event)
                             else if (key == '\\')
                             {
                                 escaped = true;
+                            }
+                            else if (key == '$')
+                            {
+                                leave_window(Interface::Shell::grab());
                             }
                             else if (key == '!')
                             {

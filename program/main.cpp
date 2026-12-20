@@ -94,33 +94,26 @@ static void print_usage(std::ostream & out)
         << "        the shell, reading commands from stdin\n"
         << "    -c <command>    run a shell command and exit (repeat to run several)\n"
         << "    -s              start in the shell, reading commands from stdin\n"
-#ifdef MM_NCURSES
-        << "                    (on a terminal, :curses and $ switch to the terminal windows and back)\n"
-#endif
         << "    -n              leave timing out of shell output\n"
         << "    -l <library>    load a matchmaker library at startup\n"
 #ifdef MM_NCURSES
         << "    --tui-only      the terminal windows and the shell, without the window\n"
 #endif
         << "    --shell-only    the shell alone\n"
-        << "    -h              print this message" << std::endl;
+        << "    -h              print this message\n"
+        << "keys to switch, and the shell's commands, each when its interface can run:\n"
+        << "    F2, $           the shell\n"
+#ifdef MM_NCURSES
+        << "    F3, :curses     the terminal windows\n"
+#endif
+#ifdef MM_FLTK
+        << "    F4, :window     the window\n"
+#endif
+        << std::flush;
 #ifdef MM_FLTK
     out << "FLTK's options, for the window:\n" << Fl::help << std::endl;
 #endif
 }
-
-
-// the shell on stdin; on a terminal, with the terminal windows in the run, :curses goes to them
-static void shell_first(bool curses)
-{
-    if (completable_shell({}, options.show_timing, curses))
-        return;
-#ifdef MM_NCURSES
-    if (curses)
-        run_curses(options.show_timing, options.borders);
-#endif
-}
-
 
 
 int main(int argc, char ** argv)
@@ -167,61 +160,74 @@ int main(int argc, char ** argv)
         }
     }
 
-    [[maybe_unused]] bool const terminal = isatty(STDIN_FILENO) && isatty(STDOUT_FILENO);
-#ifdef MM_NCURSES
-    bool const curses = terminal && !options.shell_only;
-#else
-    bool const curses = false;
-#endif
-
-    int ret{0};
     if (!options.commands.empty())
     {
-        completable_shell(options.commands, options.show_timing, false);
+        completable_shell(options.commands, options.show_timing);
+        matchmaker::unset_library();
+        return 0;
     }
-    else if (options.tui_only)
-    {
+
+    bool const terminal = isatty(STDIN_FILENO) && isatty(STDOUT_FILENO);
+    Interface::Shell::grab().set_reachable(terminal);
 #ifdef MM_NCURSES
-        if (!terminal)
-        {
-            std::cerr << "--tui-only needs a terminal: stdin and stdout are not one" << std::endl;
-            ret = 1;
-        }
-        else if (options.shell)
-        {
-            shell_first(true);
-        }
-        else
-        {
-            run_curses(options.show_timing, options.borders);
-        }
-#else
-        std::cerr << "--tui-only: this matchmaker has no terminal windows, built with -Dncurses=OFF"
-                  << std::endl;
-        ret = 1;
+    Interface::TerminalWindows::grab().set_reachable(terminal && !options.shell_only);
 #endif
+#ifdef MM_FLTK
+    Interface::Window::grab().set_reachable(!options.tui_only && !options.shell_only && display_answers());
+#endif
+
+    Interface::Type next;
+    if (options.tui_only)
+    {
+        if (!Interface::TerminalWindows::grab().as_reachable())
+        {
+#ifdef MM_NCURSES
+            std::cerr << "--tui-only needs a terminal: stdin and stdout are not one" << std::endl;
+#else
+            std::cerr << "--tui-only: this matchmaker has no terminal windows, built with -Dncurses=OFF"
+                      << std::endl;
+#endif
+            matchmaker::unset_library();
+            return 1;
+        }
+        next = options.shell ? Interface::Shell::grab() : Interface::TerminalWindows::grab();
     }
     else if (options.shell || options.shell_only)
     {
-        shell_first(curses);
+        next = Interface::Shell::grab();
     }
-#ifdef MM_FLTK
-    else if (display_answers())
+    else if (Interface::Window::grab().as_reachable())
     {
-        ret = run_window(argc, argv);
+        next = Interface::Window::grab();
     }
-#endif
-#ifdef MM_NCURSES
-    else if (curses)
+    else if (Interface::TerminalWindows::grab().as_reachable())
     {
-        run_curses(options.show_timing, options.borders);
+        next = Interface::TerminalWindows::grab();
     }
-#endif
     else
     {
-        shell_first(false);
+        next = Interface::Shell::grab();
     }
 
+    while (!next.is_nil())
+    {
+        if (next == Interface::Shell::grab())
+            next = completable_shell({}, options.show_timing);
+#ifdef MM_NCURSES
+        else if (next == Interface::TerminalWindows::grab())
+            next = run_curses(options.borders);
+#endif
+#ifdef MM_FLTK
+        else if (next == Interface::Window::grab())
+            next = run_window(argc, argv);
+#endif
+        else
+            next = Interface::nil;
+    }
+
+#ifdef MM_NCURSES
+    end_curses();
+#endif
     matchmaker::unset_library();
-    return ret;
+    return 0;
 }

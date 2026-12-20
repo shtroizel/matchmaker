@@ -14,50 +14,72 @@
 #include "key_codes.h"
 #include "matchmaker.h"
 #include "MatchmakerState.h"
-#include "completable_shell.h"
 
 
 
-void run_curses(bool show_timing, bool borders)
+namespace
 {
-    if (!borders)
-        EnablednessSetting::Borders::grab().set_enabledness(Enabledness::Disabled::grab());
+    // the terminal windows, kept while another interface runs
+    struct Terminal
+    {
+        std::shared_ptr<TabDescriptionWindow> tab_desc_win{std::make_shared<TabDescriptionWindow>()};
+        std::shared_ptr<IndicatorWindow> indicator_win{std::make_shared<IndicatorWindow>()};
+        CompletableTabAgent cta{tab_desc_win, indicator_win};
+        SettingsTabAgent sta{tab_desc_win, indicator_win};
+        MatchmakerTabAgent mta{tab_desc_win, indicator_win};
 
-    initscr();
-    noecho();
-    curs_set(FALSE);
+        // differences to root_y and root_x indicate window resize
+        int root_y{0};
+        int root_x{0};
 
-    // window dimensions
-    int root_y{0};
-    int root_x{0};
-    getmaxyx(stdscr, root_y, root_x);
+        bool escaped{false};
+    };
+}
 
-    // differences to root_y ad root_x indicate window resize
-    int prev_root_y{root_y};
-    int prev_root_x{root_x};
+static std::unique_ptr<Terminal> terminal;
 
-    auto tab_desc_win = std::make_shared<TabDescriptionWindow>();
-    auto indicator_win = std::make_shared<IndicatorWindow>();
 
-    CompletableTabAgent cta{tab_desc_win, indicator_win};
+static Interface::Type set_aside(Interface::Type next)
+{
+    def_prog_mode();
+    endwin();
+    return next;
+}
 
-    SettingsTabAgent sta{tab_desc_win, indicator_win};
 
-    cta()->set_left_neighbor(sta()->as_handle());
-    sta()->set_right_neighbor(cta()->as_handle());
 
-    MatchmakerTabAgent mta{tab_desc_win, indicator_win};
-    mta()->set_right_neighbor(sta()->as_handle());
-    sta()->set_left_neighbor(mta()->as_handle());
-    if (MatchmakerState::Instance::grab().as_state() == LibraryState::Loaded::grab())
-        AbstractTab::set_active_tab(cta()->as_handle());
+Interface::Type run_curses(bool borders)
+{
+    if (nullptr == terminal)
+    {
+        if (!borders)
+            EnablednessSetting::Borders::grab().set_enabledness(Enabledness::Disabled::grab());
+
+        initscr();
+        noecho();
+        curs_set(FALSE);
+
+        terminal = std::make_unique<Terminal>();
+        Terminal & t = *terminal;
+        getmaxyx(stdscr, t.root_y, t.root_x);
+
+        t.cta()->set_left_neighbor(t.sta()->as_handle());
+        t.sta()->set_right_neighbor(t.cta()->as_handle());
+        t.mta()->set_right_neighbor(t.sta()->as_handle());
+        t.sta()->set_left_neighbor(t.mta()->as_handle());
+        if (MatchmakerState::Instance::grab().as_state() == LibraryState::Loaded::grab())
+            AbstractTab::set_active_tab(t.cta()->as_handle());
+        else
+            AbstractTab::set_active_tab(t.mta()->as_handle());
+    }
     else
-        AbstractTab::set_active_tab(mta()->as_handle());
+    {
+        reset_prog_mode();
+    }
 
-
+    Terminal & t = *terminal;
     bool resized_draw{true};
     int ch{0};
-    bool escaped{false};
     AbstractTab * active_tab{nullptr};
 
     while (true)
@@ -70,10 +92,10 @@ void run_curses(bool show_timing, bool borders)
             break;
 
         // *** terminal resized? *************
-        prev_root_y = root_y;
-        prev_root_x = root_x;
-        getmaxyx(stdscr, root_y, root_x);
-        if (root_y != prev_root_y || root_x != prev_root_x)
+        int const prev_root_y = t.root_y;
+        int const prev_root_x = t.root_x;
+        getmaxyx(stdscr, t.root_y, t.root_x);
+        if (t.root_y != prev_root_y || t.root_x != prev_root_x)
         {
             active_tab->resize();
             resized_draw = true;
@@ -85,10 +107,10 @@ void run_curses(bool show_timing, bool borders)
 
         // a window is needed for keyboard input
         // tab_desc_win is on all tabs and is always enabled so it is the chosen one
-        ch = wgetch(tab_desc_win->get_WINDOW());
+        ch = wgetch(t.tab_desc_win->get_WINDOW());
 
-        bool const after_escape = escaped;
-        escaped = false;
+        bool const after_escape = t.escaped;
+        t.escaped = false;
 
         if (after_escape && ch > 31 && ch < 127)
         {
@@ -96,25 +118,23 @@ void run_curses(bool show_timing, bool borders)
         }
         else if (ch == '\\')
         {
-            escaped = true;
+            t.escaped = true;
         }
-        // enter shell mode?
-        else if (ch == '$' || ch == '~' || ch == '`')
+        else if (ch == KEY_F(2) || ch == '$' || ch == '~' || ch == '`')
         {
-            def_prog_mode();
-            endwin();
-
-            if (completable_shell({}, show_timing, true))
-                break;
-
-            reset_prog_mode();
-            resized_draw = true;
+            if (Interface::Shell::grab().as_reachable())
+                return set_aside(Interface::Shell::grab());
+        }
+        else if (ch == KEY_F(4))
+        {
+            if (Interface::Window::grab().as_reachable())
+                return set_aside(Interface::Window::grab());
         }
         else if (ch == ESC)
         {
-            nodelay(tab_desc_win->get_WINDOW(), true);
-            ch = wgetch(tab_desc_win->get_WINDOW());
-            nodelay(tab_desc_win->get_WINDOW(), false);
+            nodelay(t.tab_desc_win->get_WINDOW(), true);
+            ch = wgetch(t.tab_desc_win->get_WINDOW());
+            nodelay(t.tab_desc_win->get_WINDOW(), false);
 
             if (ch == ERR)
                 break;
@@ -126,4 +146,11 @@ void run_curses(bool show_timing, bool borders)
     }
 
     endwin();
+    return Interface::nil;
+}
+
+
+void end_curses()
+{
+    terminal.reset();
 }

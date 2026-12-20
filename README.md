@@ -70,8 +70,13 @@ cmake --install program/build
 ```
 without `-Ddiggable_images` the program is built and installed with no picture
 
-## using the programs
-* the terminal windows: press `$` for the shell, and `:curses` there to come back
+## using the program
+* F2 goes to the shell, F3 to the terminal windows and F4 to the window, each when it can run in this
+  run: the shell and the terminal windows on a terminal, the window when a display answers. `$` goes
+  to the shell as F2 does, and in the shell `:curses` and `:window` go to the other two. Each comes
+  back as it was left. Closing the window quits the program, as Esc does in the terminal windows and
+  `:q` in the shell
+* the terminal windows: F5 shows the filter, and `,` the help
 * the window: the "Book Viewer", the "Term Viewer" and the "Location Viewer" are its three columns. Type
   into the white input area for completions, and type `~~~` to browse the pictures
 * in both, `\` then a key types that key, even one that does something else there, such as `$` or `,`

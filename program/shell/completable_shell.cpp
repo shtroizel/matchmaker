@@ -10,11 +10,12 @@
 
 #include <unistd.h>
 
+#include "Interface.h"
 #include "matchmaker.h"
 
 
 
-static void print_prompt(bool help, bool curses)
+static void print_prompt(bool help)
 {
     std::cout << "\n\n";
     if (help)
@@ -31,8 +32,11 @@ static void print_prompt(bool help, bool curses)
                   << "{ use  :book <index>              to read a book                              }\n"
                   << "{ use  :loc <index>               to locate all occurrences of a word         }\n"
                   << "{ use  :p <b> <ch> <p> <w>        show a word's parent and index within parent}\n"
-                  << (curses
-                      ? "{ use  :curses                    return to curses mode                       }\n"
+                  << (Interface::TerminalWindows::grab().as_reachable()
+                      ? "{ use  :curses                    to go to the terminal windows               }\n"
+                      : "")
+                  << (Interface::Window::grab().as_reachable()
+                      ? "{ use  :window                    to go to the window                         }\n"
                       : "")
                   << "{ use  :q                         to quit                                     }\n"
                   << "{ use  :help                      to toggle help                              }\n"
@@ -43,7 +47,7 @@ static void print_prompt(bool help, bool curses)
 
 
 
-bool completable_shell(std::vector<std::string> const & commands, bool show_timing, bool curses)
+Interface::Type completable_shell(std::vector<std::string> const & commands, bool show_timing)
 {
     bool const batch{!commands.empty()};
     size_t next_command{0};
@@ -67,17 +71,17 @@ bool completable_shell(std::vector<std::string> const & commands, bool show_timi
         if (batch)
         {
             if (next_command == commands.size())
-                return false;
+                return Interface::nil;
             line = commands[next_command++];
             std::cout << "\n\n$ " << line << std::endl;
         }
         else
         {
-            print_prompt(help, curses);
+            print_prompt(help);
 
             std::getline(std::cin, line);
             if (std::cin.fail() && std::cin.eof() && !isatty(STDIN_FILENO))
-                return false;
+                return Interface::nil;
             if (std::cin.fail() || std::cin.eof() == 1)
             {
                 std::cin.clear();
@@ -466,13 +470,19 @@ bool completable_shell(std::vector<std::string> const & commands, bool show_timi
         }
         else if (terms[0] == ":curses")
         {
-            if (curses)
-                return false;
+            if (Interface::TerminalWindows::grab().as_reachable())
+                return Interface::TerminalWindows::grab();
             std::cout << "the terminal windows are not in this run" << std::endl;
+        }
+        else if (terms[0] == ":window")
+        {
+            if (Interface::Window::grab().as_reachable())
+                return Interface::Window::grab();
+            std::cout << "the window is not in this run" << std::endl;
         }
         else if (terms[0] == ":q")
         {
-            return true;
+            return Interface::nil;
         }
         else if (terms[0] == ":help")
         {

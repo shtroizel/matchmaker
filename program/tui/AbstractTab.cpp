@@ -212,18 +212,7 @@ void AbstractTab::on_KEY(int key)
 
     switch (key)
     {
-        case KEY_F(1)    :
-        case KEY_F(2)    :
-        case KEY_F(3)    :
-        case KEY_F(4)    :
-        case KEY_F(5)    :
-        case KEY_F(6)    :
-        case KEY_F(7)    :
-        case KEY_F(8)    :
-        case KEY_F(9)    :
-        case KEY_F(10)   :
-        case KEY_F(11)   :
-        case KEY_F(12)   : on_ANY_F();       return;
+        case KEY_F(5)    : on_F5();          return;
         case ','         : on_COMMA();       return;
         case SHIFT_LEFT  : on_SHIFT_LEFT();  return;
         case SHIFT_RIGHT : on_SHIFT_RIGHT(); return;
@@ -246,7 +235,7 @@ void AbstractTab::on_KEY(int key)
 }
 
 
-void AbstractTab::on_ANY_F()
+void AbstractTab::on_F5()
 {
     if (layer_Help_enabled)
         return;

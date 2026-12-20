@@ -274,6 +274,9 @@ foreach(drawing ncurses fltk)
 endforeach()
 
 find_package(Python3 COMPONENTS Interpreter)
+
+# each test that needs a display starts one of its own, one test at a time
+set(on_display ${CMAKE_CURRENT_SOURCE_DIR}/test/on_display.sh)
 set(curses_driver ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test/curses_driver.py)
 
 # build_and_install.py takes its long options in --name=value form (-h last, so nothing is built)
@@ -313,6 +316,15 @@ add_test(
 )
 set_tests_properties(tui_only_stops_without_a_terminal PROPERTIES TIMEOUT 60)
 
+# the shell says so when :window asks for a window that can't open in this run
+add_test(
+    NAME shell_window_not_in_run
+    COMMAND env -u DISPLAY sh -c "printf ':window\\n' | \"$<TARGET_FILE:matchmaker>\" -n -s"
+)
+set_tests_properties(shell_window_not_in_run PROPERTIES
+    TIMEOUT 60 PASS_REGULAR_EXPRESSION "the window is not in this run"
+)
+
 if(ncurses)
     add_test(
         NAME curses_shell_only
@@ -343,9 +355,25 @@ if(ncurses AND test_library)
     add_test(
         NAME curses_filter_busy_animation
         COMMAND ${curses_driver} $<TARGET_FILE:matchmaker> ${library_args} --tui-only --
-            "wait:Completion \\(" text:q key:F1 key:F1 "wait:Completion \\(" key:ESC
+            "wait:Completion \\(" text:q key:F5 key:F5 "wait:Completion \\(" key:ESC
     )
     set_tests_properties(curses_filter_busy_animation PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
+
+    # F2 goes to the shell and F5 toggles the filter; F1 does nothing, nor do F3, since the terminal
+    # windows are open, and F4, since --tui-only leaves the window out even where a display answers.
+    # Back from the shell, the search holds what it held
+    if(fltk)
+        set(display_run ${on_display} run)
+    endif()
+    add_test(
+        NAME curses_f_keys
+        COMMAND ${display_run} ${curses_driver} $<TARGET_FILE:matchmaker> ${library_args} --tui-only --
+            "wait:Completion \\(" key:F3 key:F4 key:F1 key:F5 "wait:Filter" key:F5
+            "text:\\$" "wait:completable +.[$] "
+            key:F2 "wait:enter :help" text::len key:RET "wait:letter terms begin"
+            text::curses key:RET text:1 "wait:completable +.[$]1 " key:ESC
+    )
+    set_tests_properties(curses_f_keys PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77 RESOURCE_LOCK display)
 
     add_test(
         NAME curses_shell_round_trip
@@ -399,8 +427,6 @@ if(ncurses)
 endif()
 
 if(fltk)
-    # each test that needs a display starts one of its own, one test at a time
-    set(on_display ${CMAKE_CURRENT_SOURCE_DIR}/test/on_display.sh)
 
     add_test(NAME starts_with_no_base COMMAND ${on_display} stays $<TARGET_FILE:matchmaker>)
     set_tests_properties(starts_with_no_base PROPERTIES
@@ -409,6 +435,39 @@ if(fltk)
 
     add_executable(gui_check test/gui_check.cpp)
     target_link_libraries(gui_check gui)
+
+    add_executable(x_keys test/x_keys.c)
+    target_link_libraries(x_keys X11::X11)
+
+    # with no terminal, F2, $ and F3 in the window do nothing, and closing the window quits
+    add_test(
+        NAME window_without_a_terminal
+        COMMAND ${on_display} run sh -c "'$<TARGET_FILE:matchmaker>' < /dev/null > /dev/null 2>&1 &
+            '$<TARGET_FILE:x_keys>' 'dig deeper' F2 dollar F3 && sleep 1 &&
+            '$<TARGET_FILE:x_keys>' 'dig deeper' close && wait $!"
+    )
+    set_tests_properties(window_without_a_terminal PROPERTIES
+        TIMEOUT 120 SKIP_RETURN_CODE 77 RESOURCE_LOCK display
+    )
+
+    if(ncurses AND test_library)
+        # the window, the terminal windows and the shell, each opened from another in one run, until
+        # closing the window quits
+        add_test(
+            NAME switch_between_interfaces
+            COMMAND ${on_display} run ${curses_driver} $<TARGET_FILE:matchmaker> ${library_args} -s --
+                "wait:enter :help" text::window key:RET
+                "sh:'$<TARGET_FILE:x_keys>' 'dig deeper' F3" "wait:Completion \\("
+                key:F4 "sh:'$<TARGET_FILE:x_keys>' 'dig deeper' F2"
+                text::len key:RET "wait:letter terms begin"
+                text::window key:RET "sh:'$<TARGET_FILE:x_keys>' 'dig deeper' dollar"
+                text::books key:RET "wait:number of books"
+                text::window key:RET "sh:'$<TARGET_FILE:x_keys>' 'dig deeper' close"
+        )
+        set_tests_properties(switch_between_interfaces PROPERTIES
+            TIMEOUT 300 SKIP_RETURN_CODE 77 RESOURCE_LOCK display
+        )
+    endif()
 
     if(test_library)
         # -s starts the shell where the window would open
