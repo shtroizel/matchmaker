@@ -1,6 +1,7 @@
 #include "completable_shell.h"
 
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <iomanip>
 #include <iostream>
@@ -13,6 +14,37 @@
 #include "Interface.h"
 #include "matchmaker.h"
 
+
+
+// an interface's name for :go, its own in lowercase
+static std::string go_name(Interface::Type const & i)
+{
+    std::string name = i.as_string();
+    std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return std::tolower(c); });
+    return name;
+}
+
+
+static Interface::Type interface_named(std::string const & name)
+{
+    for (Interface::Type const & i : Interface::variants())
+        if (i != Interface::Shell::grab() && go_name(i) == name)
+            return i;
+    return Interface::nil;
+}
+
+
+static void print_go_names()
+{
+    std::string names;
+    for (Interface::Type const & i : Interface::variants())
+        if (i != Interface::Shell::grab() && i.as_reachable())
+            names += (names.empty() ? "" : ", ") + go_name(i);
+    if (names.empty())
+        std::cout << ":go has nothing to open in this run" << std::endl;
+    else
+        std::cout << ":go takes one of: " << names << std::endl;
+}
 
 
 static void print_prompt(bool help)
@@ -33,10 +65,10 @@ static void print_prompt(bool help)
                   << "{ use  :loc <index>               to locate all occurrences of a word         }\n"
                   << "{ use  :p <b> <ch> <p> <w>        show a word's parent and index within parent}\n"
                   << (Interface::Words::grab().as_reachable()
-                      ? "{ use  :curses                    to go to the terminal windows               }\n"
+                      ? "{ use  :go words                  to go to the terminal windows               }\n"
                       : "")
                   << (Interface::Books::grab().as_reachable()
-                      ? "{ use  :window                    to go to the window                         }\n"
+                      ? "{ use  :go books                  to go to the window                         }\n"
                       : "")
                   << "{ use  :q                         to quit                                     }\n"
                   << "{ use  :help                      to toggle help                              }\n"
@@ -468,17 +500,15 @@ Interface::Type completable_shell(std::vector<std::string> const & commands, boo
             if (count == 0)
                 std::cout << "  ----> NONE!" << std::endl;
         }
-        else if (terms[0] == ":curses")
+        else if (terms[0] == ":go")
         {
-            if (Interface::Words::grab().as_reachable())
-                return Interface::Words::grab();
-            std::cout << "the terminal windows are not in this run" << std::endl;
-        }
-        else if (terms[0] == ":window")
-        {
-            if (Interface::Books::grab().as_reachable())
-                return Interface::Books::grab();
-            std::cout << "the window is not in this run" << std::endl;
+            Interface::Type const to = terms.size() == 2 ? interface_named(terms[1]) : Interface::nil;
+            if (!to.is_nil() && to.as_reachable())
+                return to;
+            if (to.is_nil())
+                print_go_names();
+            else
+                std::cout << terms[1] << " is not in this run" << std::endl;
         }
         else if (terms[0] == ":q")
         {

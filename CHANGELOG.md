@@ -250,7 +250,7 @@ other entry is the library's. Each release is tagged vX.Y.Z.
 - Switching among the shell, the terminal windows and the window while the program runs: F2 goes to
   the shell, F3 to the terminal windows and F4 to the window, in the terminal windows and in the
   window, each when it can run in this run; `$` goes to the shell from either, and the shell's
-  `:curses` and new `:window` go to the other two. Each comes back as it was left. Closing the window
+  new `:go words` and `:go books` go to the other two. Each comes back as it was left. Closing the window
   quits the program wherever it was opened from, as Esc does in the terminal windows and `:q` in the
   shell
 - Settings: the program opens, with no option, the interface that was open when it last ended, when
@@ -263,6 +263,9 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   terminal save nothing, and a program in no `bin` folder keeps no settings
 
 ### Changed
+- completable: `:curses`, there since its 1.6.0, is `:go words`, with no alias. `:go` takes the name of an
+  interface, `words` or `books`, and with no name, or one it doesn't know, lists those that can open
+  in this run; `:books` stays the list of books
 - build_and_install.py builds in one of three ways, and its usage text leads with them: with `--base`
   from nothing, removing the build directory first; with `-r` incrementally, compiling what is out of
   date; with `-f` incrementally and reading the data again. A build from nothing needs `--base`:
@@ -458,9 +461,9 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   window. With no option it starts the window when a display answers, else the terminal windows when a
   terminal is attached, else the shell, reading commands from stdin. `--tui-only` starts the terminal
   windows, and stops at its start with a line that says why when there is no terminal or the build has
-  none. `--shell-only` starts the shell alone, where `:curses` says the terminal windows are not in the
-  run. `-s`, `-c`, `-n`, `-l` and `borders_disabled` are completable's, and the window takes FLTK's own
-  options beside them
+  none. `--shell-only` starts the shell alone, where `:go words` says words is not in this run. `-s`,
+  `-c`, `-n`, `-l` and `borders_disabled` are completable's, and the window takes FLTK's own options
+  beside them
 - diggable: without `-l` it starts with no library, where it stopped, and its window shows no book.
   What the window holds of a base (the chapters in each sorting order, the term colors, the term stack,
   the completions, the locations) is built when a library loads and dropped when one unloads. A base

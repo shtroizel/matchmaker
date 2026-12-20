@@ -106,10 +106,10 @@ static void print_usage(std::ostream & out)
         << "keys to switch, and the shell's commands, each when its interface can run:\n"
         << "    F2, $           the shell\n"
 #ifdef MM_NCURSES
-        << "    F3, :curses     the terminal windows\n"
+        << "    F3, :go words   the terminal windows\n"
 #endif
 #ifdef MM_FLTK
-        << "    F4, :window     the window\n"
+        << "    F4, :go books   the window\n"
 #endif
         << std::flush;
 #ifdef MM_FLTK

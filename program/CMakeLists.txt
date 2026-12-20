@@ -321,20 +321,27 @@ add_test(
 )
 set_tests_properties(tui_only_stops_without_a_terminal PROPERTIES TIMEOUT 60)
 
-# the shell says so when :window asks for a window that can't open in this run
+# the shell says so when :go names an interface that can't open in this run, and with no name, a name
+# it doesn't know or the shell's own, that nothing can open
 add_test(
-    NAME shell_window_not_in_run
-    COMMAND env -u DISPLAY sh -c "printf ':window\\n' | \"$<TARGET_FILE:matchmaker>\" -n -s"
+    NAME shell_go_books_not_in_run
+    COMMAND env -u DISPLAY sh -c "printf ':go books\\n' | \"$<TARGET_FILE:matchmaker>\" -n -s"
 )
-set_tests_properties(shell_window_not_in_run PROPERTIES
-    TIMEOUT 60 PASS_REGULAR_EXPRESSION "the window is not in this run"
+set_tests_properties(shell_go_books_not_in_run PROPERTIES
+    TIMEOUT 60 PASS_REGULAR_EXPRESSION "books is not in this run"
 )
+add_test(
+    NAME shell_go_nothing_to_open
+    COMMAND env -u DISPLAY sh -c "test $(printf ':go\\n:go nowhere\\n:go shell\\n' |
+        '$<TARGET_FILE:matchmaker>' -n -s | grep -c 'nothing to open in this run') -eq 3"
+)
+set_tests_properties(shell_go_nothing_to_open PROPERTIES TIMEOUT 60)
 
 if(ncurses)
     add_test(
         NAME curses_shell_only
         COMMAND ${curses_driver} $<TARGET_FILE:matchmaker> --shell-only --
-            "wait:enter :help" text::curses key:RET "wait:not in this run" text::q key:RET
+            "wait:enter :help" "text::go words" key:RET "wait:words is not in this run" text::q key:RET
     )
     set_tests_properties(curses_shell_only PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
 endif()
@@ -348,6 +355,16 @@ if(ncurses AND test_library)
             "wait:Completion \\(" key:ESC
     )
     set_tests_properties(curses_without_a_display PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
+
+    # :go with no name, or a name it doesn't know, lists what can open: on a terminal with no display,
+    # words alone
+    add_test(
+        NAME curses_go_lists
+        COMMAND ${curses_driver} ${env_program} -u DISPLAY $<TARGET_FILE:matchmaker> ${library_args} -s --
+            "wait:enter :help" text::go key:RET "wait:takes one of: words$"
+            "text::go nowhere" key:RET "wait:takes one of: words$" text::q key:RET
+    )
+    set_tests_properties(curses_go_lists PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
 
     add_test(
         NAME curses_delete_from_other_window
@@ -373,15 +390,15 @@ if(ncurses AND test_library)
             "wait:Completion \\(" key:F3 key:F4 key:F1 key:F5 "wait:Filter" key:F5
             "text:\\$" "wait:completable +.[$] "
             key:F2 "wait:enter :help" text::len key:RET "wait:letter terms begin"
-            text::curses key:RET text:1 "wait:completable +.[$]1 " key:ESC
+            "text::go words" key:RET text:1 "wait:completable +.[$]1 " key:ESC
     )
     set_tests_properties(curses_f_keys PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77 RESOURCE_LOCK display)
 
     add_test(
         NAME curses_shell_round_trip
         COMMAND ${curses_driver} $<TARGET_FILE:matchmaker> ${library_args} --tui-only -s --
-            "wait:enter :help" text::curses key:RET "wait:Completion \\("
-            text:$ "wait:enter :help" text::curses key:RET "wait:Completion \\("
+            "wait:enter :help" "text::go words" key:RET "wait:Completion \\("
+            text:$ "wait:enter :help" "text::go words" key:RET "wait:Completion \\("
             text:$ "wait:enter :help" text::q key:RET
     )
     set_tests_properties(curses_shell_round_trip PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
@@ -393,7 +410,7 @@ if(ncurses AND test_library)
         COMMAND ${curses_driver} $<TARGET_FILE:matchmaker> ${library_args} --tui-only --
             "wait:Completion \\(" "text:\\$" "wait:completable +.[$] " key:BACKSPACE
             "text:\\," "wait:completable +., " key:BACKSPACE
-            "text:\\\\$" "wait:enter :help" text::curses key:RET "wait:Completion \\("
+            "text:\\\\$" "wait:enter :help" "text::go words" key:RET "wait:Completion \\("
             "text:\\" key:DOWN text:, "wait:enter shell mode" text:, key:ESC
     )
     set_tests_properties(curses_escape PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
@@ -458,13 +475,13 @@ if(fltk)
         add_test(
             NAME switch_between_interfaces
             COMMAND ${on_display} run ${curses_driver} $<TARGET_FILE:matchmaker> ${library_args} -s --
-                "wait:enter :help" text::window key:RET
+                "wait:enter :help" "text::go books" key:RET
                 "sh:'$<TARGET_FILE:x_keys>' 'dig deeper' F3" "wait:Completion \\("
                 key:F4 "sh:'$<TARGET_FILE:x_keys>' 'dig deeper' F2"
                 text::len key:RET "wait:letter terms begin"
-                text::window key:RET "sh:'$<TARGET_FILE:x_keys>' 'dig deeper' dollar"
+                "text::go books" key:RET "sh:'$<TARGET_FILE:x_keys>' 'dig deeper' dollar"
                 text::books key:RET "wait:number of books"
-                text::window key:RET "sh:'$<TARGET_FILE:x_keys>' 'dig deeper' close"
+                "text::go books" key:RET "sh:'$<TARGET_FILE:x_keys>' 'dig deeper' close"
         )
         set_tests_properties(switch_between_interfaces PROPERTIES
             TIMEOUT 300 SKIP_RETURN_CODE 77 RESOURCE_LOCK display
