@@ -301,6 +301,16 @@ set_tests_properties(build_script_refuses_q PROPERTIES
     TIMEOUT 60 PASS_REGULAR_EXPRESSION "^option -q not recognized"
 )
 
+# the script's usage names the program and its folder
+add_test(
+    NAME build_script_names_the_program
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/build_and_install.py -h
+)
+set_tests_properties(build_script_names_the_program PROPERTIES
+    TIMEOUT 60 PASS_REGULAR_EXPRESSION "^options for building the program:.*<program folder>/install"
+    FAIL_REGULAR_EXPRESSION "completable"
+)
+
 add_test(
     NAME tui_only_and_shell_only
     COMMAND sh -c "out=$('$<TARGET_FILE:matchmaker>' --tui-only --shell-only 2>&1); rc=$?; echo \"$out\";

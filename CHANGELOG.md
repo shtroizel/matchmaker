@@ -266,6 +266,8 @@ other entry is the library's. Each release is tagged vX.Y.Z.
 - completable: `:curses`, there since its 1.6.0, is `:go words`, with no alias. `:go` takes the name of an
   interface, `words` or `books`, and with no name, or one it doesn't know, lists those that can open
   in this run; `:books` stays the list of books
+- The program's `program/scripts/build_and_install.py` names the program in its usage, and its folder
+  as `<program folder>`, in place of completable and `<completable root>`
 - build_and_install.py builds in one of three ways, and its usage text leads with them: with `--base`
   from nothing, removing the build directory first; with `-r` incrementally, compiling what is out of
   date; with `-f` incrementally and reading the data again. A build from nothing needs `--base`:
