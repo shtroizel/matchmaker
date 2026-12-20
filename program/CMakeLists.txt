@@ -356,6 +356,18 @@ if(ncurses AND test_library)
     )
     set_tests_properties(curses_shell_round_trip PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
 
+    # a key after '\' is input, even one the program takes; '\\' leaves no '\' waiting, and a key that
+    # types nothing drops it
+    add_test(
+        NAME curses_escape
+        COMMAND ${curses_driver} $<TARGET_FILE:matchmaker> ${library_args} --tui-only --
+            "wait:Completion \\(" "text:\\$" "wait:completable +.[$] " key:BACKSPACE
+            "text:\\," "wait:completable +., " key:BACKSPACE
+            "text:\\\\$" "wait:enter :help" text::curses key:RET "wait:Completion \\("
+            "text:\\" key:DOWN text:, "wait:enter shell mode" text:, key:ESC
+    )
+    set_tests_properties(curses_escape PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
+
     get_filename_component(test_library_dir "${test_library}" DIRECTORY)
     set(libs ${CMAKE_CURRENT_BINARY_DIR}/test_library)
     add_test(

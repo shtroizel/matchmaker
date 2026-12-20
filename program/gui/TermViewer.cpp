@@ -119,6 +119,11 @@ int TermViewer::handle(int event)
             {
                 CompletionStack & cs = Data::nil.as_mutable_completion_stack();
 
+                // a key after '\\' is typed into the search; a modifier alone leaves the '\\' waiting
+                bool const after_escape = escaped;
+                if (Fl::event_key() < FL_Shift_L || Fl::event_key() > FL_Alt_R)
+                    escaped = false;
+
                 // std::cout << "TermViewer::handle() --> FL_KEYBOARD --> '" << Fl::event_key() << "'" << std::endl;
                 switch (Fl::event_key())
                 {
@@ -339,12 +344,21 @@ int TermViewer::handle(int event)
                                     mw->hide();
                                 }
                             }
+                            else if (after_escape)
+                            {
+                                cs.push(key);
+                            }
+                            else if (key == '\\')
+                            {
+                                escaped = true;
+                            }
+                            else if (key == '!')
+                            {
+                                go_to_mode = true;
+                            }
                             else
                             {
-                                if (key == '!')
-                                    go_to_mode = true;
-                                else
-                                    cs.push(key);
+                                cs.push(key);
                             }
                         }
                 };

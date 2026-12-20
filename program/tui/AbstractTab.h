@@ -125,6 +125,9 @@ public:
      */
     void on_KEY(int key);
 
+    // a printable key for the active window alone, as typed after '\\'
+    void on_escaped_KEY(int key);
+
     /**
      * Indicator positions start at 0 and go from right to left
      *

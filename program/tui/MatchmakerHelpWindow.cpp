@@ -54,6 +54,7 @@ static std::vector<std::string> const content =
         content.push_back("               switch tab   shift + arrow left/right, ");
         content.push_back("                            or arrow left/right when help shown");
         content.push_back("   update search location   letters, symbols");
+        content.push_back("      type a key as input   '\\' then the key");
         content.push_back("    search given location   Tab");
         content.push_back("         change selection   arrow up/down");
         content.push_back("        select dictionary   Return");

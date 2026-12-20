@@ -74,6 +74,8 @@ without `-Ddiggable_images` the program is built and installed with no picture
 * the terminal windows: press `$` for the shell, and `:curses` there to come back
 * the window: the "Book Viewer", the "Term Viewer" and the "Location Viewer" are its three columns. Type
   into the white input area for completions, and type `~~~` to browse the pictures
+* in both, `\` then a key types that key, even one that does something else there, such as `$` or `,`
+  in the terminal windows and `!` in the window
 
 ## tests
 ```

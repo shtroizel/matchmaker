@@ -194,6 +194,17 @@ AbstractWindow * AbstractTab::get_active_window(Layer::Type layer)
 }
 
 
+void AbstractTab::on_escaped_KEY(int key)
+{
+    if (!is_active())
+        return;
+
+    auto active_win = get_active_window();
+    if (nullptr != active_win)
+        active_win->on_KEY(key);
+}
+
+
 void AbstractTab::on_KEY(int key)
 {
     if (!is_active())

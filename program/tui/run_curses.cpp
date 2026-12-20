@@ -57,6 +57,7 @@ void run_curses(bool show_timing, bool borders)
 
     bool resized_draw{true};
     int ch{0};
+    bool escaped{false};
     AbstractTab * active_tab{nullptr};
 
     while (true)
@@ -86,8 +87,19 @@ void run_curses(bool show_timing, bool borders)
         // tab_desc_win is on all tabs and is always enabled so it is the chosen one
         ch = wgetch(tab_desc_win->get_WINDOW());
 
+        bool const after_escape = escaped;
+        escaped = false;
+
+        if (after_escape && ch > 31 && ch < 127)
+        {
+            active_tab->on_escaped_KEY(ch);
+        }
+        else if (ch == '\\')
+        {
+            escaped = true;
+        }
         // enter shell mode?
-        if (ch == '$' || ch == '~' || ch == '`')
+        else if (ch == '$' || ch == '~' || ch == '`')
         {
             def_prog_mode();
             endwin();

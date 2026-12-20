@@ -244,6 +244,9 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   writes what the arguments that state its defaults give. reader_refuses tests:
   it prints its usage for an argument it can't take. reader_stops: it stops at a task that fails and
   runs no task after it. The test suite builds data_reader
+- `\` then a key types that key into the search, in the terminal windows and in the window, so the
+  keys they take are searchable: `$`, `~`, `` ` `` and `,` in the terminal windows (no comma could be
+  typed there before), `!` in the window. `\\` types a backslash
 
 ### Changed
 - build_and_install.py builds in one of three ways, and its usage text leads with them: with `--base`

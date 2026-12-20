@@ -58,6 +58,7 @@ private:
     int hover_box[4] = { -1, -1, -1, -1 };
     bool hover_box_visible{false};
     bool go_to_mode{false};
+    bool escaped{false};
     std::array<int8_t, 7> bang_input;
     int8_t bang_entered_digit_count{0};
     int mouse_start_x{0};

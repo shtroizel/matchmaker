@@ -1,17 +1,20 @@
 // gui_check <libmatchmaker.so>
-// Checks that diggable's window follows its library: what it holds of a base is built when a library
-// loads, dropped when it unloads, and built the same at the next load. Needs a display; the window is
-// built and never shown.
+// Checks that the window follows its library: what it holds of a base is built when a library loads,
+// dropped when it unloads, and built the same at the next load; and that a key after '\' is typed
+// into the search. Needs a display; the window is built and never shown.
 #include <iostream>
 #include <string>
 #include <utility>
 #include <vector>
+
+#include <FL/Fl.H>
 
 #include "BookViewer.h"
 #include "Data.h"
 #include "LocationViewer.h"
 #include "MainWindow.h"
 #include "Settings.h"
+#include "TermViewer.h"
 #include "Viewer.h"
 #include "matchmaker.h"
 
@@ -78,6 +81,24 @@ static Held held()
 }
 
 
+// the term viewer takes a key, as from the keyboard
+static void press(int key, std::string const & text)
+{
+    static std::string pressed;
+    pressed = text;
+    Fl::e_keysym = key;
+    Fl::e_text = pressed.data();
+    Fl::e_length = (int) pressed.size();
+    static_cast<Fl_Widget *>(Data::nil.as_term_viewer())->handle(FL_KEYBOARD);
+}
+
+
+static std::string const & search()
+{
+    return Data::nil.as_completion_stack().top().prefix;
+}
+
+
 static void check_empty(Held const & h, std::string const & when)
 {
     for (auto const & order : h.chapters)
@@ -141,6 +162,32 @@ int main(int argc, char ** argv)
         check(2 == Data::nil.as_term_stack().size(), "a click selects a term");
         check(Data::nil.as_location_viewer()->count() > 0, "the location viewer shows its locations");
     }
+
+    auto const no_bang = []() { return std::string::npos == search().find('!'); };
+    press(FL_Escape, "\033");
+    press('!', "!");
+    press('a', "a");
+    check(search().empty(), "'!' starts the go-to mode, which takes no letter");
+    press(FL_Escape, "\033");
+    press('\\', "\\");
+    press(FL_Shift_L, "");
+    press('1', "!");
+    check(search() == "!", "'\\' then '!' types '!', with Shift pressed between them");
+    press(FL_Escape, "\033");
+    press('\\', "\\");
+    press('\\', "\\");
+    press('!', "!");
+    press('a', "a");
+    check(no_bang(), "'\\' then '\\' leaves no '\\' waiting");
+    press(FL_Escape, "\033");
+    press(FL_Escape, "\033");
+    press('\\', "\\");
+    press(FL_Up, "");
+    press('!', "!");
+    press('a', "a");
+    check(no_bang(), "a key that types nothing drops the '\\' before it");
+    press(FL_Escape, "\033");
+    press(FL_Escape, "\033");
 
     matchmaker::unset_library();
     matchmaker::publish_library_state();
