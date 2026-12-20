@@ -261,6 +261,9 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   interface is named for what it offers, and where it is drawn is left to what can run. `-s`,
   `--tui-only` and `--shell-only` choose for themselves, `-c` and the shell reading commands with no
   terminal save nothing, and a program in no `bin` folder keeps no settings
+- The program's `program/scripts/build_and_install.py` hands each `-D<name>=<value>` to CMake as given,
+  so `-Dncurses=OFF`, `-Dfltk=OFF` and `-Ddiggable_images=<folder>` build through the script. CMake
+  starts where the script was started, so a folder in a `-D` is read from there
 
 ### Changed
 - completable: `:curses`, there since its 1.6.0, is `:go words`, with no alias. `:go` takes the name of an

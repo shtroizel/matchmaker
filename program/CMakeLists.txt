@@ -311,6 +311,36 @@ set_tests_properties(build_script_names_the_program PROPERTIES
     FAIL_REGULAR_EXPRESSION "completable"
 )
 
+# the script hands each -D<name>=<value> to cmake: the first and the last here fail a configure that the
+# two switches between them don't reach
+set(build_script "'${Python3_EXECUTABLE}' '${CMAKE_CURRENT_SOURCE_DIR}/scripts/build_and_install.py'")
+set(script_no_drawing ${CMAKE_CURRENT_BINARY_DIR}/script_no_drawing)
+add_test(
+    NAME build_script_hands_defines_to_cmake
+    COMMAND sh -c "${build_script} -h | grep -q -- '-D<name>=<value>' &&
+        ${build_script} -b '${script_no_drawing}/build' -i '${script_no_drawing}/install' \\
+            -DCMAKE_DISABLE_FIND_PACKAGE_FLTK=ON -Dfltk=OFF -Dncurses=OFF \\
+            -DCMAKE_DISABLE_FIND_PACKAGE_Curses=ON &&
+        '${script_no_drawing}/install/bin/matchmaker' -n -c zzzzzz | grep -q 'zzzzzz' &&
+        ! '${script_no_drawing}/install/bin/matchmaker' -h | grep -q -- '--tui-only'"
+)
+set_tests_properties(build_script_hands_defines_to_cmake PROPERTIES TIMEOUT 600)
+
+# a folder in a -D is read from where the script is started, as cmake reads it, and a relative install
+# directory from the build directory
+if(fltk)
+    set(script_pictures ${CMAKE_CURRENT_BINARY_DIR}/script_pictures)
+    add_test(
+        NAME build_script_installs_the_pictures
+        COMMAND sh -c "rm -rf '${script_pictures}' && mkdir -p '${script_pictures}/given' &&
+            echo picture > '${script_pictures}/given/one' && cd '${script_pictures}' &&
+            ${build_script} -b '${script_pictures}/build' -i install -Dncurses=OFF \\
+                -Ddiggable_images=given &&
+            cmp given/one build/install/share/diggable/images/one"
+    )
+    set_tests_properties(build_script_installs_the_pictures PROPERTIES TIMEOUT 600)
+endif()
+
 add_test(
     NAME tui_only_and_shell_only
     COMMAND sh -c "out=$('$<TARGET_FILE:matchmaker>' --tui-only --shell-only 2>&1); rc=$?; echo \"$out\";

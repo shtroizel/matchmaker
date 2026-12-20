@@ -50,6 +50,8 @@ program/scripts/build_and_install.py -h
 program/scripts/build_and_install.py
 program/install/bin/matchmaker -l matchmaker/install/lib/matchmaker/libmatchmaker.so
 ```
+the script hands each `-D<name>=<value>` to CMake as given: `-Dncurses=OFF` builds without the terminal
+windows and `-Dfltk=OFF` without the window
 with no option it opens the interface that was open when it last ended, when that can run, or else the
 window when a display answers, else the terminal windows when a terminal is attached, else the shell,
 reading commands from stdin. `--tui-only` starts the terminal windows and `--shell-only` the shell
@@ -62,12 +64,9 @@ the pictures of the Crumbs book lie in a repository of their own, through Git LF
 ```
 git clone https://github.com/shtroizel/matchmaker-datasets.git
 ```
-these steps build the program and install the pictures with it:
+this builds the program and installs the pictures with it:
 ```
-cmake -S program -B program/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$PWD/program/install \
-    -Ddiggable_images=<matchmaker-datasets>/crumbs/images
-cmake --build program/build
-cmake --install program/build
+program/scripts/build_and_install.py -Ddiggable_images=<matchmaker-datasets>/crumbs/images
 ```
 without `-Ddiggable_images` the program is built and installed with no picture
 

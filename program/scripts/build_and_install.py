@@ -21,9 +21,13 @@ def usage():
     print('                                * relative paths are relative to build_dir\n')
     print('    -c  --clang               force use of clang compiler (defaults to system compiler)\n')
     print('    -d  --debug               debug build (default is release)\n')
+    print('    -D<name>=<value>          handed to cmake as given (repeat to give several)')
+    print('                                * -Dncurses=OFF builds without the terminal windows')
+    print('                                * -Dfltk=OFF builds without the window')
+    print('                                * -Ddiggable_images=<folder> installs the pictures\n')
 
 
-def build_and_install(build_dir, install_dir, use_clang, debug):
+def build_and_install(build_dir, install_dir, use_clang, debug, defines):
     start_dir = os.getcwd()
 
     program_folder = os.path.dirname(os.path.realpath(__file__)) + '/../'
@@ -42,11 +46,13 @@ def build_and_install(build_dir, install_dir, use_clang, debug):
     shutil.rmtree(build_dir, ignore_errors=True)
     os.makedirs(build_dir)
     os.chdir(build_dir)
+    build_dir = os.getcwd()
 
     if not os.path.exists(install_dir):
         os.makedirs(install_dir)
+    install_dir = os.path.abspath(install_dir)
 
-    cmake_cmd = ['cmake', '-DCMAKE_INSTALL_PREFIX=' + install_dir]
+    cmake_cmd = ['cmake', '-S', program_folder, '-B', build_dir, '-DCMAKE_INSTALL_PREFIX=' + install_dir]
     if use_clang:
         cmake_cmd.append('-DCMAKE_C_COMPILER=/usr/bin/clang')
         cmake_cmd.append('-DCMAKE_CXX_COMPILER=/usr/bin/clang++')
@@ -56,9 +62,9 @@ def build_and_install(build_dir, install_dir, use_clang, debug):
     else:
         cmake_cmd.append('-DCMAKE_BUILD_TYPE=Release')
 
-    cmake_cmd.append(program_folder)
+    cmake_cmd += ['-D' + define for define in defines]
 
-    if subprocess.run(cmake_cmd).returncode != 0:
+    if subprocess.run(cmake_cmd, cwd=start_dir).returncode != 0:
         print('cmake failed')
         os.chdir(start_dir)
         exit(1)
@@ -87,7 +93,7 @@ def build_and_install(build_dir, install_dir, use_clang, debug):
 
 def main():
     try:
-        opts, args = getopt.getopt(sys.argv[1:], 'hcb:i:d',
+        opts, args = getopt.getopt(sys.argv[1:], 'hcb:i:dD:',
                 ['help', 'clang', 'build_dir=', 'install_dir=', 'debug'])
     except getopt.GetoptError as err:
         print(err)
@@ -98,6 +104,7 @@ def main():
     build_dir = ''
     install_dir = ''
     debug = False
+    defines = []
 
     for o, a in opts:
         if o in ('-h', '--help'):
@@ -111,11 +118,13 @@ def main():
             install_dir = a
         elif o in ('-d', '--debug'):
             debug = True
+        elif o == '-D':
+            defines.append(a)
         else:
             assert False, "unhandled option"
 
 
-    build_and_install(build_dir, install_dir, use_clang, debug)
+    build_and_install(build_dir, install_dir, use_clang, debug, defines)
 
     exit(0)
 
