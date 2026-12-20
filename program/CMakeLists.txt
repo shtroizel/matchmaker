@@ -318,6 +318,38 @@ add_test(
 )
 set_tests_properties(tui_only_and_shell_only PROPERTIES TIMEOUT 60)
 
+# an option that takes a value, given none, is an invalid argument
+add_test(
+    NAME option_without_its_value
+    COMMAND sh -c "out=$('$<TARGET_FILE:matchmaker>' -n -l 2>&1); rc=$?; echo \"$out\";
+        test $rc -ne 0 && echo \"$out\" | grep -q -- 'invalid argument: -l'"
+)
+set_tests_properties(option_without_its_value PROPERTIES TIMEOUT 60)
+
+# -h lists each option in order, with the value it takes and its line, and --tui-only only where the
+# terminal windows are built
+set(usage_options
+    "-c <command>    run a shell command and exit (repeat to run several)"
+    "-s              start in the shell, reading commands from stdin"
+    "-n              leave timing out of shell output"
+    "-l <library>    load a matchmaker library at startup"
+)
+if(ncurses)
+    list(APPEND usage_options "--tui-only      the terminal windows and the shell, without the window")
+endif()
+list(APPEND usage_options "--shell-only    the shell alone" "-h              print this message")
+set(usage_expected "")
+foreach(line IN LISTS usage_options)
+    string(APPEND usage_expected " '    ${line}'")
+endforeach()
+add_test(
+    NAME usage_lists_each_option
+    COMMAND sh -c "options=$('$<TARGET_FILE:matchmaker>' -h | awk '/^keys to switch/ { f = 0 } f { print }
+            /^        the shell, reading commands from stdin$/ { f = 1 }'); echo \"$options\";
+        test \"$options\" = \"$(printf '%s\\n'${usage_expected})\""
+)
+set_tests_properties(usage_lists_each_option PROPERTIES TIMEOUT 60)
+
 # --tui-only stops at its start when it can't run, with a line that says why
 if(ncurses)
     set(tui_only_stop "needs a terminal")
@@ -390,6 +422,13 @@ if(ncurses AND test_library)
             "wait:Completion \\(" text:q key:F5 key:F5 "wait:Completion \\(" key:ESC
     )
     set_tests_properties(curses_filter_busy_animation PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
+
+    add_test(
+        NAME curses_borders_disabled
+        COMMAND ${curses_driver} $<TARGET_FILE:matchmaker> ${library_args} --tui-only borders_disabled --
+            "wait:Completion \\(" "expect:*:^ +> Completion \\(" key:ESC
+    )
+    set_tests_properties(curses_borders_disabled PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
 
     # F2 goes to the shell and F5 toggles the filter; F1 does nothing, nor do F3, since the terminal
     # windows are open, and F4, since --tui-only leaves the window out even where a display answers.
@@ -546,7 +585,7 @@ if(test_library)
         set(settings_x_keys -)
     endif()
     if(ncurses AND fltk)
-        list(APPEND settings_scenarios words_restored)
+        list(APPEND settings_scenarios words_restored window_first)
     endif()
     set(settings_ncurses 0)
     set(settings_fltk 0)

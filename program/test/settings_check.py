@@ -127,6 +127,12 @@ elif scenario == 'books_saved':
     drive(exe, [], steps)
     expect_saved(r, name)
 
+elif scenario == 'window_first':
+    # with a terminal and a display and nothing saved, the window opens ahead of the terminal windows
+    r, exe = root()
+    drive(exe, [], ["sh:'" + x_keys + "' 'dig deeper' close"], display=True)
+    expect_saved(r, 'Books')
+
 elif scenario == 'batch_saves_nothing':
     r, exe = root()
     batch(exe, ['-n', '-c', ':len'], '')
