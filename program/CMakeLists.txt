@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16.3)
 
-project(completable VERSION 1.6.0)
+project(matchmaker VERSION 4.1.0)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
@@ -8,10 +8,6 @@ set(CMAKE_CXX_STANDARD_REQUIRED True)
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Werror -Wextra")
 if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wno-dangling-reference")
-endif()
-
-if(EXISTS /etc/gentoo-release)
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -ltinfo")
 endif()
 
 if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
@@ -22,52 +18,139 @@ if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
     endif()
 endif()
 
+option(ncurses "build the terminal windows, drawn with ncurses" ON)
+option(fltk "build the window, drawn with FLTK" ON)
+
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../matchable/include)
 
-find_package(Curses REQUIRED)
 find_package(Threads REQUIRED)
 
-set(
-    completable_srcs
-    tui/AbstractCompletionDataWindow.cpp
-    tui/AbstractListWindow.cpp
-    tui/AbstractTab.cpp
-    tui/AbstractWindow.cpp
-    tui/AccessHelpWindow.cpp
-    tui/AntonymWindow.cpp
-    tui/AttributeWindow.cpp
-    tui/CompletableHelpWindow.cpp
-    tui/CompletableTab.cpp
-    tui/CompletableTabAgent.cpp
+
+# the shell, and the code every layer shares
+add_library(
+    shell STATIC
     common/CompletionStack.cpp
-    tui/CompletionWindow.cpp
-    tui/FilterWindow.cpp
-    tui/IndicatorWindow.cpp
-    tui/InputWindow.cpp
-    tui/LengthCompletionWindow.cpp
-    tui/MatchmakerHelpWindow.cpp
-    tui/MatchmakerLocationWindow.cpp
-    tui/MatchmakerSelectionWindow.cpp
-    tui/MatchmakerTab.cpp
-    tui/MatchmakerTabAgent.cpp
-    tui/OrdinalSummationWindow.cpp
-    tui/SettingsHelpWindow.cpp
-    tui/SettingsTab.cpp
-    tui/SettingsTabAgent.cpp
-    tui/SettingsWindow.cpp
-    tui/SynonymWindow.cpp
-    tui/TabDescriptionWindow.cpp
-    tui/completable.cpp
-    shell/completable_shell.cpp
-    tui/exec_long_task_with_busy_animation.cpp
     common/matchmaker.cpp
+    shell/completable_shell.cpp
 )
+target_include_directories(shell PUBLIC common shell)
+target_link_libraries(shell PUBLIC Threads::Threads ${CMAKE_DL_LIBS})
 
-add_executable(completable ${completable_srcs})
-target_include_directories(completable PRIVATE common shell)
-target_link_libraries(completable Threads::Threads ${CURSES_LIBRARIES} stdc++fs ${CMAKE_DL_LIBS})
 
-install(TARGETS completable DESTINATION bin)
+# the terminal windows
+if(ncurses)
+    find_package(Curses)
+    if(NOT CURSES_FOUND)
+        message(FATAL_ERROR "ncurses is not found: install it, or build without it with -Dncurses=OFF")
+    endif()
+
+    if(EXISTS /etc/gentoo-release)
+        set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -ltinfo")
+    endif()
+
+    add_library(
+        tui STATIC
+        tui/AbstractCompletionDataWindow.cpp
+        tui/AbstractListWindow.cpp
+        tui/AbstractTab.cpp
+        tui/AbstractWindow.cpp
+        tui/AccessHelpWindow.cpp
+        tui/AntonymWindow.cpp
+        tui/AttributeWindow.cpp
+        tui/CompletableHelpWindow.cpp
+        tui/CompletableTab.cpp
+        tui/CompletableTabAgent.cpp
+        tui/CompletionWindow.cpp
+        tui/FilterWindow.cpp
+        tui/IndicatorWindow.cpp
+        tui/InputWindow.cpp
+        tui/LengthCompletionWindow.cpp
+        tui/MatchmakerHelpWindow.cpp
+        tui/MatchmakerLocationWindow.cpp
+        tui/MatchmakerSelectionWindow.cpp
+        tui/MatchmakerTab.cpp
+        tui/MatchmakerTabAgent.cpp
+        tui/OrdinalSummationWindow.cpp
+        tui/SettingsHelpWindow.cpp
+        tui/SettingsTab.cpp
+        tui/SettingsTabAgent.cpp
+        tui/SettingsWindow.cpp
+        tui/SynonymWindow.cpp
+        tui/TabDescriptionWindow.cpp
+        tui/exec_long_task_with_busy_animation.cpp
+    )
+    target_include_directories(tui PUBLIC tui ${CURSES_INCLUDE_DIRS})
+    target_link_libraries(tui PUBLIC shell ${CURSES_LIBRARIES} stdc++fs)
+
+    add_executable(completable tui/completable.cpp)
+    target_link_libraries(completable tui)
+    install(TARGETS completable DESTINATION bin)
+endif()
+
+
+# the window
+if(fltk)
+    find_package(FLTK)
+    if(NOT FLTK_FOUND)
+        message(FATAL_ERROR "FLTK is not found: install it, or build without it with -Dfltk=OFF")
+    endif()
+
+    include(CheckCXXSourceCompiles)
+    set(fltk_headers_source "")
+    foreach(header Fl.H Enumerations.H fl_draw.H Fl_Box.H Fl_Double_Window.H Fl_Shared_Image.H Fl_Widget.H)
+        string(APPEND fltk_headers_source "#include <FL/${header}>\n")
+    endforeach()
+    string(APPEND fltk_headers_source "int main() { return 0; }\n")
+    set(CMAKE_REQUIRED_INCLUDES ${FLTK_INCLUDE_DIR})
+    set(CMAKE_REQUIRED_QUIET ON)
+    check_cxx_source_compiles("${fltk_headers_source}" fltk_headers_compile)
+    if(NOT fltk_headers_compile)
+        find_package(PkgConfig)
+        if(PKG_CONFIG_FOUND)
+            pkg_check_modules(cairo QUIET cairo)
+        endif()
+        if(NOT cairo_FOUND)
+            message(FATAL_ERROR "FLTK's headers don't compile alone and pkg-config finds no cairo to add")
+        endif()
+        list(APPEND CMAKE_REQUIRED_INCLUDES ${cairo_INCLUDE_DIRS})
+        check_cxx_source_compiles("${fltk_headers_source}" fltk_headers_compile_with_cairo)
+        if(NOT fltk_headers_compile_with_cairo)
+            message(FATAL_ERROR "FLTK's headers don't compile, alone or with cairo's include directories")
+        endif()
+        message(STATUS "FLTK's headers need cairo's: ${cairo_INCLUDE_DIRS}")
+        set(fltk_cairo_include_dirs ${cairo_INCLUDE_DIRS})
+    endif()
+    unset(CMAKE_REQUIRED_INCLUDES)
+    unset(CMAKE_REQUIRED_QUIET)
+
+    add_library(
+        gui STATIC
+        gui/AbstractViewer.cpp
+        gui/BookViewer.cpp
+        gui/CellViewer.cpp
+        gui/Data.cpp
+        gui/LocationViewer.cpp
+        gui/MainWindow.cpp
+        gui/TermViewer.cpp
+    )
+    target_include_directories(gui PUBLIC gui ${FLTK_INCLUDE_DIR} ${fltk_cairo_include_dirs})
+    target_link_libraries(gui PUBLIC shell ${FLTK_LIBRARIES} stdc++fs)
+
+    add_executable(diggable gui/diggable.cpp)
+    target_link_libraries(diggable gui)
+    install(TARGETS diggable DESTINATION bin)
+
+    set(diggable_images "" CACHE PATH "folder that holds the pictures of the book's image terms")
+    if(diggable_images)
+        if(NOT IS_DIRECTORY "${diggable_images}")
+            message(FATAL_ERROR "diggable_images names no folder: ${diggable_images}")
+        endif()
+        install(DIRECTORY ${diggable_images}/ DESTINATION share/diggable/images)
+    else()
+        message(STATUS "no pictures are installed: -Ddiggable_images=<folder> names their folder")
+    endif()
+endif()
+
 
 enable_testing()
 
@@ -79,13 +162,15 @@ set(test_library "${installed_library}" CACHE FILEPATH "the libmatchmaker.so the
 set(library_args -l ${test_library})
 string(REPLACE ";" " " library_args_sh "${library_args}")
 
-add_executable(shared_check test/shared_check.cpp common/CompletionStack.cpp common/matchmaker.cpp)
-target_include_directories(shared_check PRIVATE common)
-target_link_libraries(shared_check ${CMAKE_DL_LIBS})
+add_executable(shared_check test/shared_check.cpp)
+target_link_libraries(shared_check shell)
 
 if(test_library)
     add_test(NAME shared COMMAND shared_check ${test_library})
     set_tests_properties(shared PROPERTIES TIMEOUT 300 PASS_REGULAR_EXPRESSION "^0 problems\n$")
+endif()
+
+if(ncurses AND test_library)
 
     add_test(NAME shell_commands COMMAND completable ${library_args} -n -c ":len" -c "!zzzzzz" -c "zzzzzz")
     set_tests_properties(shell_commands PROPERTIES TIMEOUT 60 PASS_REGULAR_EXPRESSION "\\$ zzzzzz")
@@ -138,6 +223,37 @@ add_test(
 )
 set_tests_properties(builds_with_no_base PROPERTIES TIMEOUT 600)
 
+# a build with ncurses and FLTK switched off, where neither is found
+set(no_drawing ${CMAKE_CURRENT_BINARY_DIR}/no_drawing)
+add_test(
+    NAME builds_with_ncurses_and_fltk_off
+    COMMAND sh -c "rm -rf '${no_drawing}' &&
+        '${CMAKE_COMMAND}' -S '${CMAKE_CURRENT_SOURCE_DIR}' -B '${no_drawing}' -G '${CMAKE_GENERATOR}' \\
+            -DCMAKE_BUILD_TYPE=Release -Dncurses=OFF -Dfltk=OFF \\
+            -DCMAKE_DISABLE_FIND_PACKAGE_Curses=ON -DCMAKE_DISABLE_FIND_PACKAGE_FLTK=ON &&
+        '${CMAKE_COMMAND}' --build '${no_drawing}'"
+)
+set_tests_properties(builds_with_ncurses_and_fltk_off PROPERTIES TIMEOUT 600)
+
+# a drawing library switched on and not found stops the configure with a line that names its switch
+foreach(drawing ncurses fltk)
+    if(drawing STREQUAL "ncurses")
+        set(package Curses)
+    else()
+        set(package FLTK)
+    endif()
+    set(not_found ${CMAKE_CURRENT_BINARY_DIR}/${drawing}_not_found)
+    add_test(
+        NAME ${drawing}_not_found_stops
+        COMMAND sh -c "rm -rf '${not_found}' &&
+            ! '${CMAKE_COMMAND}' -S '${CMAKE_CURRENT_SOURCE_DIR}' -B '${not_found}' \\
+                -G '${CMAKE_GENERATOR}' -DCMAKE_DISABLE_FIND_PACKAGE_${package}=ON \\
+                > '${not_found}.log' 2>&1 &&
+            grep -q -- '-D${drawing}=OFF' '${not_found}.log'"
+    )
+    set_tests_properties(${drawing}_not_found_stops PROPERTIES TIMEOUT 300)
+endforeach()
+
 find_package(Python3 COMPONENTS Interpreter)
 set(curses_driver ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test/curses_driver.py)
 
@@ -158,7 +274,7 @@ set_tests_properties(build_script_refuses_q PROPERTIES
     TIMEOUT 60 PASS_REGULAR_EXPRESSION "^option -q not recognized"
 )
 
-if(test_library)
+if(ncurses AND test_library)
     add_test(
         NAME curses_delete_from_other_window
         COMMAND ${curses_driver} $<TARGET_FILE:completable> ${library_args} --
@@ -197,16 +313,50 @@ if(test_library)
     set_tests_properties(curses_book_after_failed_load PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
 endif()
 
-add_library(partial_library SHARED test/partial_library.c)
-set_target_properties(
-    partial_library PROPERTIES
-    OUTPUT_NAME matchmaker LIBRARY_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/partial_library
-)
-add_test(
-    NAME curses_partial_library_unloads
-    COMMAND ${curses_driver} $<TARGET_FILE:completable> --
-        "wait:search location" text:${CMAKE_CURRENT_BINARY_DIR}/partial_library key:TAB
-        wait:libmatchmaker.so key:RET
-        text:$ "wait:enter :help" "expect:*:matchmaker \\(0\\)" text::q key:RET
-)
-set_tests_properties(curses_partial_library_unloads PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
+if(ncurses)
+    add_library(partial_library SHARED test/partial_library.c)
+    set_target_properties(
+        partial_library PROPERTIES
+        OUTPUT_NAME matchmaker LIBRARY_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/partial_library
+    )
+    add_test(
+        NAME curses_partial_library_unloads
+        COMMAND ${curses_driver} $<TARGET_FILE:completable> --
+            "wait:search location" text:${CMAKE_CURRENT_BINARY_DIR}/partial_library key:TAB
+            wait:libmatchmaker.so key:RET
+            text:$ "wait:enter :help" "expect:*:matchmaker \\(0\\)" text::q key:RET
+    )
+    set_tests_properties(curses_partial_library_unloads PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
+endif()
+
+if(fltk)
+    # each test that needs a display starts one of its own, one test at a time
+    set(on_display ${CMAKE_CURRENT_SOURCE_DIR}/test/on_display.sh)
+
+    add_test(NAME starts_with_no_base COMMAND ${on_display} stays $<TARGET_FILE:diggable>)
+    set_tests_properties(starts_with_no_base PROPERTIES
+        TIMEOUT 120 SKIP_RETURN_CODE 77 RESOURCE_LOCK display
+    )
+
+    add_executable(gui_check test/gui_check.cpp)
+    target_link_libraries(gui_check gui)
+
+    if(test_library)
+        add_test(
+            NAME starts_with_library
+            COMMAND ${on_display} stays $<TARGET_FILE:diggable> -l ${test_library}
+        )
+        set_tests_properties(starts_with_library PROPERTIES
+            TIMEOUT 120 SKIP_RETURN_CODE 77 RESOURCE_LOCK display
+        )
+
+        add_test(
+            NAME window_follows_library
+            COMMAND ${on_display} run $<TARGET_FILE:gui_check> ${test_library}
+        )
+        set_tests_properties(window_follows_library PROPERTIES
+            TIMEOUT 300 SKIP_RETURN_CODE 77 RESOURCE_LOCK display
+            PASS_REGULAR_EXPRESSION "(^|\n)0 problems\n$"
+        )
+    endif()
+endif()

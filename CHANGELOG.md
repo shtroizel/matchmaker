@@ -430,6 +430,11 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   tab, and without it at its matchmaker tab, where a library is chosen. diggable takes `-l` beside
   FLTK's own options. The tests that need a library load the one `-Dtest_library` names, by default
   `matchmaker/install`'s when it is there
+- completable and diggable are built by one CMake project, `program/CMakeLists.txt`, at C++20 (diggable
+  was C++17) and the repository's version, with the shell, the terminal windows and the window as
+  three libraries. `-Dncurses=OFF` leaves out the terminal windows and `-Dfltk=OFF` the window, in
+  any mix, and a configure with one of them on stops when its library isn't found. The tests of both
+  run from the one build directory
 - diggable: without `-l` it starts with no library, where it stopped, and its window shows no book.
   What the window holds of a base (the chapters in each sorting order, the term colors, the term stack,
   the completions, the locations) is built when a library loads and dropped when one unloads. A base
