@@ -14,7 +14,8 @@ case $mode in
 esac
 
 dir=$(mktemp -d)
-Xvfb -displayfd 3 -screen 0 1280x900x24 -nolisten tcp 3> "$dir/display" 2> "$dir/log" &
+# -noreset: a server that resets when its last client leaves drops a client that connects in that moment
+Xvfb -noreset -displayfd 3 -screen 0 1280x900x24 -nolisten tcp 3> "$dir/display" 2> "$dir/log" &
 server=$!
 
 # the server writes its display's number once it takes connections
@@ -40,6 +41,9 @@ else
     DISPLAY=$display timeout 10 "$@"
     if [ $? -eq 124 ]; then ret=0; else ret=1; fi
 fi
+
+# a display that doesn't open leaves no other trace than the server's log
+[ $ret -ne 0 ] && cat "$dir/log" >&2
 
 kill $server
 wait $server

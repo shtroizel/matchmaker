@@ -537,6 +537,15 @@ if(fltk)
     add_executable(x_keys test/x_keys.c)
     target_link_libraries(x_keys X11::X11)
 
+    # the display's server stays as it is when its last client leaves. One that resets then drops a client
+    # that connects in that moment, as the program does once it has asked whether a display answers
+    add_executable(display_kept test/display_kept.c)
+    target_link_libraries(display_kept X11::X11)
+    add_test(NAME display_kept_between_clients COMMAND ${on_display} run $<TARGET_FILE:display_kept>)
+    set_tests_properties(display_kept_between_clients PROPERTIES
+        TIMEOUT 60 SKIP_RETURN_CODE 77 RESOURCE_LOCK display
+    )
+
     # with no terminal, F2, $ and F3 in the window do nothing, and closing the window quits
     add_test(
         NAME window_without_a_terminal
