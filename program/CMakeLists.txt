@@ -217,6 +217,12 @@ if(test_library)
         TIMEOUT 60 PASS_REGULAR_EXPRESSION "\\$ zzzzzz"
     )
 
+    add_test(
+        NAME shell_each_command
+        COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/test/shell_commands.sh $<TARGET_FILE:matchmaker> ${test_library}
+    )
+    set_tests_properties(shell_each_command PROPERTIES TIMEOUT 300)
+
     foreach(it :it :itl)
         add_test(NAME shell_${it}_overflow COMMAND matchmaker ${library_args} -n -c "${it} 1 2147483647")
         set_tests_properties(
@@ -393,6 +399,15 @@ add_test(
 )
 set_tests_properties(tui_only_stops_without_a_terminal PROPERTIES TIMEOUT 60)
 
+# the shell's help lists each command in order, and no :go where nothing can open; a second :help puts
+# the help away
+add_test(
+    NAME shell_help_lists_each_command
+    COMMAND env -u DISPLAY sh -c "printf ':help\\n:help\\n:q\\n' | '$<TARGET_FILE:matchmaker>' -n -s |
+        grep '^{ ' | cmp - '${CMAKE_CURRENT_SOURCE_DIR}/test/shell_help'"
+)
+set_tests_properties(shell_help_lists_each_command PROPERTIES TIMEOUT 60)
+
 # the shell says so when :go names an interface that can't open in this run, and with no name, a name
 # it doesn't know or the shell's own, that nothing can open
 add_test(
@@ -437,6 +452,17 @@ if(ncurses AND test_library)
             "text::go nowhere" key:RET "wait:takes one of: words$" text::q key:RET
     )
     set_tests_properties(curses_go_lists PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
+
+    # the shell's help has a line for each interface :go can open: on a terminal with no display, words
+    add_test(
+        NAME curses_help_lists_go
+        COMMAND ${curses_driver} ${env_program} -u DISPLAY $<TARGET_FILE:matchmaker> ${library_args} -s --
+            "wait:enter :help" text::help key:RET
+            "wait:^\\{ use  :go words {18}to go to the terminal windows {15}\\}$"
+            "expect:*:^\\{ use  :p <b> <ch> <p> <w> {8}show a word's parent and index within parent\\}$"
+            text::q key:RET
+    )
+    set_tests_properties(curses_help_lists_go PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
 
     add_test(
         NAME curses_delete_from_other_window

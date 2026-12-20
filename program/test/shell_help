@@ -1,0 +1,15 @@
+{ just enter a word for lookup                                                }
+{ prefix the word with '!' for completion                                     }
+{ use  :it <index> <count>        to iterate <count> terms from <index>       }
+{ use  :pos <word>                for parts of speech of <word>               }
+{ use  :s <word>                  for synonyms of <word>                      }
+{ use  :a <word>                  for antonyms of <word>                      }
+{ use  :itl <index> <count>       like ':it' but uses length indexes          }
+{ use  :len                       to list length index offsets                }
+{ use  :e <index>                 to list embedded terms                      }
+{ use  :books                     to list books                               }
+{ use  :book <index>              to read a book                              }
+{ use  :loc <index>               to locate all occurrences of a word         }
+{ use  :p <b> <ch> <p> <w>        show a word's parent and index within parent}
+{ use  :q                         to quit                                     }
+{ use  :help                      to toggle help                              }
