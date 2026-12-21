@@ -12,13 +12,13 @@ from shutil import which
 def usage():
     print('options for building data_reader:\n')
     print('    -h, --help            print this message\n')
-    print('    -b  --build_dir       build directory')
+    print('    -b  --build-dir       build directory')
     print('                            * defaults to <data_reader root>/build')
     print('                            * relative paths are relative to <data_reader root>\n')
-    print('    -i  --install_dir     install directory')
+    print('    -i  --install-dir     install directory')
     print('                            * defaults to <data_reader root>/install')
-    print('                            * relative paths are relative to build_dir\n')
-    print('    -m  --matchable_dir   matchable install directory')
+    print('                            * relative paths are relative to <build-dir>\n')
+    print('    -m  --matchable-dir   matchable install directory')
     print('                            * /path/to/matchable_install_prefix/lib/matchable/cmake\n')
     print('    -c  --clang           force use of clang compiler')
     print('                            * system compiler used by default\n')
@@ -101,7 +101,7 @@ def build_and_install(build_dir, install_dir, matchable_dir, use_clang, debug, j
 def main():
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'hcb:i:m:dj:r',
-                                   ['help', 'clang', 'build_dir=', 'install_dir=', 'matchable_dir=',
+                                   ['help', 'clang', 'build-dir=', 'install-dir=', 'matchable-dir=',
                                     'debug', 'jobs=', 'incremental'])
     except getopt.GetoptError as err:
         print(err)
@@ -122,11 +122,11 @@ def main():
             sys.exit()
         elif o in ('-c', '--clang'):
             use_clang = True
-        elif o in ('-b', '--build_dir'):
+        elif o in ('-b', '--build-dir'):
             build_dir = a
-        elif o in ('-i', '--install_dir'):
+        elif o in ('-i', '--install-dir'):
             install_dir = a
-        elif o in ('-m', '--matchable_dir'):
+        elif o in ('-m', '--matchable-dir'):
             matchable_dir = a
         elif o in ('-d', '--debug'):
             debug = True

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # MM_TIME_COMPILES=<log> time_compile.py <compiler command>...
-# Compiler launcher behind build_and_install.py --time_compiles: runs the command, then appends
+# Compiler launcher behind build_and_install.py --time-compiles: runs the command, then appends
 # "<seconds> <peak RSS KB> <source>" to <log>. Peak RSS covers the compiler and the processes it waits for.
 # The log comes from the environment, so the compile commands stay the same when it changes.
 

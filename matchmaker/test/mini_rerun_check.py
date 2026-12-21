@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # mini_rerun_check.py <log> <build dir> [moved_text | recut | form | removed_word]
-# Checks the --time_compiles log of a build that read the data again (-f) on a mini build's build: the
+# Checks the --time-compiles log of a build that read the data again (-f) on a mini build's build: the
 # data reader, whose sources are as they were, wasn't compiled again, matchable wasn't, and no leaf was.
 # With the same data the reader writes the same files, so nothing the library embeds is compiled again
 # either.

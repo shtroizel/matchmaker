@@ -68,7 +68,7 @@ namespace array_files
         {
             std::cout << "the assembler can't include " << bin << ", whose path holds a quote, a "
                       << "backslash or a line break: build in another directory, or with "
-                      << "--array_form=text" << std::endl;
+                      << "--array-form=text" << std::endl;
             return false;
         }
         std::ofstream b{bin, std::ios::binary};

@@ -39,13 +39,13 @@ def usage():
     print('                                    * -Dfltk=OFF builds without the window')
     print('                                    * -Ddiggable_images=<folder> installs the pictures')
     print('                                    * <root>/build keeps each one until it is given again\n')
-    print('    -b  --build_dir               the library\'s build directory')
+    print('    -b  --build-dir               the library\'s build directory')
     print('                                    * default is <repository>/matchmaker/build')
     print('                                    * relative paths are relative to <repository>/matchmaker\n')
-    print('    -i  --install_dir             the library\'s install directory')
+    print('    -i  --install-dir             the library\'s install directory')
     print('                                    * default is <repository>/matchmaker/install')
-    print('                                    * relative paths are relative to <build_dir>\n')
-    print('    -S, --system_compiler         build with the system compiler in place of the pinned')
+    print('                                    * relative paths are relative to <build-dir>\n')
+    print('    -S, --system-compiler         build with the system compiler in place of the pinned')
     print('                                  toolchain')
     print('                                    * cmake\'s choice, which CC and CXX in the environment set')
     print('                                    * links with gold when installed, unless --linker')
@@ -65,9 +65,9 @@ def usage():
     print('                                    * builds the base the build directory keeps')
     print('                                    * a build directory that keeps no base, or that was made')
     print('                                      in two stages (it has a second directory')
-    print('                                      <build_dir>_stage_0), is built from nothing: --base in')
+    print('                                      <build-dir>_stage_0), is built from nothing: --base in')
     print('                                      place of -r\n')
-    print('    -f, --fresh_data              incremental, and read the data again')
+    print('    -f, --fresh-data              incremental, and read the data again')
     print('                                    * implies -r')
     print('                                    * the importers and the data reader run again, the reader')
     print('                                      built first from what changed in its sources, and the')
@@ -98,11 +98,11 @@ def usage():
     print('                                    * units are compiled with MATCHABLE_UNLOADABLE against the')
     print('                                      type header installed per leaf in leaf_types/')
     print('                                    * programs start slower and the link needs more memory\n')
-    print('    -s, --skip_tests              skip the tests run before the data reader')
+    print('    -s, --skip-tests              skip the tests run before the data reader')
     print('                                    * tests are in <repository>/matchmaker/test, built in')
     print('                                      Release')
     print('                                    * every label but mini_build, which is a whole build\n')
-    print('    --data_dir=<dir>              data to build from in place of matchmaker/data_reader/data')
+    print('    --data-dir=<dir>              data to build from in place of matchmaker/data_reader/data')
     print('                                    * the importers and the data reader read it')
     print('                                    * same layout as the unpacked matchmaker/data_reader/data')
     print('                                    * for building from small test data\n')
@@ -112,15 +112,15 @@ def usage():
     print('                                    * default: the compiler\'s own linker')
     print('                                    * without it, the toolchain\'s lld')
     print('                                    * with -S and without it, gold when installed\n')
-    print('    --leaf_budget=<words>         the most words in a leaf (default 170)')
+    print('    --leaf-budget=<words>         the most words in a leaf (default 170)')
     print('                                    * leaves are cut by content (leaf_cuts.h)')
     print('                                    * smaller budgets give more, smaller leaves (mini builds)\n')
-    print('    --array_budget=<ints>         the most ints in a compiled file of the generated arrays')
+    print('    --array-budget=<ints>         the most ints in a compiled file of the generated arrays')
     print('                                    * default 1000000')
     print('                                    * the data reader cuts its arrays to fit, so each file')
     print('                                      compiles within bounded memory however many books')
     print('                                    * smaller budgets give more, smaller files (mini builds)\n')
-    print('    --array_form=<form>           the form the generated arrays are compiled in')
+    print('    --array-form=<form>           the form the generated arrays are compiled in')
     print('                                    * binary: the data reader writes their ints as binary')
     print('                                      files, which the assembler includes whole (default)')
     print('                                    * text: as C++ arrays of ints, readable in the build tree')
@@ -128,7 +128,7 @@ def usage():
     print('                                      for any target')
     print('                                    * takes effect when the data reader runs: a build from')
     print('                                      nothing, or -f\n')
-    print('    --time_compiles=<file>        append "<seconds> <peak RSS KB> <source>" to file per compile')
+    print('    --time-compiles=<file>        append "<seconds> <peak RSS KB> <source>" to file per compile')
     print('                                    * covers matchable, the data reader and the libraries')
     print('                                    * turning it on or off for a kept build (-r) compiles')
     print('                                      everything again; changing the file does not')
@@ -214,7 +214,7 @@ def copy_if_changed(source, destination):
 
 
 # a retained build directory caches the compile launcher, so each configure sets it again (empty without
-# --time_compiles); the log is named in MM_TIME_COMPILES, so a new log keeps the compile commands
+# --time-compiles); the log is named in MM_TIME_COMPILES, so a new log keeps the compile commands
 def launcher_args():
     return ['-DCMAKE_CXX_COMPILER_LAUNCHER=' + os.environ.get('CMAKE_CXX_COMPILER_LAUNCHER', '')]
 
@@ -531,11 +531,11 @@ def build_and_install(incremental, fresh_data, jobs,
 def main():
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'hb:i:rfj:desSD:',
-                ['help', 'root=', 'build_dir=', 'install_dir=', 'incremental',
-                 'fresh_data', 'jobs=',
-                 'debug', 'export', 'base=', 'skip_tests', 'data_dir=', 'time_compiles=',
-                 'linker=', 'leaf_budget=', 'array_budget=', 'array_form=',
-                 'system_compiler'])
+                ['help', 'root=', 'build-dir=', 'install-dir=', 'incremental',
+                 'fresh-data', 'jobs=',
+                 'debug', 'export', 'base=', 'skip-tests', 'data-dir=', 'time-compiles=',
+                 'linker=', 'leaf-budget=', 'array-budget=', 'array-form=',
+                 'system-compiler'])
     except getopt.GetoptError as err:
         print(err)
         usage()
@@ -567,13 +567,13 @@ def main():
             sys.exit()
         elif o in ('-r', '--incremental'):
             incremental = True
-        elif o in ('-f', '--fresh_data'):
+        elif o in ('-f', '--fresh-data'):
             fresh_data = True
         elif o in ('-j', '--jobs'):
             jobs = a
-        elif o in ('-b', '--build_dir'):
+        elif o in ('-b', '--build-dir'):
             build_dir = a
-        elif o in ('-i', '--install_dir'):
+        elif o in ('-i', '--install-dir'):
             install_dir = a
         elif o == '--base':
             if not os.path.isfile(a):
@@ -585,30 +585,30 @@ def main():
             debug = True
         elif o in ('-e', '--export'):
             export = True
-        elif o in ('-s', '--skip_tests'):
+        elif o in ('-s', '--skip-tests'):
             skip_tests = True
-        elif o == '--data_dir':
+        elif o == '--data-dir':
             data_dir = os.path.abspath(a)
-        elif o == '--time_compiles':
+        elif o == '--time-compiles':
             time_compiles = os.path.abspath(a)
         elif o == '--linker':
             linker = a
-        elif o == '--leaf_budget':
+        elif o == '--leaf-budget':
             if not a.isdigit() or int(a) < 1:
-                print('--leaf_budget must be a whole number of at least 1')
+                print('--leaf-budget must be a whole number of at least 1')
                 sys.exit(2)
             leaf_budget = a
-        elif o == '--array_budget':
+        elif o == '--array-budget':
             if not a.isdigit() or int(a) < 1:
-                print('--array_budget must be a whole number of at least 1')
+                print('--array-budget must be a whole number of at least 1')
                 sys.exit(2)
             array_budget = a
-        elif o == '--array_form':
+        elif o == '--array-form':
             if a not in ('binary', 'text'):
-                print('--array_form must be binary or text')
+                print('--array-form must be binary or text')
                 sys.exit(2)
             array_form = a
-        elif o in ('-S', '--system_compiler'):
+        elif o in ('-S', '--system-compiler'):
             system_compiler = True
         elif o == '--root':
             if a == '':
@@ -644,7 +644,7 @@ def main():
         print('building with the pinned toolchain needs cmake 3.21 or newer (-S: the system compiler)')
         sys.exit(2)
     if time_compiles is not None and os.name == 'nt':
-        print('--time_compiles works on Linux and macOS')
+        print('--time-compiles works on Linux and macOS')
         sys.exit(2)
 
     where = root.start(named_root)

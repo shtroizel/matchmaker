@@ -51,7 +51,7 @@ def usage():
     print('    -j  --jobs                    max jobs')
     print('                                    * default is cpu count [' +                                 \
             str(multiprocessing.cpu_count()) + ']\n')
-    print('    -p, --print_dir               print the toolchain\'s directory and exit')
+    print('    -p, --print-dir               print the toolchain\'s directory and exit')
     print('                                    * nothing is built\n')
     print('    --tarball=<file>              the LLVM source release, when it is already here')
     print('                                    * ' + LLVM_TARBALL)
@@ -189,7 +189,7 @@ def ensure(where, jobs, tarball=None):
 def main():
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'hj:p',
-                                   ['help', 'jobs=', 'print_dir', 'tarball=', 'root='])
+                                   ['help', 'jobs=', 'print-dir', 'tarball=', 'root='])
     except getopt.GetoptError as err:
         print(err)
         usage()
@@ -206,7 +206,7 @@ def main():
             sys.exit()
         elif o in ('-j', '--jobs'):
             jobs = a
-        elif o in ('-p', '--print_dir'):
+        elif o in ('-p', '--print-dir'):
             print_dir = True
         elif o == '--tarball':
             tarball = os.path.abspath(a)

@@ -55,7 +55,7 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   builds it with the system compiler. `--root=<folder>` names the root, with the defaults of
   build_and_install.py. A toolchain that is there is taken as it is, and so is a link to one, so a
   root shares another's toolchain through a link at `<root>/toolchain`
-- `-S` (`--system_compiler`) in build_and_install.py builds with the system compiler in place of the
+- `-S` (`--system-compiler`) in build_and_install.py builds with the system compiler in place of the
   toolchain, linking with gold when it is installed; mini_system tests check its library against
   mini_library
 - toolchain tests for build_toolchain.py, and mini_toolchain, which checks that the toolchain compiled and
@@ -74,7 +74,7 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   gold, lld, mold, `default` for the compiler's own, or another name the compiler takes as `-fuse-ld=`.
   The configure stops when the compiler can't link with it
 - link_refuses_unknown and options_linker_needs_name tests
-- `--leaf_budget=<words>` in build_and_install.py (default 170): the most words in a leaf
+- `--leaf-budget=<words>` in build_and_install.py (default 170): the most words in a leaf
 - `include/matchmaker/word_order.h`: mm_word_key() and mm_word_less(), matchmaker's word order, and
   mm_word_key_compare() and mm_word_compare(), which compare words where they are
 - mini_library_check fails when mm_lookup(), mm_lookup_any_case(), mm_complete() or mm_at() allocates
@@ -89,7 +89,7 @@ other entry is the library's. Each release is tagged vX.Y.Z.
 - `--check=<name>` in mini_library_check runs the one check named, so a check that finishes on a full-size
   library can run there alone; each check reports its problem count on standard error, and
   mini_library_one_check and mini_library_unknown_check test the option
-- `--array_budget=<ints>` in build_and_install.py (default 1000000): the most ints in a compiled file of
+- `--array-budget=<ints>` in build_and_install.py (default 1000000): the most ints in a compiled file of
   the generated arrays. The data reader cuts its arrays to fit, so each file compiles within bounded
   memory however many books there are. Arrays read an entry at a time come in units of a power of two of
   entries, locations in blocks of a power of two of terms, and a book's chapters in groups of a power of
@@ -136,12 +136,12 @@ other entry is the library's. Each release is tagged vX.Y.Z.
 - The `lookup` check of mini_library_check: a lookup gives the first index whose term is not before the
   word, and finds the word only when it is the term there
 - `-DMINI_BUILD_JOBS=<n>` sets the -j of each mini build in the test suite (default: the processor count)
-- `--array_form=<binary|text>` in build_and_install.py (`ARRAY_FORM` in CMake): the form the generated
+- `--array-form=<binary|text>` in build_and_install.py (`ARRAY_FORM` in CMake): the form the generated
   arrays are compiled in. In the binary form, the default, the data reader writes each file's ints in
   this machine's byte order to `<name>.bin`, and a one-line `<name>.cpp` defines the array from it with
   the assembler's `.incbin` (ELF targets). The text form writes C++ arrays of ints as before. Both forms
   cut the arrays into the same files. The configure stops when the compiler can't assemble the binary
-  form, naming `--array_form=text`, and when the data reader wrote the other form (`-r` without
+  form, naming `--array-form=text`, and when the data reader wrote the other form (`-r` without
   `-f`). An install records its form as `matchmaker_ARRAY_FORM` in matchmaker-config.cmake
 - arrays_binary (the arrays test in the binary form, with both forms written by the reader's writer),
   array_form tests for the configure's checks, mini_array_form, and mini_text and mini_system_text:
@@ -185,7 +185,7 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   test/fixtures/reader/expected/mini_library_q, as mini_library does for the mini build
 - build_and_install.py builds import_datasets beside the data reader and runs it before the
   reader: each source is written as a dataset into `datasets` of the workspace, from the unpacked
-  archives or from `--data_dir`, and a source the importers refuse stops the build. mini_datasets and
+  archives or from `--data-dir`, and a source the importers refuse stops the build. mini_datasets and
   mini_q_datasets find in a mini build and in one with `--base=q` the datasets of
   test/fixtures/importers/expected
 - dataset::Contributions::load() reads a dataset back: its words in the file's order, each synonym and
@@ -284,7 +284,7 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   date; with `-f` incrementally and reading the data again. A library from nothing needs `--base`:
   build_and_install.py without it, which built the whole dictionary, builds the program alone, says
   where it is and names the bases that come with matchmaker. `-r` is `--incremental` (was `--retain`)
-  and `-f` is `--fresh_data` (was `--force_stage_1`). `-f` implies `-r`: `-f` alone, which built from
+  and `-f` is `--fresh-data` (was `--force_stage_1`). `-f` implies `-r`: `-f` alone, which built from
   nothing, goes on with the build directory
 - Every build installs under the same names, `lib/matchmaker` and `include/matchmaker`, whatever its
   base: a build with `-q` installed as `matchmaker_q`. `-b` and `-i` say where a build lives, and a
@@ -313,7 +313,7 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   built on the heap as the library loaded. Nothing is allocated for them, a word added or taken out with
   `-f` no longer compiles matchmaker.cpp again, and a term whose summation is over 21,776 is listed with
   the others
-- `--time_compiles=<file>` works with `-r`: a kept build logs to the file given, and changing the
+- `--time-compiles=<file>` works with `-r`: a kept build logs to the file given, and changing the
   file no longer compiles everything again
 - Requires matchable 16.0.0 (unreleased: matchable's dev branch at 1de2bc1), which compares
   names as unsigned bytes, lets each leaf declare its sort key, lets matchmaker search a leaf's names
@@ -359,13 +359,13 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   and mold need less memory than gold
 - The longest order, book locations, book text and which books use each term are plain arrays of int:
   the data reader writes them into the workspace (`generated_src/arrays`) and libmatchmaker compiles
-  them in, in binary form by default (`--array_form`). The leaves no longer hold a longest-order index,
+  them in, in binary form by default (`--array-form`). The leaves no longer hold a longest-order index,
   book locations or book flags, so moved book text compiles no leaf, and books are no longer C++
-  generated from templates. The large arrays are compiled in several files (`--array_budget`), and a
+  generated from templates. The large arrays are compiled in several files (`--array-budget`), and a
   lookup finds its file with a shift. mm_as_longest(), mm_locations() and mm_is_used_in_book() are O(1).
   The mm_* answers are unchanged
 - Each term's synonyms, antonyms and embedded terms are generated arrays of int as well.
-  The data reader writes each kind in blocks of a power of two of terms, cut within `--array_budget`
+  The data reader writes each kind in blocks of a power of two of terms, cut within `--array-budget`
   like locations, and libmatchmaker compiles them in. A leaf holds its own words and what is known of
   each alone, so a word added to the dictionary, which moves the index of every term after it, changes
   the header of the leaf it joins and the arrays. mm_synonyms(), mm_antonyms() and mm_embedded() are
@@ -388,7 +388,7 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   header is as it was. A dataset that doesn't load stops it with the reason. It still reads the books
   from the data
 - The two words the reader added by hand while saving are the dataset `shtroizel`, written by
-  hand and kept beside the sources as data_reader/data/shtroizel; a `--data_dir` holds its own. Each
+  hand and kept beside the sources as data_reader/data/shtroizel; a `--data-dir` holds its own. Each
   base of data_reader/bases lists it, so every library has its words, as before
 - The data reader reads the datasets directory alone: build_and_install.py runs bake_datasets after
   import_datasets, which bakes `shtroizel` there as it is, and a name in both folders is the bake's
@@ -408,7 +408,7 @@ other entry is the library's. Each release is tagged vX.Y.Z.
 - The expected files of the reader_words tests list each word without its bucket
 - The Crumbs keys are the Crumbs hints. The file is someone's notes on the book's terms, helpful and no
   authority, and "key" stays the name of a word's sort key. It is `hints/hints` in
-  data_reader/data/Crumbs/Crumbs.tar.gz, where it was `keys/keys`, and a `--data_dir` holds it under
+  data_reader/data/Crumbs/Crumbs.tar.gz, where it was `keys/keys`, and a `--data-dir` holds it under
   the same name. Its datasets are `crumbs-hints` (`Crumbs Hints`) and `crumbs-hint-definitions`
   (`Crumbs Hint Definitions`), written by import_crumbs_hints. No library changes
 - The data reader takes its links from the datasets import_datasets writes, where the stage 1 reader
@@ -489,6 +489,11 @@ other entry is the library's. Each release is tagged vX.Y.Z.
 - A release build compiles the leaves at `-O1`, where it compiled them at `-O3`: they compile faster, and
   their calls and size are the same. matchmaker's own code, the leaf table and the arrays stay at
   `-O3`, and a debug build (`-d`) is as it was
+- Long options are spelled with hyphens in build_and_install.py, build_toolchain.py,
+  data_reader/scripts/build_and_install.py and generate_code.py, each with one spelling.
+  build_and_install.py's `--build-dir`, `--install-dir`, `--data-dir`, `--skip-tests` and
+  `--time-compiles` were `--build_dir`, `--install_dir`, `--data_dir`, `--skip_tests` and
+  `--time_compiles`, and generate_code.py's `--workspace-root` was `--workspace_root`
 - build_and_install.py and build_toolchain.py lie in `scripts/` at the top of the repository, where they
   lay in `matchmaker/scripts/`, and are run from there. A build directory made before compiles
   everything once on its next `-r`, since its commands name the library's folder by another path

@@ -21,7 +21,7 @@ function(mm_check_array_form form)
         " mm_assembles_incbin)
     if(NOT mm_assembles_incbin)
         message(FATAL_ERROR "${CMAKE_CXX_COMPILER} can't compile the generated arrays in binary form "
-                            "(.incbin): build with --array_form=text (ARRAY_FORM)")
+                            "(.incbin): build with --array-form=text (ARRAY_FORM)")
     endif()
 endfunction()
 
