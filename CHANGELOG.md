@@ -18,6 +18,14 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   toolchain, or the system's with `-S`), and installs it as `<root>/bin/matchmaker`. A program built with
   another compiler than the run's is removed with its build directory and built anew. The library is
   built and installed where it was
+- The driver's library, `program/driver/`, which links none of the program's interfaces. It carries the
+  engine's source inside the program: what a bake reads of matchable and of the library, its reader and
+  its importers, with the license of each, and without data, tests and the program's own source. A build
+  takes in a file that changed, and one that joined or left a carried folder. The driver writes that
+  source into a folder: a file whose bytes the folder holds is left untouched, every other is written
+  read-only, and what the program doesn't carry is removed, a link among it without being followed.
+  `program/common/` is a library of its own, which the shell and the driver link. The command line
+  reaches the driver with a later change (engine_source tests)
 - Bases. A base lists the datasets and the books a library is built from: a file of matchable text, as a
   dataset is, with one `base` matchable whose names are strings, an entry per line, the name of a dataset
   or of a book (`crumbs`, the Crumbs book), in the order the entries are read in, and a `base` attribute

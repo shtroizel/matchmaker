@@ -26,17 +26,29 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../matchable/include)
 find_package(Threads REQUIRED)
 
 
-# the shell, and the code every layer shares
+# the code the shell and the driver share
 add_library(
-    shell STATIC
+    common STATIC
     common/CompletionStack.cpp
     common/matchmaker.cpp
     common/Setting.cpp
-    shell/completable_shell.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../matchable/src/MatchableMaker.cpp
 )
-target_include_directories(shell PUBLIC common shell)
-target_link_libraries(shell PUBLIC Threads::Threads ${CMAKE_DL_LIBS})
+target_include_directories(common PUBLIC common)
+target_link_libraries(common PUBLIC Threads::Threads ${CMAKE_DL_LIBS})
+
+
+# the shell
+add_library(shell STATIC shell/completable_shell.cpp)
+target_include_directories(shell PUBLIC shell)
+target_link_libraries(shell PUBLIC common)
+
+
+# the driver, which links no interface and carries the engine's source
+include(driver/engine_source.cmake)
+add_library(driver STATIC driver/engine_source.cpp ${engine_source_carried})
+target_include_directories(driver PUBLIC driver)
+target_link_libraries(driver PUBLIC common)
 
 
 # the terminal windows
@@ -282,6 +294,29 @@ foreach(drawing ncurses fltk)
 endforeach()
 
 find_package(Python3 COMPONENTS Interpreter)
+
+# the driver by itself: the engine's source it carries, and how it writes that source into a folder
+add_executable(driver_check test/driver_check.cpp)
+target_link_libraries(driver_check driver)
+foreach(scenario whole again changed refuses removed)
+    add_test(
+        NAME engine_source_${scenario}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test/engine_source_check.py
+            $<TARGET_FILE:driver_check> ${CMAKE_CURRENT_SOURCE_DIR}/..
+            ${CMAKE_CURRENT_BINARY_DIR}/engine_source_${scenario} ${scenario}
+    )
+    set_tests_properties(engine_source_${scenario} PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
+endforeach()
+
+# a build takes the engine's source in anew: a file changed, removed or added in the repository is so in
+# what the next build's driver writes
+add_test(
+    NAME engine_source_follows
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test/engine_source_follows_check.py
+        ${CMAKE_COMMAND} ${CMAKE_GENERATOR} $<TARGET_FILE:driver_check> ${CMAKE_CURRENT_SOURCE_DIR}/..
+        ${CMAKE_CURRENT_BINARY_DIR}/engine_source_follows
+)
+set_tests_properties(engine_source_follows PROPERTIES TIMEOUT 600)
 
 # each test that needs a display starts one of its own, one test at a time
 set(on_display ${CMAKE_CURRENT_SOURCE_DIR}/test/on_display.sh)

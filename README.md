@@ -9,6 +9,8 @@ this repository holds the library, the program and what both are written with:
   - `shell/` the commands, without curses and without a window
   - `tui/` the terminal windows: the dictionary and the books, drawn with ncurses
   - `gui/` the window, a graphical interface to the books, drawn with FLTK
+  - `driver/` the driver, for every layer to use: it carries the engine's source inside the program,
+    what a bake reads of matchable and of the library, and writes it into a folder
 * `matchable/` is the library all of it is written with, a submodule
   (https://github.com/shtroizel/matchable)
 
