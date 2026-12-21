@@ -96,13 +96,13 @@ without `-Ddiggable_images` the program is built and installed with no picture
   in the terminal windows and `!` in the window
 * with no option, the program opens the interface that was open when it last ended, when that can run
   now. It keeps that in `settings`, a matchable text file in the folder above its `bin`, such as
-  `program/install/settings`; a program in no `bin` folder, as in its build folder, keeps none. `-s`,
+  `~/shtroizel/settings`; a program in no `bin` folder, as in its build folder, keeps none. `-s`,
   `--tui-only` and `--shell-only` choose for themselves, and `-c` saves nothing
 
 ## tests
 ```
 cmake -S matchmaker/test -B <build dir> && cmake --build <build dir> && ctest --test-dir <build dir>
-cd program/build && ctest
+ctest --test-dir ~/shtroizel/build
 ```
 the program's tests that need a library load `matchmaker/install`'s, or the one
 `-Dtest_library=<libmatchmaker.so>` names, and are left out without one. The terminal windows' tests
