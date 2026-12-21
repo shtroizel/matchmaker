@@ -12,6 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from shutil import which
 
 import build_toolchain
+import root
 
 
 def usage():
@@ -28,16 +29,10 @@ def usage():
     print('        compiled\n')
     print('options for building matchmaker:\n')
     print('    -h, --help                    print this message\n')
-    print('    --root=<folder>               the root to build into')
-    print('                                    * default: ~/' + USER_ROOT)
-    print('                                    * default in a linked git worktree:')
-    print('                                      ~/' + WORKTREE_ROOTS + '/<the worktree\'s folder name>')
-    print('                                    * the default of this checkout:')
-    print('                                      ' + find_root(None)[0])
-    print('                                    * a build\'s first line says which root and why')
+    root.usage()
     print('                                    * the program is built in <root>/build and installed as')
     print('                                      <root>/bin/matchmaker')
-    print('                                    * relative paths are relative to the current directory\n')
+    print('                                    * the pinned toolchain lies in <root>/toolchain\n')
     print('    -D<name>=<value>              handed to the program\'s cmake as given (repeat to give')
     print('                                  several)')
     print('                                    * -Dncurses=OFF builds without the terminal windows')
@@ -50,17 +45,19 @@ def usage():
     print('    -i  --install_dir             the library\'s install directory')
     print('                                    * default is <repository>/matchmaker/install')
     print('                                    * relative paths are relative to <build_dir>\n')
-    print('    --toolchain=<dir>             the LLVM install holding the pinned toolchain')
-    print('                                    * default: build_toolchain.py\'s, built first when it')
-    print('                                      isn\'t there yet (once per user, about 7 CPU hours)')
-    print('                                    * its clang, lld and libc++ build the program, matchable,')
-    print('                                      the data reader and the libraries')
+    print('    -S, --system_compiler         build with the system compiler in place of the pinned')
+    print('                                  toolchain')
+    print('                                    * cmake\'s choice, which CC and CXX in the environment set')
+    print('                                    * links with gold when installed, unless --linker')
+    print('                                    * without -S the toolchain builds the program, matchable,')
+    print('                                      the data reader and the libraries with its clang, lld')
+    print('                                      and libc++')
+    print('                                    * the toolchain is built first when the root has none')
+    print('                                      yet (once per root, about 7 CPU hours;')
+    print('                                      build_toolchain.py -h says more)')
     print('                                    * libc++ is linked into each library, so the install loads')
     print('                                      into programs built with any compiler')
     print('                                    * the tests build with the system compiler\n')
-    print('    -S, --system_compiler         build with the system compiler in place of the toolchain')
-    print('                                    * cmake\'s choice, which CC and CXX in the environment set')
-    print('                                    * links with gold when installed, unless --linker\n')
     print('    -r, --incremental             go on with the build directory as it stands')
     print('                                    * compiles what is out of date and links what that changes')
     print('                                    * the data stays as it was read, and -f reads it again')
@@ -237,43 +234,6 @@ def cmake_version():
 
 
 
-# a linked worktree's .git is a file that names its git directory, and that directory holds a commondir. A
-# main worktree's .git is a folder, a submodule's git directory holds no commondir, and a release has no
-# .git
-def linked_worktree(tree):
-    try:
-        with open(os.path.join(tree, '.git')) as dot_git:
-            words = dot_git.read().split(None, 1)
-    except OSError:
-        return False
-    if len(words) != 2 or words[0] != 'gitdir:':
-        return False
-    return os.path.isfile(os.path.join(tree, words[1].strip(), 'commondir'))
-
-
-
-# the root a build goes into, and why: the one --root names, else the default of the tree the script lies in
-def find_root(named):
-    if named is not None:
-        return os.path.abspath(named), 'named by --root'
-    home = os.path.expanduser('~')
-    if linked_worktree(REPOSITORY):
-        name = os.path.basename(REPOSITORY)
-        return os.path.join(home, WORKTREE_ROOTS, name), 'the default root of the linked worktree ' + name
-    return os.path.join(home, USER_ROOT), 'the default root'
-
-
-
-# makes the root when it isn't there, and says whether a build can write into it
-def can_write(root):
-    try:
-        os.makedirs(root, exist_ok=True)
-    except OSError:
-        return False
-    return os.access(root, os.W_OK | os.X_OK)
-
-
-
 # the value a build directory's cmake cache keeps under a name, or None when it keeps none
 def cached(build_dir, name):
     try:
@@ -290,14 +250,15 @@ def cached(build_dir, name):
 # builds the program in <root>/build and installs it into the root, as <root>/bin/matchmaker. cmake is
 # started where the script was, so a folder in a define is read from there. A build directory keeps the
 # compiler it was made with, so one made with another compiler than this run's is removed first
-def build_program(root, toolchain, jobs, debug, defines):
+def build_program(where, toolchain, jobs, debug, defines):
     print('\n\nbuild and install the program:\n\n', flush=True)
-    build_dir = os.path.join(root, 'build')
+    build_dir = os.path.join(where, 'build')
     if os.path.exists(os.path.join(build_dir, 'CMakeCache.txt')) \
             and cached(build_dir, 'MM_TOOLCHAIN') != toolchain:
         print('the program was built with another compiler: removing ' + build_dir, flush=True)
         shutil.rmtree(build_dir)
-    cmake_cmd = ['cmake', '-S', REPOSITORY + '/program', '-B', build_dir, '-DCMAKE_INSTALL_PREFIX=' + root,
+    cmake_cmd = ['cmake', '-S', root.REPOSITORY + '/program', '-B', build_dir,
+                 '-DCMAKE_INSTALL_PREFIX=' + where,
                  '-DCMAKE_BUILD_TYPE=' + ('Debug' if debug else 'Release')]
     cmake_cmd += generator_args(build_dir)
     cmake_cmd += ['-D' + define for define in defines]
@@ -328,11 +289,8 @@ def run_tests(matchmaker_root, test_build_dir, jobs):
 
 
 
-REPOSITORY = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
-MATCHMAKER_ROOT = REPOSITORY + '/matchmaker/'
+MATCHMAKER_ROOT = root.REPOSITORY + '/matchmaker/'
 BASES_DIR = MATCHMAKER_ROOT + 'data_reader/bases/'
-USER_ROOT = 'shtroizel'
-WORKTREE_ROOTS = 'shtroizel-development'
 
 
 
@@ -576,7 +534,7 @@ def main():
                 ['help', 'root=', 'build_dir=', 'install_dir=', 'incremental',
                  'fresh_data', 'jobs=',
                  'debug', 'export', 'base=', 'skip_tests', 'data_dir=', 'time_compiles=',
-                 'linker=', 'leaf_budget=', 'array_budget=', 'array_form=', 'toolchain=',
+                 'linker=', 'leaf_budget=', 'array_budget=', 'array_form=',
                  'system_compiler'])
     except getopt.GetoptError as err:
         print(err)
@@ -600,7 +558,7 @@ def main():
     array_form = 'binary'
     toolchain = None
     system_compiler = False
-    root = None
+    named_root = None
     defines = []
 
     for o, a in opts:
@@ -650,15 +608,13 @@ def main():
                 print('--array_form must be binary or text')
                 sys.exit(2)
             array_form = a
-        elif o == '--toolchain':
-            toolchain = os.path.abspath(a)
         elif o in ('-S', '--system_compiler'):
             system_compiler = True
         elif o == '--root':
             if a == '':
                 print('--root must name a folder')
                 sys.exit(2)
-            root = a
+            named_root = a
         elif o == '-D':
             defines.append(a)
         else:
@@ -672,12 +628,6 @@ def main():
         sys.exit(2)
     if not jobs.isdigit() or int(jobs) < 1:
         print('--jobs must be a whole number of at least 1')
-        sys.exit(2)
-    if system_compiler and toolchain is not None:
-        print('--toolchain names the pinned toolchain and can\'t be combined with -S')
-        sys.exit(2)
-    if toolchain is not None and not os.path.exists(os.path.join(toolchain, 'bin', 'clang++')):
-        print('--toolchain must name an LLVM install: no bin/clang++ in ' + toolchain)
         sys.exit(2)
 
     build_dir = absolute_build_dir(build_dir)
@@ -697,28 +647,25 @@ def main():
         print('--time_compiles works on Linux and macOS')
         sys.exit(2)
 
-    root, why = find_root(root)
-    print('building into ' + root + ': ' + why, flush=True)
-    if not can_write(root):
-        print('the root can\'t be written; --root=<folder> names another')
+    where = root.start(named_root)
+    if where is None:
         sys.exit(1)
 
     if system_compiler:
         print('building with the system compiler')
     else:
+        toolchain = build_toolchain.ensure(where, jobs)
         if toolchain is None:
-            toolchain = build_toolchain.ensure(jobs)
-            if toolchain is None:
-                sys.exit(1)
+            sys.exit(1)
         use_toolchain(toolchain)
         if linker == '':
             linker = 'lld'
         print('building with the pinned toolchain in ' + toolchain)
 
-    if not build_program(root, toolchain, jobs, debug, defines):
+    if not build_program(where, toolchain, jobs, debug, defines):
         sys.exit(1)
     if base is None and not incremental:
-        print('\nthe program is built: ' + os.path.join(root, 'bin', 'matchmaker'))
+        print('\nthe program is built: ' + os.path.join(where, 'bin', 'matchmaker'))
         print('--base=<file> builds a library for it')
         print_bases()
         sys.exit(0)

@@ -13,6 +13,8 @@ import urllib.request
 
 from shutil import which
 
+import root
+
 
 LLVM_VERSION = '23.1.6'
 LLVM_TARBALL = 'llvm-project-' + LLVM_VERSION + '.src.tar.xz'
@@ -54,24 +56,26 @@ def usage():
     print('    --tarball=<file>              the LLVM source release, when it is already here')
     print('                                    * ' + LLVM_TARBALL)
     print('                                    * downloaded from the LLVM release page by default\n')
-    print('the toolchain is built once per user, into ' + toolchain_dir())
-    print('    * MM_TOOLCHAIN_CACHE in the environment names another parent directory')
+    root.usage()
+    print('')
+    print('the toolchain is built once per root, into <root>/toolchain/' + toolchain_name())
+    print('    * a toolchain that is there is taken as it is, and so is a link to one: a root')
+    print('      shares another\'s toolchain through a link at <root>/toolchain')
     print('    * clang, lld, the LLVM libraries, libc++, libc++abi and libunwind')
     print('    * about 7 CPU hours, 16 GB of memory at 12 jobs and 6 GB of disk while building\n')
 
 
 
-def cache_dir():
-    if os.environ.get('MM_TOOLCHAIN_CACHE'):
-        return os.path.abspath(os.environ['MM_TOOLCHAIN_CACHE'])
-    base = os.environ.get('XDG_CACHE_HOME') or os.path.join(os.path.expanduser('~'), '.cache')
-    return os.path.join(base, 'matchmaker', 'toolchain')
-
-
-
-def toolchain_dir():
+# a change of the version or of a setting names another directory, so the toolchains of two versions lie
+# side by side
+def toolchain_name():
     settings = hashlib.sha256('\n'.join(LLVM_SETTINGS).encode()).hexdigest()[:10]
-    return os.path.join(cache_dir(), 'llvm-' + LLVM_VERSION + '-' + settings)
+    return 'llvm-' + LLVM_VERSION + '-' + settings
+
+
+
+def toolchain_dir(where):
+    return os.path.join(where, 'toolchain', toolchain_name())
 
 
 
@@ -164,12 +168,12 @@ def build(toolchain, jobs, tarball):
 
 
 
-# the toolchain's directory, built first when it isn't there yet; None when the build fails
-def ensure(jobs, tarball=None):
-    toolchain = toolchain_dir()
+# the directory of a root's toolchain, built first when it isn't there yet; None when the build fails
+def ensure(where, jobs, tarball=None):
+    toolchain = toolchain_dir(where)
     if is_complete(toolchain):
         return toolchain
-    os.makedirs(cache_dir(), exist_ok=True)
+    os.makedirs(os.path.dirname(toolchain), exist_ok=True)
     with open(toolchain + '.lock', 'w') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         if is_complete(toolchain):
@@ -184,7 +188,8 @@ def ensure(jobs, tarball=None):
 
 def main():
     try:
-        opts, args = getopt.getopt(sys.argv[1:], 'hj:p', ['help', 'jobs=', 'print_dir', 'tarball='])
+        opts, args = getopt.getopt(sys.argv[1:], 'hj:p',
+                                   ['help', 'jobs=', 'print_dir', 'tarball=', 'root='])
     except getopt.GetoptError as err:
         print(err)
         usage()
@@ -193,6 +198,7 @@ def main():
     jobs = str(multiprocessing.cpu_count())
     print_dir = False
     tarball = None
+    named = None
 
     for o, a in opts:
         if o in ('-h', '--help'):
@@ -204,6 +210,11 @@ def main():
             print_dir = True
         elif o == '--tarball':
             tarball = os.path.abspath(a)
+        elif o == '--root':
+            if a == '':
+                print('--root must name a folder')
+                sys.exit(2)
+            named = a
         else:
             assert False, "unhandled option"
 
@@ -211,13 +222,16 @@ def main():
         print('--jobs must be a whole number of at least 1')
         sys.exit(2)
     if print_dir:
-        print(toolchain_dir())
+        print(toolchain_dir(root.find(named)[0]))
         sys.exit(0)
     if tarball is not None and not os.path.exists(tarball):
         print('--tarball must name the LLVM source release: no ' + tarball)
         sys.exit(2)
 
-    toolchain = ensure(jobs, tarball)
+    where = root.start(named)
+    if where is None:
+        sys.exit(1)
+    toolchain = ensure(where, jobs, tarball)
     if toolchain is None:
         sys.exit(1)
     print(toolchain)

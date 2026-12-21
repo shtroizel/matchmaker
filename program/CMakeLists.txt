@@ -292,21 +292,25 @@ endif()
 
 # the repository's build_and_install.py builds this program into a root. A folder in a -D is read from
 # where the script is started, as cmake reads it, and so is a relative root; the pictures are installed
-# into the root. The script builds with this build's compiler
+# into the root. The script builds with this build's compiler: the toolchain, linked into the root under
+# the name build_toolchain.py prints, or with -S the system's
 if(fltk)
-    set(build_script
-        "'${Python3_EXECUTABLE}' '${CMAKE_CURRENT_SOURCE_DIR}/../scripts/build_and_install.py'"
-    )
+    set(scripts "'${Python3_EXECUTABLE}' '${CMAKE_CURRENT_SOURCE_DIR}/../scripts")
+    set(build_script "${scripts}/build_and_install.py'")
     if(MM_TOOLCHAIN)
-        string(APPEND build_script " '--toolchain=${MM_TOOLCHAIN}'")
+        set(root_compiler
+            "mkdir root root/toolchain &&
+            ln -s '${MM_TOOLCHAIN}' \"$(${scripts}/build_toolchain.py' -p --root=root)\""
+        )
     else()
+        set(root_compiler true)
         string(APPEND build_script " -S")
     endif()
     set(script_pictures ${CMAKE_CURRENT_BINARY_DIR}/script_pictures)
     add_test(
         NAME build_script_installs_the_pictures
         COMMAND sh -c "rm -rf '${script_pictures}' && mkdir -p '${script_pictures}/given' &&
-            echo picture > '${script_pictures}/given/one' && cd '${script_pictures}' &&
+            echo picture > '${script_pictures}/given/one' && cd '${script_pictures}' && ${root_compiler} &&
             ${build_script} --root=root -Dncurses=OFF -Ddiggable_images=given &&
             cmp given/one root/share/diggable/images/one && test -x root/bin/matchmaker"
     )

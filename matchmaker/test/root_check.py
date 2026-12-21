@@ -13,9 +13,13 @@
 #   locked      --root in a folder that can't be written: the script says so and builds nothing
 #   read_only   --root is a folder that is there and can't be written: the same
 #   file        --root is a file: the same
-# In the first six the script has to make the root and go on to build the program, where it is stopped
-# (build_and_install_run.py). The scenarios with a linked worktree need git, and those with a folder that
-# can't be written need a user who isn't root: without either the check ends with 77.
+#   toolchain   --root is a folder whose toolchain is a link to a folder that says it is whole, and the
+#               run takes the pinned toolchain: the script says that it builds with the toolchain in
+#               <root>/toolchain, under the name build_toolchain.py -p prints, and builds none
+# In the first six and the last the script has to make the root and go on to build the program, where it
+# is stopped (build_and_install_run.py). The scenarios with a linked worktree need git, those with a
+# folder that can't be written a user who isn't root, and the last cmake 3.21: without it the check ends
+# with 77.
 
 import os
 import shutil
@@ -81,6 +85,8 @@ user_root = os.path.join(home, 'shtroizel')
 options = []
 cwd = None
 builds = True
+pinned = False
+toolchain = None
 expected_why = 'the default root'
 if scenario == 'main':
     source, root = main_worktree(), user_root
@@ -121,11 +127,28 @@ elif scenario == 'file':
     with open(root, 'w') as f:
         f.write('no folder\n')
     options = ['--root=' + root]
+elif scenario == 'toolchain':
+    source, root, pinned = tree('release'), os.path.join(work, 'named', 'root'), True
+    options = ['--root=' + root]
+    expected_why = 'named by --root'
+    printed = subprocess.run(
+        [sys.executable, os.path.join(source, 'scripts', 'build_toolchain.py'), '-p'] + options,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT).stdout.decode('latin-1').strip()
+    toolchain = os.path.join(root, 'toolchain', os.path.basename(printed))
+    whole = os.path.join(work, 'whole')
+    os.makedirs(whole)
+    with open(os.path.join(whole, 'matchmaker_toolchain_complete'), 'w') as f:
+        f.write('a toolchain for root_check.py\n')
+    os.makedirs(os.path.dirname(toolchain))
+    os.symlink(whole, toolchain)
 else:
     sys.exit('no scenario ' + scenario)
 
 said, went_on, status = build_and_install_run.run(
-    os.path.join(source, 'scripts', os.path.basename(script)), options, cwd=cwd, env=env)
+    os.path.join(source, 'scripts', os.path.basename(script)), options, cwd=cwd, env=env, pinned=pinned)
+if any('needs cmake 3.21' in line for line in said):
+    print('the pinned toolchain needs a newer cmake')
+    sys.exit(77)
 
 failures = []
 if scenario == 'empty':
@@ -137,6 +160,14 @@ else:
     first = 'building into ' + root + ': ' + ('named by --root' if not builds else expected_why)
     if said[:1] != [first]:
         failures.append('the first line is not: ' + first)
+if toolchain is not None:
+    if printed != toolchain:
+        failures.append('build_toolchain.py -p prints ' + printed + ', not ' + toolchain)
+    if 'building with the pinned toolchain in ' + toolchain not in said:
+        failures.append('the script does not say: building with the pinned toolchain in ' + toolchain)
+    if sorted(os.listdir(os.path.dirname(toolchain))) != [os.path.basename(toolchain)]:
+        failures.append('the script wrote beside the toolchain: ' +
+                        str(sorted(os.listdir(os.path.dirname(toolchain)))))
 if builds:
     if not went_on:
         failures.append('the script did not go on to build the program')

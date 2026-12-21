@@ -152,18 +152,18 @@ installs under the same names, so give each base its own `-b` and `-i`.
 
 ### the pinned toolchain
 matchmaker is built by one pinned compiler: the clang, lld and libc++ of LLVM 23.1.6. The first build
-downloads the LLVM source release, checks it against the pinned sha256 and builds it with the system
-compiler, once per user, into `~/.cache/matchmaker/toolchain/` (about 7 CPU hours, 16 GB of memory at 12
-jobs, 6 GB of disk while building and 3 GB after). Every later build reuses it.
+into a root downloads the LLVM source release, checks it against the pinned sha256 and builds it with the
+system compiler, once per root, into `<root>/toolchain/` (about 7 CPU hours, 16 GB of memory at 12
+jobs, 6 GB of disk while building and 3 GB after). Every later build into that root reuses it.
 ```
 scripts/build_toolchain.py                                  # build it ahead of time
 scripts/build_toolchain.py --tarball=<LLVM source release>  # from a release already downloaded
-scripts/build_and_install.py --toolchain=<LLVM install>     # use another install of the same LLVM
+ln -s ~/shtroizel/toolchain <another root>/toolchain        # share it with another root
 ```
-`MM_TOOLCHAIN_CACHE` in the environment names another parent directory. The toolchain builds matchable,
-the data reader and the libraries. libc++ is linked into each library, so the install needs no C++ runtime
-beside it and loads into programs built with any compiler. The tests build with the system compiler.
-`scripts/build_and_install.py -S` builds with the system compiler in place of the toolchain
+a toolchain that is there is taken as it is, and so is a link to one. The toolchain builds the program,
+matchable, the data reader and the libraries. libc++ is linked into each library, so the install needs no
+C++ runtime beside it and loads into programs built with any compiler. The tests build with the system
+compiler. `scripts/build_and_install.py -S` builds with the system compiler in place of the toolchain
 
 ### example: loading units of words at run time
 ```

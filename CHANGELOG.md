@@ -50,9 +50,11 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   mini_q_base: a mini build keeps its base in its build directory and beside its library, through every
   run that goes on with it
 - scripts/build_toolchain.py builds the pinned toolchain, LLVM 23.1.6 (clang, lld, the LLVM libraries,
-  libc++, libc++abi and libunwind), once per user into `~/.cache/matchmaker/toolchain/`: it downloads the
-  source release (or takes `--tarball`), checks its sha256 and builds it with the system compiler
-- `--toolchain=<LLVM install>` in build_and_install.py names another install of the pinned toolchain
+  libc++, libc++abi and libunwind), once per root into `<root>/toolchain/`, under a name made of its
+  version and settings: it downloads the source release (or takes `--tarball`), checks its sha256 and
+  builds it with the system compiler. `--root=<folder>` names the root, with the defaults of
+  build_and_install.py. A toolchain that is there is taken as it is, and so is a link to one, so a
+  root shares another's toolchain through a link at `<root>/toolchain`
 - `-S` (`--system_compiler`) in build_and_install.py builds with the system compiler in place of the
   toolchain, linking with gold when it is installed; mini_system tests check its library against
   mini_library
