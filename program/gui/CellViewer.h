@@ -150,7 +150,7 @@ private:
     int chapter_offset{-1};
     int saved_chapter_offset{-1};
     bool restore_saved_chapter_offset{false};
-    std::chrono::_V2::system_clock::time_point resize_start;
+    std::chrono::high_resolution_clock::time_point resize_start;
 
     // (y position, label string)
     std::vector<std::pair<int, std::string>> scrollbar_labels;

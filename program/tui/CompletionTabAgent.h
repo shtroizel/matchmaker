@@ -4,6 +4,7 @@
 #include <stack>
 
 #include "CompletionTab.h"
+#include "word_stack_element.h"
 
 
 
@@ -19,8 +20,6 @@ class LengthCompletionWindow;
 class OrdinalSummationWindow;
 class TabDescriptionWindow;
 class SynonymWindow;
-
-struct word_stack_element;
 
 
 /**

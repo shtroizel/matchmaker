@@ -83,7 +83,7 @@ if(ncurses)
         tui/run_curses.cpp
     )
     target_include_directories(tui PUBLIC tui ${CURSES_INCLUDE_DIRS})
-    target_link_libraries(tui PUBLIC shell ${CURSES_LIBRARIES} stdc++fs)
+    target_link_libraries(tui PUBLIC shell ${CURSES_LIBRARIES})
 
 endif()
 
@@ -136,7 +136,7 @@ if(fltk)
     )
     find_package(X11 REQUIRED)
     target_include_directories(gui PUBLIC gui ${FLTK_INCLUDE_DIR} ${fltk_cairo_include_dirs})
-    target_link_libraries(gui PUBLIC shell ${FLTK_LIBRARIES} X11::X11 stdc++fs)
+    target_link_libraries(gui PUBLIC shell ${FLTK_LIBRARIES} X11::X11)
 
 
     set(diggable_images "" CACHE PATH "folder that holds the pictures of the book's image terms")

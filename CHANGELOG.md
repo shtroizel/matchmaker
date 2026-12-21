@@ -538,6 +538,10 @@ other entry is the library's. Each release is tagged vX.Y.Z.
 - The full_data tests unpack a changed archive into an emptied folder (test/extract_data.cmake), so
   the folder holds what its archives hold now. A member an archive no longer had stayed before, and the
   tests passed on it. full_data_unpack_rules runs the script on made-up archives
+- The program compiles with libc++, and so with the pinned toolchain. Two names were spelled as libstdc++
+  keeps them inside itself (`std::filesystem::__cxx11::filesystem_error` and
+  `std::chrono::_V2::system_clock`), and the terminal windows kept a `std::stack` of a type they only
+  declared. Its link lines no longer name `stdc++fs`, a library of GCC that a C++20 build doesn't need
 
 ## [4.1.0] - 2026-11-19
 

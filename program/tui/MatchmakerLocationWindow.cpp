@@ -83,7 +83,7 @@ void MatchmakerLocationWindow::on_TAB()
                     }
                 }
             }
-            catch (std::filesystem::__cxx11::filesystem_error const &) {}
+            catch (std::filesystem::filesystem_error const &) {}
 
             mm_sel_win.set_content(dictionaries);
         },

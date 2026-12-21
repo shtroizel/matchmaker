@@ -2,6 +2,8 @@
 
 
 
+#include <string>
+
 class AbstractListWindow;
 
 struct word_stack_element
