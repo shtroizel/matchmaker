@@ -41,6 +41,8 @@ if scenario == 'there':
         failures.append('the earlier build directory was not removed: ' + earlier + ' is there')
 elif any('starting from nothing' in line for line in said):
     failures.append('the script says that it removes a build directory that is not there')
+if any('build and run the matchmaker tests' in line for line in said):
+    failures.append('the run, which has -s, builds the tests')
 kept = os.path.join(build, 'base')
 if not os.path.isfile(kept):
     failures.append('the build directory keeps no base')

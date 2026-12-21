@@ -55,7 +55,13 @@ builds link with the toolchain's lld (with -S, gold when it is installed); build
 scripts/build_and_install.py -h
 ```
 the script builds the program first, into a root (the README at the top of the repository says which),
-and then the library, as the examples below ask for it
+and the program then builds the library, as the examples below ask for it. The script reads the options
+its usage lists and hands every other argument to the program: `<root>/bin/matchmaker -h` lists the
+options of a library's build. Before it builds anything, the script names the arguments it hands over
+
+the program builds a library from the source it carries, which it writes read-only into
+`<build-dir>/source`, so a compiler's message names a file there. A change goes into the repository's
+file: the script's next run builds the program with it, and the program then builds the library from it
 
 ### example: entire dictionary
 ```

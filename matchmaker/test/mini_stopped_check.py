@@ -4,7 +4,8 @@
 # --time-compiles) and checks what a stopped run costs the next one. A run is stopped by killing it
 # with everything it started when the data reader ends its first task, so the workspace is half written.
 # Each run that ends times its compiles into a log of its own in <work dir>; the sources of the library
-# are those of the build's workspace and of matchmaker's src.
+# are those of the build's workspace and of matchmaker's src, which the program wrote into
+# <build dir>/source.
 #   rerun   on a finished build: -r compiles nothing. -r -f is stopped, and -r -f again compiles no
 #           source of the library; -r -f is stopped again, and -r alone says that the workspace is as
 #           it was and compiles nothing. A folder workspace_discard, which a run leaves when it is
@@ -28,7 +29,7 @@ options = sys.argv[5:]
 build = build.rstrip('/')
 workspace = os.path.join(build, 'workspace')
 root = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
-src = os.path.join(root, 'src') + os.sep
+src = os.path.join(build, 'source', 'matchmaker', 'src') + os.sep
 failures = []
 shutil.rmtree(work, ignore_errors=True)
 os.makedirs(work)
@@ -76,7 +77,7 @@ def stopped(name, more, otherwise):
 
 
 def of_library(sources):
-    return [s for s in sources if s.startswith(workspace + os.sep) or os.path.realpath(s).startswith(src)]
+    return [s for s in sources if s.startswith(workspace + os.sep) or s.startswith(src)]
 
 
 def expect_none(run, sources):

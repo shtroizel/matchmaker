@@ -915,10 +915,28 @@ set_tests_properties(import_full_round_trips PROPERTIES LABELS full_data FIXTURE
 
 
 
-# the build scripts take each long option that has a value in its --name=value form, and
-# build_and_install.py refuses options it doesn't have
+# the build scripts take each long option that has a value in its --name=value form. build_and_install.py
+# reads its own options and hands every other argument to the program it builds, which reads them when it
+# bakes a library and refuses what it doesn't have. The tests of those start the program that
+# options_root_program builds into OPTIONS_ROOT, further down, and keep the names they had when the script
+# read every option
 get_filename_component(REPOSITORY ${MATCHMAKER_ROOT}/.. ABSOLUTE)
 set(BUILD_AND_INSTALL ${REPOSITORY}/scripts/build_and_install.py)
+set(OPTIONS_ROOT ${CMAKE_CURRENT_BINARY_DIR}/options_root)
+set(BAKING_PROGRAM ${OPTIONS_ROOT}/bin/matchmaker)
+# add_program_test(<name> <argument>...): starts that program with the arguments
+function(add_program_test name)
+    add_test(NAME ${name} COMMAND ${BAKING_PROGRAM} ${ARGN})
+    set_tests_properties(${name} PROPERTIES LABELS options FIXTURES_REQUIRED options_root TIMEOUT 60)
+endfunction()
+# add_program_refuses_test(<name> <argument>...): the program names the first argument, which is none of
+# its options, in its first line
+function(add_program_refuses_test name argument)
+    add_program_test(options_refuse_${name} ${argument} ${ARGN} -h)
+    set_tests_properties(options_refuse_${name} PROPERTIES
+        PASS_REGULAR_EXPRESSION "^invalid argument: ${argument}\n"
+    )
+endfunction()
 include(ProcessorCount)
 ProcessorCount(processor_count)
 if (processor_count EQUAL 0)
@@ -938,6 +956,19 @@ add_test(
             --time-compiles=t --linker=lld --leaf-budget=10 --array-budget=100 --array-form=text
             --system-compiler --base=${BASES}/q --root=r --skip-tests --data-dir=d --export -h
 )
+# options_long_values_program: the program takes each long option of a bake
+add_program_test(options_long_values_program --jobs=2 --build-dir=b --install-dir=i --debug
+    --time-compiles=t --linker=lld --leaf-budget=10 --array-budget=100 --array-form=text
+    --system-compiler --base=${BASES}/q --data-dir=d --tests=t --export --incremental --fresh-data -h
+)
+# options_usage_bake: the program's usage lists a bake's options
+add_program_test(options_usage_bake -h)
+set_tests_properties(options_usage_bake PROPERTIES
+    PASS_REGULAR_EXPRESSION "--base=<file>.*-r, --incremental.*--tests=<dir>.*--time-compiles=<file>"
+)
+# options_refuse_briefly: a refusal names the argument and leaves a bake's options to -h
+add_program_refuses_test(briefly --no-such-option)
+set_tests_properties(options_refuse_briefly PROPERTIES FAIL_REGULAR_EXPRESSION "--leaf-budget")
 # options_base_relative: --base takes the path of a base's file, here one from the current directory
 add_test(
     NAME options_base_relative
@@ -948,101 +979,51 @@ set_tests_properties(options_base_relative PROPERTIES LABELS options)
 add_test(
     NAME options_long_values_reader
     COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/data_reader/scripts/build_and_install.py
-            --build-dir=b --install-dir=i --matchable-dir=m --jobs=2 --incremental -h
+            --build-dir=b --install-dir=i --matchable-dir=m --jobs=2 --incremental --data-dir=d -h
 )
-# options_incremental_names: build_and_install.py takes the long names of -r and -f
-add_test(
-    NAME options_incremental_names
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --incremental --fresh-data -h
-)
-set_tests_properties(options_incremental_names PROPERTIES LABELS options)
-add_test(NAME options_refuse_m COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -m -h)
-add_test(
-    NAME options_time_compiles_needs_file
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --time-compiles
-)
+# options_incremental_names: the program takes the long names of -r and -f
+add_program_test(options_incremental_names --incremental --fresh-data -h)
+add_program_refuses_test(m -m)
+add_program_test(options_time_compiles_needs_file --time-compiles)
 set_tests_properties(options_time_compiles_needs_file PROPERTIES
-    LABELS options
-    PASS_REGULAR_EXPRESSION "^option --time-compiles requires argument"
+    PASS_REGULAR_EXPRESSION "^invalid argument: --time-compiles\n"
 )
-
-add_test(
-    NAME options_linker_needs_name
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --linker
-)
+add_program_test(options_linker_needs_name --linker)
 set_tests_properties(options_linker_needs_name PROPERTIES
-    LABELS options
-    PASS_REGULAR_EXPRESSION "^option --linker requires argument"
+    PASS_REGULAR_EXPRESSION "^invalid argument: --linker\n"
 )
-add_test(
-    NAME options_leaf_budget_needs_number
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --leaf-budget=ten -h
-)
+add_program_test(options_leaf_budget_needs_number --leaf-budget=ten -h)
 set_tests_properties(options_leaf_budget_needs_number PROPERTIES
-    LABELS options
     PASS_REGULAR_EXPRESSION "^--leaf-budget must be a whole number of at least 1"
 )
-
-add_test(
-    NAME options_array_budget_needs_number
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --array-budget=0 -h
-)
+add_program_test(options_array_budget_needs_number --array-budget=0 -h)
 set_tests_properties(options_array_budget_needs_number PROPERTIES
-    LABELS options
     PASS_REGULAR_EXPRESSION "^--array-budget must be a whole number of at least 1"
 )
-add_test(
-    NAME options_array_form_needs_form
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --array-form=asm -h
-)
+add_program_test(options_array_form_needs_form --array-form=asm -h)
 set_tests_properties(options_array_form_needs_form PROPERTIES
-    LABELS options
     PASS_REGULAR_EXPRESSION "^--array-form must be binary or text"
 )
-
-add_test(NAME options_refuse_c COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -c -h)
-set_tests_properties(options_refuse_c PROPERTIES
-    LABELS options
-    PASS_REGULAR_EXPRESSION "^option -c not recognized"
-)
-add_test(NAME options_refuse_l COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -l -h)
-set_tests_properties(options_refuse_l PROPERTIES
-    LABELS options
-    PASS_REGULAR_EXPRESSION "^option -l not recognized"
-)
-add_test(
-    NAME options_refuse_retain_leaves
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --retain_leaves -h
-)
-set_tests_properties(options_refuse_retain_leaves PROPERTIES
-    LABELS options
-    PASS_REGULAR_EXPRESSION "^option --retain_leaves not recognized"
-)
-# options_refuse_<option>: the options a base replaced, the one that built a library per leaf, the
-# earlier long names of -r and -f, and the one that named a toolchain outside the root
-function(add_option_gone_test name option)
-    add_test(NAME options_refuse_${name} COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} ${ARGN} -h)
-    set_tests_properties(options_refuse_${name} PROPERTIES
-        LABELS options
-        PASS_REGULAR_EXPRESSION "^option ${option} not recognized"
-    )
-endfunction()
-add_option_gone_test(q -q -q)
-add_option_gone_test(toolchain --toolchain --toolchain=t)
-add_option_gone_test(long_q --q --q)
-add_option_gone_test(dictionary --dictionary --dictionary=all)
-add_option_gone_test(books --books --books=all)
-add_option_gone_test(a -a -a)
-add_option_gone_test(atomic_libs --atomic_libs --atomic_libs)
-add_option_gone_test(retain --retain --retain)
-add_option_gone_test(force_stage_1 --force_stage_1 --force_stage_1)
-add_test(NAME options_base_needs_name COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --base)
+# options_refuse_<option>: the option that kept the leaves, the options a base replaced, the one that
+# built a library per leaf, the earlier long names of -r and -f, and the one that named a toolchain
+# outside the root
+add_program_refuses_test(retain_leaves --retain_leaves)
+add_program_refuses_test(q -q)
+add_program_refuses_test(toolchain --toolchain=t)
+add_program_refuses_test(long_q --q)
+add_program_refuses_test(dictionary --dictionary=all)
+add_program_refuses_test(books --books=all)
+add_program_refuses_test(a -a)
+add_program_refuses_test(atomic_libs --atomic_libs)
+add_program_refuses_test(retain --retain)
+add_program_refuses_test(force_stage_1 --force_stage_1)
+add_program_test(options_base_needs_name --base)
 set_tests_properties(options_base_needs_name PROPERTIES
-    LABELS options
-    PASS_REGULAR_EXPRESSION "^option --base requires argument"
+    PASS_REGULAR_EXPRESSION "^invalid argument: --base\n"
 )
-# options_base_refuses_name: a base's name is no path to its file, and the script names the bases that
-# come with matchmaker by theirs
+# options_base_refuses_name: a base's name is no path to its file, and the script, which looks at the base
+# before it builds anything, names the bases that come with matchmaker by theirs.
+# options_base_refuses_no_file_program: the program refuses a base that is no file too
 add_test(
     NAME options_base_refuses_name
     COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --base=q -h
@@ -1061,19 +1042,50 @@ set_tests_properties(options_base_refuses_no_file PROPERTIES
     LABELS options
     PASS_REGULAR_EXPRESSION "^--base must name a base's file: no file at ${BASES}/quick"
 )
+add_program_test(options_base_refuses_no_file_program --base=${BASES}/quick -h)
+set_tests_properties(options_base_refuses_no_file_program PROPERTIES
+    PASS_REGULAR_EXPRESSION "^--base must name a base's file: no file at ${BASES}/quick\n"
+)
+# a program that took the base would build it, so each test has a minute
 foreach(option r f)
-    add_test(
-        NAME options_base_refuses_${option}
-        COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --base=${BASES}/q -${option} -S
-                -b ${CMAKE_CURRENT_BINARY_DIR}/options_base_refuses --root=${REFUSED_ROOT}
+    add_program_test(options_base_refuses_${option} --base=${BASES}/q -${option} -S
+        -b ${CMAKE_CURRENT_BINARY_DIR}/options_base_refuses
     )
-    # a script that took the base would build it, so the test has a minute
     set_tests_properties(options_base_refuses_${option} PROPERTIES
-        LABELS options
         PASS_REGULAR_EXPRESSION "^--base is for a build from nothing"
-        TIMEOUT 60
     )
 endforeach()
+# options_jobs_needs_number: the script reads -j for the toolchain and the program, and the program reads
+# it again for a bake
+add_program_test(options_jobs_needs_number_program --jobs=many -h)
+set_tests_properties(options_jobs_needs_number_program PROPERTIES
+    PASS_REGULAR_EXPRESSION "^--jobs must be a whole number of at least 1"
+)
+# what the program says of a bake's options before it builds anything: one that asks for no library, a
+# library with no place to build it, a program the system compiler built asked to bake with a toolchain,
+# and a bake with no data
+add_program_test(options_bake_needs_asking --export)
+set_tests_properties(options_bake_needs_asking PROPERTIES
+    PASS_REGULAR_EXPRESSION "^--export is for building a library: --base=<file>, -r, or -f asks for one\n"
+)
+add_program_test(options_bake_needs_folders --base=${BASES}/q -S)
+set_tests_properties(options_bake_needs_folders PROPERTIES
+    PASS_REGULAR_EXPRESSION "^building a library needs --build-dir and --install-dir\n"
+)
+add_program_test(options_bake_needs_toolchain --base=${BASES}/q
+    -b ${CMAKE_CURRENT_BINARY_DIR}/options_bake_refuses/build
+    -i ${CMAKE_CURRENT_BINARY_DIR}/options_bake_refuses/install --data-dir=${READER_DATA}
+)
+set_tests_properties(options_bake_needs_toolchain PROPERTIES
+    PASS_REGULAR_EXPRESSION "^this program was built by the system's compiler"
+)
+add_program_test(options_bake_needs_data --base=${BASES}/q -S
+    -b ${CMAKE_CURRENT_BINARY_DIR}/options_bake_refuses/build
+    -i ${CMAKE_CURRENT_BINARY_DIR}/options_bake_refuses/install
+)
+set_tests_properties(options_bake_needs_data PROPERTIES
+    PASS_REGULAR_EXPRESSION "^--data-dir must name the folder that holds the data"
+)
 add_test(
     NAME options_jobs_needs_number
     COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --jobs=many --root=${REFUSED_ROOT}
@@ -1110,10 +1122,11 @@ foreach(scenario main release submodule linked named relative empty locked read_
 endforeach()
 
 # options_root: a root that holds the program, built by the system compiler, for the tests of what the
-# script says once the program is built. options_root_program builds it, with no library asked for, and
-# the script says where the program is. options_root_starts starts that program, and
-# options_root_defines finds no terminal windows among its options, the -D having reached its cmake
-set(OPTIONS_ROOT ${CMAKE_CURRENT_BINARY_DIR}/options_root)
+# script says once the program is built and of the options the program reads. options_root_program
+# builds it, with no library asked for, and the script says where the program is. options_root_starts
+# starts that program, and options_root_defines finds no terminal windows among its options, the -D having
+# reached its cmake. options_unread: the script names the arguments it leaves unread when no library is
+# asked for
 add_test(
     NAME options_root_program
     COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -S -j ${MINI_BUILD_JOBS} --root=${OPTIONS_ROOT}
@@ -1132,21 +1145,57 @@ set_tests_properties(options_root_defines PROPERTIES
 set_tests_properties(options_root_starts options_root_defines PROPERTIES
     LABELS root FIXTURES_REQUIRED options_root TIMEOUT 60
 )
+add_test(
+    NAME options_unread
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -S -j ${MINI_BUILD_JOBS} --root=${OPTIONS_ROOT}
+            --export --leaf-budget=7
+)
+set_tests_properties(options_unread PROPERTIES
+    LABELS options FIXTURES_REQUIRED options_root RESOURCE_LOCK options_root TIMEOUT 1800
+    PASS_REGULAR_EXPRESSION
+        "\nno library is asked for.*: --export --leaf-budget=7\n.*\nthe program is built: "
+)
 
-# two_stage_refuses_<options>: build_and_install.py stops when -r would continue a build made in two
-# stages, which kept a second folder beside its build directory, and says to start fresh
+# handover_<scenario>: the script names the arguments it hands to the program before it makes the
+# toolchain whole, the tests of its tree among them unless -s (handover_check.py)
+foreach(scenario tests skipped)
+    add_test(
+        NAME handover_${scenario}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/handover_check.py ${BUILD_AND_INSTALL}
+                ${CMAKE_CURRENT_BINARY_DIR}/handover_${scenario} ${scenario}
+    )
+    set_tests_properties(handover_${scenario} PROPERTIES LABELS options SKIP_RETURN_CODE 77 TIMEOUT 120)
+endforeach()
+
+# tests_before_<scenario>: the program builds and runs the tests it is given before it builds a library
+# from nothing, each but those labeled mini_build, and builds nothing of the library when one fails
+# (tests_before_check.py)
+foreach(scenario passing failing)
+    add_test(
+        NAME tests_before_${scenario}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests_before_check.py ${BAKING_PROGRAM}
+                ${CMAKE_CURRENT_BINARY_DIR}/tests_before_${scenario} ${FIXTURES}/tests_before/${scenario}
+                ${BASES}/q ${READER_DATA} ${scenario}
+    )
+    set_tests_properties(tests_before_${scenario} PROPERTIES
+        LABELS options FIXTURES_REQUIRED options_root TIMEOUT 300
+    )
+endforeach()
+
+# two_stage_refuses_<options>: the program stops when -r would continue a build made in two stages, which
+# kept a second folder beside its build directory, and says to start fresh
 function(add_two_stage_refuses_test name build_dir_name)
     add_test(
         NAME two_stage_refuses_${name}
-        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/two_stage_check.py ${BUILD_AND_INSTALL}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/two_stage_check.py ${BAKING_PROGRAM}
                 ${CMAKE_CURRENT_BINARY_DIR}/two_stage_refuses_${name} ${build_dir_name} ${ARGN}
     )
-    set_tests_properties(two_stage_refuses_${name} PROPERTIES LABELS options)
+    set_tests_properties(two_stage_refuses_${name} PROPERTIES LABELS options FIXTURES_REQUIRED options_root)
 endfunction()
 add_two_stage_refuses_test(r build -r)
 add_two_stage_refuses_test(r_f build -r -f)
 
-# no_base_refuses_<option>_<scenario>: build_and_install.py -r, and -f, stops at a build directory that
+# no_base_refuses_<option>_<scenario>: the program with -r, and with -f, stops at a build directory that
 # keeps no base, one made before a build kept its base or one that isn't there, and says to build from
 # nothing
 foreach(option r f)
@@ -1154,11 +1203,13 @@ foreach(option r f)
         add_test(
             NAME no_base_refuses_${option}_${scenario}
             COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/no_base_check.py
-                    ${BUILD_AND_INSTALL}
+                    ${BAKING_PROGRAM}
                     ${CMAKE_CURRENT_BINARY_DIR}/no_base_refuses_${option}_${scenario} ${scenario}
                     -${option}
         )
-        set_tests_properties(no_base_refuses_${option}_${scenario} PROPERTIES LABELS options)
+        set_tests_properties(no_base_refuses_${option}_${scenario} PROPERTIES
+            LABELS options FIXTURES_REQUIRED options_root
+        )
     endforeach()
 endforeach()
 
@@ -1232,9 +1283,9 @@ set_tests_properties(toolchain_root_needs_folder PROPERTIES
 )
 
 # options_refuse_<script>_<option>: a long option is spelled with hyphens, and each script that takes long
-# options refuses the spelling with an underscore that an option of its had. generator_long_values: the
-# generating script takes its long options with their values, as the others' long_values tests check of
-# theirs
+# options refuses the spelling with an underscore that an option of its had; of build_and_install.py's,
+# the program refuses each. generator_long_values: the generating script takes its long options with
+# their values, as the others' long_values tests check of theirs
 function(add_underscore_gone_tests script_name script)
     foreach(option ${ARGN})
         string(REGEX REPLACE "=.*" "" name ${option})
@@ -1248,10 +1299,11 @@ function(add_underscore_gone_tests script_name script)
         )
     endforeach()
 endfunction()
-add_underscore_gone_tests(build ${BUILD_AND_INSTALL}
-    build_dir=b install_dir=i fresh_data skip_tests data_dir=d time_compiles=t leaf_budget=10
-    array_budget=100 array_form=text system_compiler
-)
+foreach(option build_dir=b install_dir=i fresh_data skip_tests data_dir=d time_compiles=t leaf_budget=10
+        array_budget=100 array_form=text system_compiler)
+    string(REGEX REPLACE "=.*" "" name ${option})
+    add_program_refuses_test(build_${name} --${option})
+endforeach()
 add_underscore_gone_tests(reader ${MATCHMAKER_ROOT}/data_reader/scripts/build_and_install.py
     build_dir=b install_dir=i matchable_dir=m
 )
@@ -1352,20 +1404,9 @@ add_test(
             ${CMAKE_CURRENT_BINARY_DIR}/time_compile
 )
 set_tests_properties(time_compile PROPERTIES LABELS time_compiles)
-add_test(
-    NAME options_refuse_memory_usage_limit
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --memory_usage_limit -h
-)
+add_program_refuses_test(memory_usage_limit --memory_usage_limit)
 set_tests_properties(options_long_values options_long_values_reader
     PROPERTIES LABELS options
-)
-set_tests_properties(options_refuse_m PROPERTIES
-    LABELS options
-    PASS_REGULAR_EXPRESSION "^option -m not recognized"
-)
-set_tests_properties(options_refuse_memory_usage_limit PROPERTIES
-    LABELS options
-    PASS_REGULAR_EXPRESSION "^option --memory_usage_limit not recognized"
 )
 
 
@@ -1411,7 +1452,8 @@ set_tests_properties(order_word_matches_folded PROPERTIES LABELS order)
 # data, about 4 minutes; mini_library checks the library it installs and compares a dump of it with
 # expected/mini_library; mini_build_compiles checks the --time-compiles log it writes; mini_folders that
 # the build kept to its build directory and its install directory; mini_base that it keeps its base,
-# all, in its build directory and beside its library
+# all, in its build directory and beside its library; mini_no_tree that the build read the engine's
+# source the program wrote into its build directory, and no source of the repository
 set(MINI_BUILD ${CMAKE_CURRENT_BINARY_DIR}/mini_build)
 # the pinned toolchain builds every mini build: the one MM_TOOLCHAIN names, else the one of this tree's
 # default root, which mini_toolchain_ready builds there first when it isn't there yet. A build reads its
@@ -1476,10 +1518,15 @@ add_test(
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_base_check.py ${MINI_BUILD}/build
             ${MINI_BUILD}/install/lib/matchmaker ${BASES}/all
 )
-set_tests_properties(mini_build_compiles mini_folders mini_base PROPERTIES
+add_test(
+    NAME mini_no_tree
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_no_tree_check.py ${MINI_BUILD}/build
+            ${REPOSITORY}
+)
+set_tests_properties(mini_build_compiles mini_folders mini_base mini_no_tree PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_library
 )
-set_tests_properties(mini_base PROPERTIES RESOURCE_LOCK mini_install)
+set_tests_properties(mini_base mini_no_tree PROPERTIES RESOURCE_LOCK mini_install)
 
 add_executable(mini_library_check mini_library_check.cpp)
 target_compile_options(mini_library_check PRIVATE -Wall -Werror -Wextra)
@@ -2006,18 +2053,28 @@ set_tests_properties(mini_text mini_text_form mini_text_units mini_text_library 
 # finds the datasets mini_datasets finds, and mini_q_base the base q in the build directory and beside
 # the library. mini_q_two_stage_folder makes the second folder a build in two stages kept beside this
 # build directory, which a build that starts fresh removes: mini_q_folders finds the build directory and
-# the install directory alone
+# the install directory alone. mini_q_data packs the fixture data the way matchmaker/data_reader/data is
+# packed (packed_data.cmake), and the build reads that: the library and the datasets are those of the
+# fixture data as it lies unpacked
 set(MINI_Q ${CMAKE_CURRENT_BINARY_DIR}/mini_q)
 list(APPEND MINI_ROOTS ${MINI_Q}/root)
 add_test(
     NAME mini_q_two_stage_folder
     COMMAND ${CMAKE_COMMAND} -E make_directory ${MINI_Q}/build_stage_0/workspace
 )
-set_tests_properties(mini_q_two_stage_folder PROPERTIES LABELS mini_build FIXTURES_SETUP mini_q_start)
+set(MINI_Q_DATA ${CMAKE_CURRENT_BINARY_DIR}/mini_q_data)
+add_test(
+    NAME mini_q_data
+    COMMAND ${CMAKE_COMMAND} -DDATA=${READER_DATA} -DOUT=${MINI_Q_DATA}
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/packed_data.cmake
+)
+set_tests_properties(mini_q_two_stage_folder mini_q_data PROPERTIES
+    LABELS mini_build FIXTURES_SETUP mini_q_start
+)
 add_test(
     NAME mini_q
     COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s --base=${BASES}/q
-            -j ${MINI_BUILD_JOBS} --data-dir=${READER_DATA}
+            -j ${MINI_BUILD_JOBS} --data-dir=${MINI_Q_DATA}
             --leaf-budget=${MINI_LEAF_BUDGET}
             -b ${MINI_Q}/build -i ${MINI_Q}/install
             --root=${MINI_Q}/root ${SHELL_PROGRAM}

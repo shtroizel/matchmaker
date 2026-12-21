@@ -31,6 +31,7 @@ add_library(
     common STATIC
     common/CompletionStack.cpp
     common/matchmaker.cpp
+    common/root.cpp
     common/Setting.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../matchable/src/MatchableMaker.cpp
 )
@@ -44,11 +45,24 @@ target_include_directories(shell PUBLIC shell)
 target_link_libraries(shell PUBLIC common)
 
 
-# the driver, which links no interface and carries the engine's source
+# the driver, which links no interface, carries the engine's source and bakes a library from it. It bakes
+# with the toolchain that built it, which it finds again by its name in the root's toolchain folder
 include(driver/engine_source.cmake)
-add_library(driver STATIC driver/engine_source.cpp ${engine_source_carried})
+add_library(
+    driver STATIC
+    driver/bake.cpp
+    driver/bake_options.cpp
+    driver/engine_source.cpp
+    ${engine_source_carried}
+)
 target_include_directories(driver PUBLIC driver)
 target_link_libraries(driver PUBLIC common)
+if(MM_TOOLCHAIN)
+    get_filename_component(toolchain_name "${MM_TOOLCHAIN}" NAME)
+    set_property(
+        SOURCE driver/bake.cpp APPEND PROPERTY COMPILE_DEFINITIONS MM_TOOLCHAIN_NAME="${toolchain_name}"
+    )
+endif()
 
 
 # the terminal windows
@@ -165,7 +179,7 @@ endif()
 
 # the program: the shell, with the terminal windows and the window each when built
 add_executable(matchmaker main.cpp)
-target_link_libraries(matchmaker shell)
+target_link_libraries(matchmaker shell driver)
 if(ncurses)
     target_compile_definitions(matchmaker PRIVATE MM_NCURSES)
     target_link_libraries(matchmaker tui)

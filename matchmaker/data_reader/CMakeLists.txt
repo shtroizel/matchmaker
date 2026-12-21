@@ -20,59 +20,33 @@ include_directories(
     ${matchable_DIR}/../../../include
 )
 
-##### install extracted data #####
-file(MAKE_DIRECTORY ${CMAKE_INSTALL_PREFIX}/share/matchmaker/${CMAKE_PROJECT_NAME}/data/3201)
-file(MAKE_DIRECTORY ${CMAKE_INSTALL_PREFIX}/share/matchmaker/${CMAKE_PROJECT_NAME}/data/3202)
-file(MAKE_DIRECTORY ${CMAKE_INSTALL_PREFIX}/share/matchmaker/${CMAKE_PROJECT_NAME}/data/3203)
-file(MAKE_DIRECTORY ${CMAKE_INSTALL_PREFIX}/share/matchmaker/${CMAKE_PROJECT_NAME}/data/51155)
-file(MAKE_DIRECTORY ${CMAKE_INSTALL_PREFIX}/share/matchmaker/${CMAKE_PROJECT_NAME}/data/Crumbs)
-add_custom_target(ex_3201 ALL)
-add_custom_command(
-    TARGET ex_3201
-    POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E tar xvf ${PROJECT_SOURCE_DIR}/data/3201/3201.zip
-    COMMAND ${CMAKE_COMMAND} -E tar xvf ${PROJECT_SOURCE_DIR}/data/3201/files.zip
-    WORKING_DIRECTORY ${CMAKE_INSTALL_PREFIX}/share/matchmaker/${CMAKE_PROJECT_NAME}/data/3201
-    COMMENT "Unpacking 3201..."
-    VERBATIM
-)
-add_custom_target(ex_3202 ALL)
-add_custom_command(
-    TARGET ex_3202
-    POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E tar xvf ${PROJECT_SOURCE_DIR}/data/3202/3202.zip
-    COMMAND ${CMAKE_COMMAND} -E tar xvf ${PROJECT_SOURCE_DIR}/data/3202/files.zip
-    WORKING_DIRECTORY ${CMAKE_INSTALL_PREFIX}/share/matchmaker/${CMAKE_PROJECT_NAME}/data/3202
-    COMMENT "Unpacking 3202..."
-    VERBATIM
-)
-add_custom_target(ex_3203 ALL)
-add_custom_command(
-    TARGET ex_3203
-    POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E tar xvf ${PROJECT_SOURCE_DIR}/data/3203/3203.zip
-    COMMAND ${CMAKE_COMMAND} -E tar xvf ${PROJECT_SOURCE_DIR}/data/3203/files.zip
-    WORKING_DIRECTORY ${CMAKE_INSTALL_PREFIX}/share/matchmaker/${CMAKE_PROJECT_NAME}/data/3203
-    COMMENT "Unpacking 3203..."
-    VERBATIM
-)
-add_custom_target(ex_51155-0 ALL)
-add_custom_command(
-    TARGET ex_51155-0
-    POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E tar xvf ${PROJECT_SOURCE_DIR}/data/51155/51155-0.zip
-    WORKING_DIRECTORY ${CMAKE_INSTALL_PREFIX}/share/matchmaker/${CMAKE_PROJECT_NAME}/data/51155
-    COMMENT "Unpacking 5115-0..."
-    VERBATIM
-)
-add_custom_target(ex_Crumbs ALL)
-add_custom_command(
-    TARGET ex_Crumbs
-    POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E tar xvf ${PROJECT_SOURCE_DIR}/data/Crumbs/Crumbs.tar.gz
-    WORKING_DIRECTORY ${CMAKE_INSTALL_PREFIX}/share/matchmaker/${CMAKE_PROJECT_NAME}/data/Crumbs
-    COMMENT "Unpacking Crumbs..."
-    VERBATIM
+##### the data, unpacked #####
+# DATA names the folder that holds the data, as its origin has it. Each archive in it is unpacked into the
+# install, in the folder it lies in there, and every other file is installed to its place beside what
+# the archives hold. The archives are found again at each configure, so a new source needs no line here
+set(DATA ${CMAKE_CURRENT_SOURCE_DIR}/data CACHE PATH "the folder that holds the data")
+if (NOT IS_DIRECTORY ${DATA})
+    message(FATAL_ERROR "DATA must name the folder that holds the data: no folder at ${DATA}")
+endif()
+set(data_installed share/matchmaker/${CMAKE_PROJECT_NAME}/data)
+file(GLOB_RECURSE archives RELATIVE ${DATA} CONFIGURE_DEPENDS ${DATA}/*.zip ${DATA}/*.tar.gz)
+add_custom_target(unpack_data ALL)
+foreach(archive ${archives})
+    get_filename_component(folder ${archive} DIRECTORY)
+    file(MAKE_DIRECTORY ${CMAKE_INSTALL_PREFIX}/${data_installed}/${folder})
+    add_custom_command(
+        TARGET unpack_data
+        POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E tar xvf ${DATA}/${archive}
+        WORKING_DIRECTORY ${CMAKE_INSTALL_PREFIX}/${data_installed}/${folder}
+        COMMENT "Unpacking ${archive}..."
+        VERBATIM
+    )
+endforeach()
+install(
+    DIRECTORY ${DATA}/ DESTINATION ${data_installed}
+    PATTERN "*.zip" EXCLUDE
+    PATTERN "*.tar.gz" EXCLUDE
 )
 
 set(
@@ -117,16 +91,8 @@ set(
 add_executable(${CMAKE_PROJECT_NAME} ${srcs})
 target_link_libraries(${CMAKE_PROJECT_NAME} matchablemaker_static Threads::Threads)
 include_directories(src importers/src)
-add_dependencies(${CMAKE_PROJECT_NAME} ex_3201)
-add_dependencies(${CMAKE_PROJECT_NAME} ex_3202)
-add_dependencies(${CMAKE_PROJECT_NAME} ex_3203)
-add_dependencies(${CMAKE_PROJECT_NAME} ex_51155-0)
-add_dependencies(${CMAKE_PROJECT_NAME} ex_Crumbs)
+add_dependencies(${CMAKE_PROJECT_NAME} unpack_data)
 install(TARGETS ${CMAKE_PROJECT_NAME} DESTINATION bin)
-# the datasets written by hand, each a file of data, beside the unpacked sources, found again at each
-# build, so a new fork needs no line here
-file(GLOB written_by_hand LIST_DIRECTORIES false CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/data/*)
-install(FILES ${written_by_hand} DESTINATION share/matchmaker/${CMAKE_PROJECT_NAME}/data)
 
 # import_datasets writes each source as a dataset, and bake_datasets bakes each dataset written by hand
 # beside them: both link every importer of importers/src, found again at each build, so a new importer

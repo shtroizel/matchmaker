@@ -84,9 +84,9 @@ if mode == 'form':
 if mode == 'removed_word':
     if not compiled('ordinal_summations'):
         failures.append('no block of ordinal_summations was compiled again')
-    src = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), 'src') + os.sep
+    src = os.path.join(build, 'source', 'matchmaker', 'src') + os.sep
     for s in sources:
-        if os.path.realpath(s).startswith(src) and not s.endswith('/src/arrays.cpp'):
+        if s.startswith(src) and not s.endswith('/src/arrays.cpp'):
             failures.append('compiled again: ' + s)
 
 for failure in failures:

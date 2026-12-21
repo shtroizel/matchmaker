@@ -24,8 +24,19 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   takes in a file that changed, and one that joined or left a carried folder. The driver writes that
   source into a folder: a file whose bytes the folder holds is left untouched, every other is written
   read-only, and what the program doesn't carry is removed, a link among it without being followed.
-  `program/common/` is a library of its own, which the shell and the driver link. The command line
-  reaches the driver with a later change (engine_source tests)
+  `program/common/` is a library of its own, which the shell and the driver link (engine_source tests)
+- The program builds a library, a bake: `--base=<file>`, `-r` or `-f` asks for one, with `--build-dir`,
+  `--install-dir` and `--data-dir`, and `matchmaker -h` lists a bake's options with their usage. The
+  driver writes the engine's source the program carries into `<build-dir>/source` and builds matchable,
+  the data reader, the importers and the libraries from there with the commands build_and_install.py
+  ran, so a bake reads no tree of source (mini_no_tree). A program the pinned toolchain built bakes with
+  that toolchain, which it finds by name in its root, and `-S` bakes with the system compiler; a program
+  the system compiler built says so and bakes with `-S` alone. `--tests=<dir>` names a CMake project of
+  tests that a build from nothing builds and runs first, with the system compiler and every label but
+  mini_build (tests_before tests)
+- `--data-dir=<dir>` in data_reader/scripts/build_and_install.py and in the program: the folder that
+  holds the data. The data reader's build unpacks each archive it finds there (`.zip`, `.tar.gz`) into
+  its install, in the folder the archive lies in, and installs every other file beside them
 - Bases. A base lists the datasets and the books a library is built from: a file of matchable text, as a
   dataset is, with one `base` matchable whose names are strings, an entry per line, the name of a dataset
   or of a book (`crumbs`, the Crumbs book), in the order the entries are read in, and a `base` attribute
@@ -294,6 +305,17 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   where it is and names the bases that come with matchmaker. `-r` is `--incremental` (was `--retain`)
   and `-f` is `--fresh-data` (was `--force_stage_1`). `-f` implies `-r`: `-f` alone, which built from
   nothing, goes on with the build directory
+- build_and_install.py reads the options of its own, which are the root's, `-S`, `-j`, `-d`, `-s`,
+  `-D`, `-b` and `-i`, and hands every other argument to the program it builds, which builds the
+  library. It names the arguments it hands over, on one line a shell can read back, before it makes the
+  toolchain whole, and it looks for the file of `--base` first (handover tests). Without `--base`, `-r`
+  or `-f` it builds the program alone and names the arguments it left unread (options_unread). Without
+  `-s` it hands the tests of its tree to the program as `--tests`. The program refuses an argument it
+  doesn't have with `invalid argument: <argument>` and the exit status 1, where the script printed
+  getopt's line and its usage. Each letter the program reads is an argument of its own: `-r -e`, where
+  `-re` also worked. The tests of a bake's options run the program
+- The data reader's build finds the archives of the data's folder, where its CMake file listed five by
+  name. mini_q builds from the fixture data packed as `data_reader/data` is (mini_q_data)
 - Every build installs under the same names, `lib/matchmaker` and `include/matchmaker`, whatever its
   base: a build with `-q` installed as `matchmaker_q`. `-b` and `-i` say where a build lives, and a
   program picks its matchmaker by path

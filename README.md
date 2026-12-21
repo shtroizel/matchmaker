@@ -9,8 +9,9 @@ this repository holds the library, the program and what both are written with:
   - `shell/` the commands, without curses and without a window
   - `tui/` the terminal windows: the dictionary and the books, drawn with ncurses
   - `gui/` the window, a graphical interface to the books, drawn with FLTK
-  - `driver/` the driver, for every layer to use: it carries the engine's source inside the program,
-    what a bake reads of matchable and of the library, and writes it into a folder
+  - `driver/` the driver, for every layer to use: it builds a library, which is a bake, from the
+    engine's source, what a bake reads of matchable and of the library. The program carries that source
+    inside it, and the driver writes it into the build directory
 * `matchable/` is the library all of it is written with, a submodule
   (https://github.com/shtroizel/matchable)
 
@@ -62,9 +63,10 @@ it (`matchmaker/data_reader/bases/all` builds the full library)
 scripts/build_and_install.py --base=matchmaker/data_reader/bases/q
 ~/shtroizel/bin/matchmaker -l matchmaker/install/lib/matchmaker/libmatchmaker.so
 ```
-after the program, this builds the library in `matchmaker/build` and installs it to
-`matchmaker/install`. Every matchmaker installs under the same names, so give each base its own `-b` and
-`-i`
+the script builds the program and hands it the rest of the command line, and the program builds the
+library in `matchmaker/build` and installs it to `matchmaker/install`. Every matchmaker installs under the
+same names, so give each base its own `-b` and `-i`. The script reads the options its own usage lists, and
+`~/shtroizel/bin/matchmaker -h` lists the ones of a library's build
 
 ### starting the program
 with no option it opens the interface that was open when it last ended, when that can run, or else the
