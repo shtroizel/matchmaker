@@ -33,25 +33,38 @@ git submodule update --init --recursive
 ```
 
 ## build and install
-### matchmaker
-matchmaker builds a base, the file that lists the datasets and the books a library is built from. The
-base `q` is a small one that holds the Crumbs book: it builds quickly and the programs start quickly with
-it (`matchmaker/data_reader/bases/all` builds the full library)
-```
-matchmaker/scripts/build_and_install.py -h
-matchmaker/scripts/build_and_install.py --base=matchmaker/data_reader/bases/q
-```
-this builds in `matchmaker/build` and installs to `matchmaker/install`. Every matchmaker installs under
-the same names, so give each base its own `-b` and `-i`
+one script, `scripts/build_and_install.py`, builds into a root, the one folder a build installs into:
+* `~/shtroizel`
+* `~/shtroizel-development/<the worktree's folder name>` when the script lies in a linked git worktree
+* the folder `--root=<folder>` names
+
+the script's first line says which root and why
 
 ### the program
 ```
-program/scripts/build_and_install.py -h
-program/scripts/build_and_install.py
-program/install/bin/matchmaker -l matchmaker/install/lib/matchmaker/libmatchmaker.so
+scripts/build_and_install.py -h
+scripts/build_and_install.py
+~/shtroizel/bin/matchmaker
 ```
-the script hands each `-D<name>=<value>` to CMake as given: `-Dncurses=OFF` builds without the terminal
-windows and `-Dfltk=OFF` without the window
+the script builds the program first, in `<root>/build`, and installs it as `<root>/bin/matchmaker`. The
+pinned toolchain builds it, as it builds the library. A root's first build builds the toolchain into
+`<root>/toolchain`, once, in about 7 CPU hours, and `-S` builds everything with the system compiler in
+its place (see `matchmaker/README.md`). The script hands each `-D<name>=<value>` to the program's CMake
+as given: `-Dncurses=OFF` builds without the terminal windows and `-Dfltk=OFF` without the window
+
+### matchmaker
+matchmaker builds a base, the file that lists the datasets and the books a library is built from. The
+base `q` is a small one that holds the Crumbs book: it builds quickly and the program starts quickly with
+it (`matchmaker/data_reader/bases/all` builds the full library)
+```
+scripts/build_and_install.py --base=matchmaker/data_reader/bases/q
+~/shtroizel/bin/matchmaker -l matchmaker/install/lib/matchmaker/libmatchmaker.so
+```
+after the program, this builds the library in `matchmaker/build` and installs it to
+`matchmaker/install`. Every matchmaker installs under the same names, so give each base its own `-b` and
+`-i`
+
+### starting the program
 with no option it opens the interface that was open when it last ended, when that can run, or else the
 window when a display answers, else the terminal windows when a terminal is attached, else the shell,
 reading commands from stdin. `--tui-only` starts the terminal windows and `--shell-only` the shell
@@ -64,9 +77,9 @@ the pictures of the Crumbs book lie in a repository of their own, through Git LF
 ```
 git clone https://github.com/shtroizel/matchmaker-datasets.git
 ```
-this builds the program and installs the pictures with it:
+this builds the program and installs the pictures with it, into `<root>/share/diggable/images`:
 ```
-program/scripts/build_and_install.py -Ddiggable_images=<matchmaker-datasets>/crumbs/images
+scripts/build_and_install.py -Ddiggable_images=<matchmaker-datasets>/crumbs/images
 ```
 without `-Ddiggable_images` the program is built and installed with no picture
 

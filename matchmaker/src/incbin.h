@@ -20,5 +20,5 @@
             ".size " MM_INCBIN_NAME(name) ", . - " MM_INCBIN_NAME(name) "\n"                               \
             ".popsection\n")
 #else
-#error "the binary form of the generated arrays needs an ELF target: build with --array_form=text"
+#error "the binary form of the generated arrays needs an ELF target: build with --array-form=text"
 #endif

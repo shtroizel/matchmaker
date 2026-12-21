@@ -47,26 +47,30 @@ builds link with the toolchain's lld (with -S, gold when it is installed); build
 
 ## clone and initialize
 * the README at the top of the repository says how to clone and how to initialize the submodule
-* the commands below are run from this folder, `matchmaker/`
+* the commands below are run from the top of the repository, where `scripts/` holds the build
+  scripts; a path that begins `data_reader/` here is one inside this folder, `matchmaker/`
 
 ## build and install
 ```
 scripts/build_and_install.py -h
 ```
+the script builds the program first, into a root (the README at the top of the repository says which),
+and then the library, as the examples below ask for it
 
 ### example: entire dictionary
 ```
-scripts/build_and_install.py --base=data_reader/bases/all
+scripts/build_and_install.py --base=matchmaker/data_reader/bases/all
 ```
 
 ### example: entire dictionary w/ custom build & install locations
 ```
-scripts/build_and_install.py --base=data_reader/bases/all -b build_2020-12-08 -i ../install_2020-12-08
+scripts/build_and_install.py --base=matchmaker/data_reader/bases/all -b build_2020-12-08 \
+    -i ../install_2020-12-08
 ```
 
 ### example: "quick" build
 ```
-scripts/build_and_install.py --base=data_reader/bases/q -b build_q -i ../install_q
+scripts/build_and_install.py --base=matchmaker/data_reader/bases/q -b build_q -i ../install_q
 ```
 
 ### the three ways to build
@@ -75,7 +79,7 @@ scripts/build_and_install.py --base=<file>  # from nothing: removes the build di
 scripts/build_and_install.py -r             # incremental: goes on with the build directory
 scripts/build_and_install.py -f             # incremental, and reads the data again
 ```
-`-r` (`--incremental`) compiles what is out of date. `-f` (`--fresh_data`) also runs the importers, the
+`-r` (`--incremental`) compiles what is out of date. `-f` (`--fresh-data`) also runs the importers, the
 bake and the data reader again and compiles what they wrote anew, which is how a change to the data or to
 the data reader gets into the library.
 
@@ -148,22 +152,22 @@ installs under the same names, so give each base its own `-b` and `-i`.
 
 ### the pinned toolchain
 matchmaker is built by one pinned compiler: the clang, lld and libc++ of LLVM 23.1.6. The first build
-downloads the LLVM source release, checks it against the pinned sha256 and builds it with the system
-compiler, once per user, into `~/.cache/matchmaker/toolchain/` (about 7 CPU hours, 16 GB of memory at 12
-jobs, 6 GB of disk while building and 3 GB after). Every later build reuses it.
+into a root downloads the LLVM source release, checks it against the pinned sha256 and builds it with the
+system compiler, once per root, into `<root>/toolchain/` (about 7 CPU hours, 16 GB of memory at 12
+jobs, 6 GB of disk while building and 3 GB after). Every later build into that root reuses it.
 ```
 scripts/build_toolchain.py                                  # build it ahead of time
 scripts/build_toolchain.py --tarball=<LLVM source release>  # from a release already downloaded
-scripts/build_and_install.py --toolchain=<LLVM install>     # use another install of the same LLVM
+ln -s ~/shtroizel/toolchain <another root>/toolchain        # share it with another root
 ```
-`MM_TOOLCHAIN_CACHE` in the environment names another parent directory. The toolchain builds matchable,
-the data reader and the libraries. libc++ is linked into each library, so the install needs no C++ runtime
-beside it and loads into programs built with any compiler. The tests build with the system compiler.
-`scripts/build_and_install.py -S` builds with the system compiler in place of the toolchain
+a toolchain that is there is taken as it is, and so is a link to one. The toolchain builds the program,
+matchable, the data reader and the libraries. libc++ is linked into each library, so the install needs no
+C++ runtime beside it and loads into programs built with any compiler. The tests build with the system
+compiler. `scripts/build_and_install.py -S` builds with the system compiler in place of the toolchain
 
 ### example: loading units of words at run time
 ```
-scripts/build_and_install.py --base=data_reader/bases/all -e
+scripts/build_and_install.py --base=matchmaker/data_reader/bases/all -e
 ```
 `-e` exports every symbol and installs a header per leaf holding only its type, under
 `include/matchmaker/leaf_types/`, with `leaf_list` there naming each leaf and its first word in term

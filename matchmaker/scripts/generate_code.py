@@ -13,10 +13,10 @@ from pathlib import Path
 def usage():
     print(sys.argv[0] + ' [OPTION]')
     print('    -h, --help                  print this message')
-    print('    -w, --workspace_root        workspace directory')
+    print('    -w, --workspace-root        workspace directory')
     print('    -l, --leaves                leaf list from the data reader: "<name> <first word>" per')
     print('                                  leaf, in term order')
-    print('    -p, --tree_only             write only the leaf table (tree_data.cpp, tree.cmake)')
+    print('    -p, --tree-only             write only the leaf table (tree_data.cpp, tree.cmake)')
 
 
 
@@ -118,7 +118,7 @@ def prepare_leaves(workspace_root, tree_only, leaf_list):
 def main():
     try:
         opts, args = getopt.getopt(sys.argv[1:], 'hw:l:p',
-                                   ['help', 'workspace_root=', 'leaves=', 'tree_only'])
+                                   ['help', 'workspace-root=', 'leaves=', 'tree-only'])
     except getopt.GetoptError as err:
         print(err)
         usage()
@@ -132,17 +132,17 @@ def main():
         if o in ('-h', '--help'):
             usage()
             sys.exit()
-        elif o in ('-w', '--workspace_root'):
+        elif o in ('-w', '--workspace-root'):
             workspace_root = a
         elif o in ('-l', '--leaves'):
             leaf_list = a
-        elif o in ('-p', '--tree_only'):
+        elif o in ('-p', '--tree-only'):
             tree_only = True
         else:
             assert False, "unhandled option"
 
     if workspace_root == '':
-        print("workspace_root unset, use -w to set a workspace directory")
+        print("no workspace directory: -w names one")
         usage()
         sys.exit(2)
     if leaf_list is None:

@@ -7,7 +7,7 @@ cmake_minimum_required(VERSION 3.16.3)
 #     options    option parsing in the build scripts (-h comes last, so nothing is built)
 #     array_form workspace_common's check of the form the generated arrays are compiled in (ARRAY_FORM),
 #                and of the form the data reader wrote them in
-#     time_compiles  scripts/time_compile.py, the launcher build_and_install.py --time_compiles runs
+#     time_compiles  scripts/time_compile.py, the launcher build_and_install.py --time-compiles runs
 #                each compile through
 #     link       workspace_common's linker choice, link pool estimate and library size check
 #     order      order.py's sort rules on fixtures/order, and its today rule against matchable's
@@ -20,17 +20,24 @@ cmake_minimum_required(VERSION 3.16.3)
 #                code page 437, and what loads as a dataset
 #     full_data  the importers on all of data_reader/data, and the words the data reader keeps from the
 #                datasets they write (about 2 minutes; -LE full_data skips it)
-#     toolchain  option parsing and the source check in build_toolchain.py (nothing is built)
+#     toolchain  option parsing, the source check and the toolchain's place in a root in
+#                build_toolchain.py (nothing is built)
+#     root       the root build_and_install.py builds into, by the tree it lies in and by --root, a
+#                root that can't be written, and the program it builds there first, here with the
+#                system compiler and without its terminal windows and its window
 #     mini_build build_and_install.py on the fixture data, then the library it installs, again with -e,
 #                then units of words loaded on top, again with the base q, again with -S (the system
 #                compiler), again with one more dictionary word, and the data reader again with -r -f,
 #                on the same data, on moved book text, on the data without that word, with another
-#                array budget and with the text form of the arrays (with the toolchain and with -S)
+#                array budget and with the text form of the arrays (with the toolchain and with -S),
+#                the program each of these builds into its root, and a root's program after the
+#                compiler changes
 #                (about 12 minutes; build_and_install.py runs every label but this one before it
 #                builds matchable). The pinned toolchain builds the others, and these tests build
 #                with this compiler. The toolchain is the one in -DMM_TOOLCHAIN=<LLVM install> (or
-#                MM_TOOLCHAIN in the environment), else build_toolchain.py's, which the first run
-#                builds (about 7 CPU hours, once per user)
+#                MM_TOOLCHAIN in the environment), else the one of this tree's default root, which
+#                the first run builds there (about 7 CPU hours, once per root). Each mini build's
+#                root gets a link to it
 #
 # The reader_ tests compare what the reader keeps and writes with test/fixtures/reader/expected; after a
 # deliberate change, UPDATE_EXPECTED=1 ctest -R reader_ rewrites those files (review the diff)
@@ -910,12 +917,26 @@ set_tests_properties(import_full_round_trips PROPERTIES LABELS full_data FIXTURE
 
 # the build scripts take each long option that has a value in its --name=value form, and
 # build_and_install.py refuses options it doesn't have
-set(BUILD_AND_INSTALL ${MATCHMAKER_ROOT}/scripts/build_and_install.py)
+get_filename_component(REPOSITORY ${MATCHMAKER_ROOT}/.. ABSOLUTE)
+set(BUILD_AND_INSTALL ${REPOSITORY}/scripts/build_and_install.py)
+include(ProcessorCount)
+ProcessorCount(processor_count)
+if (processor_count EQUAL 0)
+    set(processor_count 1)
+endif()
+set(MINI_BUILD_JOBS ${processor_count} CACHE STRING "-j for each mini build (default: the processor count)")
+# the program a test builds into a root has neither its terminal windows nor its window, so the tests
+# need neither ncurses nor FLTK
+set(SHELL_PROGRAM
+    -Dncurses=OFF -Dfltk=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Curses=ON -DCMAKE_DISABLE_FIND_PACKAGE_FLTK=ON
+)
+# the root of each run that has to stop before it builds: a script that went on would make it here
+set(REFUSED_ROOT ${CMAKE_CURRENT_BINARY_DIR}/refused_root)
 add_test(
     NAME options_long_values
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --jobs=2 --build_dir=b --install_dir=i --debug
-            --time_compiles=t --linker=lld --leaf_budget=10 --array_budget=100 --array_form=text
-            --toolchain=t --system_compiler --base=${BASES}/q -h
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --jobs=2 --build-dir=b --install-dir=i --debug
+            --time-compiles=t --linker=lld --leaf-budget=10 --array-budget=100 --array-form=text
+            --system-compiler --base=${BASES}/q --root=r --skip-tests --data-dir=d --export -h
 )
 # options_base_relative: --base takes the path of a base's file, here one from the current directory
 add_test(
@@ -927,22 +948,22 @@ set_tests_properties(options_base_relative PROPERTIES LABELS options)
 add_test(
     NAME options_long_values_reader
     COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/data_reader/scripts/build_and_install.py
-            --build_dir=b --install_dir=i --matchable_dir=m --jobs=2 --incremental -h
+            --build-dir=b --install-dir=i --matchable-dir=m --jobs=2 --incremental -h
 )
 # options_incremental_names: build_and_install.py takes the long names of -r and -f
 add_test(
     NAME options_incremental_names
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --incremental --fresh_data -h
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --incremental --fresh-data -h
 )
 set_tests_properties(options_incremental_names PROPERTIES LABELS options)
 add_test(NAME options_refuse_m COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -m -h)
 add_test(
     NAME options_time_compiles_needs_file
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --time_compiles
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --time-compiles
 )
 set_tests_properties(options_time_compiles_needs_file PROPERTIES
     LABELS options
-    PASS_REGULAR_EXPRESSION "^option --time_compiles requires argument"
+    PASS_REGULAR_EXPRESSION "^option --time-compiles requires argument"
 )
 
 add_test(
@@ -955,46 +976,30 @@ set_tests_properties(options_linker_needs_name PROPERTIES
 )
 add_test(
     NAME options_leaf_budget_needs_number
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --leaf_budget=ten -h
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --leaf-budget=ten -h
 )
 set_tests_properties(options_leaf_budget_needs_number PROPERTIES
     LABELS options
-    PASS_REGULAR_EXPRESSION "^--leaf_budget must be a whole number of at least 1"
+    PASS_REGULAR_EXPRESSION "^--leaf-budget must be a whole number of at least 1"
 )
 
 add_test(
     NAME options_array_budget_needs_number
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --array_budget=0 -h
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --array-budget=0 -h
 )
 set_tests_properties(options_array_budget_needs_number PROPERTIES
     LABELS options
-    PASS_REGULAR_EXPRESSION "^--array_budget must be a whole number of at least 1"
+    PASS_REGULAR_EXPRESSION "^--array-budget must be a whole number of at least 1"
 )
 add_test(
     NAME options_array_form_needs_form
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --array_form=asm -h
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --array-form=asm -h
 )
 set_tests_properties(options_array_form_needs_form PROPERTIES
     LABELS options
-    PASS_REGULAR_EXPRESSION "^--array_form must be binary or text"
+    PASS_REGULAR_EXPRESSION "^--array-form must be binary or text"
 )
 
-add_test(
-    NAME options_toolchain_needs_dir
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --toolchain
-)
-set_tests_properties(options_toolchain_needs_dir PROPERTIES
-    LABELS options
-    PASS_REGULAR_EXPRESSION "^option --toolchain requires argument"
-)
-add_test(
-    NAME options_toolchain_needs_compiler
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --toolchain=${CMAKE_CURRENT_SOURCE_DIR}
-)
-set_tests_properties(options_toolchain_needs_compiler PROPERTIES
-    LABELS options
-    PASS_REGULAR_EXPRESSION "^--toolchain must name an LLVM install: no bin/clang\\+\\+ in "
-)
 add_test(NAME options_refuse_c COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -c -h)
 set_tests_properties(options_refuse_c PROPERTIES
     LABELS options
@@ -1013,8 +1018,8 @@ set_tests_properties(options_refuse_retain_leaves PROPERTIES
     LABELS options
     PASS_REGULAR_EXPRESSION "^option --retain_leaves not recognized"
 )
-# options_refuse_<option>: the options a base replaced, the one that built a library per leaf, and the
-# earlier long names of -r and -f
+# options_refuse_<option>: the options a base replaced, the one that built a library per leaf, the
+# earlier long names of -r and -f, and the one that named a toolchain outside the root
 function(add_option_gone_test name option)
     add_test(NAME options_refuse_${name} COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} ${ARGN} -h)
     set_tests_properties(options_refuse_${name} PROPERTIES
@@ -1023,6 +1028,7 @@ function(add_option_gone_test name option)
     )
 endfunction()
 add_option_gone_test(q -q -q)
+add_option_gone_test(toolchain --toolchain --toolchain=t)
 add_option_gone_test(long_q --q --q)
 add_option_gone_test(dictionary --dictionary --dictionary=all)
 add_option_gone_test(books --books --books=all)
@@ -1059,7 +1065,7 @@ foreach(option r f)
     add_test(
         NAME options_base_refuses_${option}
         COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --base=${BASES}/q -${option} -S
-                -b ${CMAKE_CURRENT_BINARY_DIR}/options_base_refuses
+                -b ${CMAKE_CURRENT_BINARY_DIR}/options_base_refuses --root=${REFUSED_ROOT}
     )
     # a script that took the base would build it, so the test has a minute
     set_tests_properties(options_base_refuses_${option} PROPERTIES
@@ -1069,20 +1075,62 @@ foreach(option r f)
     )
 endforeach()
 add_test(
-    NAME options_toolchain_refuses_system
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --toolchain=t -S
-)
-set_tests_properties(options_toolchain_refuses_system PROPERTIES
-    LABELS options
-    PASS_REGULAR_EXPRESSION "^--toolchain names the pinned toolchain and can't be combined with -S"
-)
-add_test(
     NAME options_jobs_needs_number
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --jobs=many
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --jobs=many --root=${REFUSED_ROOT}
 )
 set_tests_properties(options_jobs_needs_number PROPERTIES
     LABELS options
     PASS_REGULAR_EXPRESSION "^--jobs must be a whole number of at least 1"
+)
+
+add_test(NAME options_root_needs_folder COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --root)
+set_tests_properties(options_root_needs_folder PROPERTIES
+    LABELS options
+    PASS_REGULAR_EXPRESSION "^option --root requires argument"
+)
+# the usage names the root's option, the default root of the tree the script lies in, and the option that
+# reaches the program's cmake
+add_test(NAME options_usage_root COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -h)
+set_tests_properties(options_usage_root PROPERTIES
+    LABELS options
+    PASS_REGULAR_EXPRESSION "--root=<folder>.*/shtroizel.*<root>/bin/matchmaker.*-D<name>=<value>"
+)
+
+# root_<scenario>: the root build_and_install.py builds into, which its first line names and says why:
+# the user's for a main worktree, for a release and for a submodule, one of its own for a linked
+# worktree, and the one --root names. A root that can't be written stops the script before it builds
+# anything (root_check.py)
+foreach(scenario main release submodule linked named relative empty locked read_only file toolchain)
+    add_test(
+        NAME root_${scenario}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/root_check.py ${BUILD_AND_INSTALL}
+                ${CMAKE_CURRENT_BINARY_DIR}/root_${scenario} ${scenario}
+    )
+    set_tests_properties(root_${scenario} PROPERTIES LABELS root SKIP_RETURN_CODE 77 TIMEOUT 120)
+endforeach()
+
+# options_root: a root that holds the program, built by the system compiler, for the tests of what the
+# script says once the program is built. options_root_program builds it, with no library asked for, and
+# the script says where the program is. options_root_starts starts that program, and
+# options_root_defines finds no terminal windows among its options, the -D having reached its cmake
+set(OPTIONS_ROOT ${CMAKE_CURRENT_BINARY_DIR}/options_root)
+add_test(
+    NAME options_root_program
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -S -j ${MINI_BUILD_JOBS} --root=${OPTIONS_ROOT}
+            ${SHELL_PROGRAM}
+)
+set_tests_properties(options_root_program PROPERTIES
+    LABELS root FIXTURES_SETUP options_root TIMEOUT 1800
+    PASS_REGULAR_EXPRESSION "\nthe program is built: ${OPTIONS_ROOT}/bin/matchmaker\n"
+)
+add_test(NAME options_root_starts COMMAND ${OPTIONS_ROOT}/bin/matchmaker -n -c zzzzzz)
+set_tests_properties(options_root_starts PROPERTIES PASS_REGULAR_EXPRESSION "zzzzzz")
+add_test(NAME options_root_defines COMMAND ${OPTIONS_ROOT}/bin/matchmaker -h)
+set_tests_properties(options_root_defines PROPERTIES
+    PASS_REGULAR_EXPRESSION "--shell-only" FAIL_REGULAR_EXPRESSION "--tui-only"
+)
+set_tests_properties(options_root_starts options_root_defines PROPERTIES
+    LABELS root FIXTURES_REQUIRED options_root TIMEOUT 60
 )
 
 # two_stage_refuses_<options>: build_and_install.py stops when -r would continue a build made in two
@@ -1114,16 +1162,19 @@ foreach(option r f)
     endforeach()
 endforeach()
 
-# base_required_<scenario>: build_and_install.py without -r, -f and --base stops, says that a build from
-# nothing needs --base and names the bases of data_reader/bases, and a build directory that is there
-# stays as it was
+# program_alone_<scenario>: build_and_install.py without -r, -f and --base builds the program and stops:
+# it says where the program is, that --base builds a library, and names the bases of
+# data_reader/bases, and a build directory that is there stays as it was
 foreach(scenario there missing)
     add_test(
-        NAME base_required_${scenario}
-        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/base_required_check.py
-                ${BUILD_AND_INSTALL} ${CMAKE_CURRENT_BINARY_DIR}/base_required_${scenario} ${scenario}
+        NAME program_alone_${scenario}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/program_alone_check.py
+                ${BUILD_AND_INSTALL} ${OPTIONS_ROOT} ${CMAKE_CURRENT_BINARY_DIR}/program_alone_${scenario}
+                ${scenario}
     )
-    set_tests_properties(base_required_${scenario} PROPERTIES LABELS options)
+    set_tests_properties(program_alone_${scenario} PROPERTIES
+        LABELS options FIXTURES_REQUIRED options_root RESOURCE_LOCK options_root
+    )
 endforeach()
 
 # fresh_start_<scenario>: a build from nothing says that it removes the build directory that is there,
@@ -1132,35 +1183,86 @@ foreach(scenario there missing)
     add_test(
         NAME fresh_start_${scenario}
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/fresh_start_check.py
-                ${BUILD_AND_INSTALL} ${CMAKE_CURRENT_BINARY_DIR}/fresh_start_${scenario} ${scenario}
+                ${BUILD_AND_INSTALL} ${OPTIONS_ROOT} ${CMAKE_CURRENT_BINARY_DIR}/fresh_start_${scenario}
+                ${scenario}
     )
-    set_tests_properties(fresh_start_${scenario} PROPERTIES LABELS options)
+    set_tests_properties(fresh_start_${scenario} PROPERTIES
+        LABELS options FIXTURES_REQUIRED options_root RESOURCE_LOCK options_root
+    )
 endforeach()
 
-# toolchain: build_toolchain.py names its directory under the cache directory, and refuses a source
-# release that isn't the pinned one before building anything
-set(BUILD_TOOLCHAIN ${MATCHMAKER_ROOT}/scripts/build_toolchain.py)
-set(TOOLCHAIN_CACHE ${CMAKE_CURRENT_BINARY_DIR}/toolchain_cache)
+# toolchain: build_toolchain.py names its directory in the root's toolchain folder, and refuses a source
+# release that isn't the pinned one before building anything. toolchain_place checks that the root's
+# folder is the one place a toolchain goes to (toolchain_place_check.py)
+set(BUILD_TOOLCHAIN ${REPOSITORY}/scripts/build_toolchain.py)
+set(TOOLCHAIN_ROOT ${CMAKE_CURRENT_BINARY_DIR}/toolchain_root)
 add_test(
     NAME toolchain_long_values
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_TOOLCHAIN} --jobs=2 --tarball=t --print_dir -h
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_TOOLCHAIN} --jobs=2 --tarball=t --print-dir --root=r -h
 )
-add_test(NAME toolchain_print_dir COMMAND ${Python3_EXECUTABLE} ${BUILD_TOOLCHAIN} -p)
+add_test(
+    NAME toolchain_print_dir
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_TOOLCHAIN} -p --root=${TOOLCHAIN_ROOT}
+)
 add_test(
     NAME toolchain_tarball_needs_file
     COMMAND ${Python3_EXECUTABLE} ${BUILD_TOOLCHAIN} --tarball=${CMAKE_CURRENT_BINARY_DIR}/no_such_file
+            --root=${TOOLCHAIN_ROOT}
 )
 add_test(
     NAME toolchain_refuses_other_source
     COMMAND ${Python3_EXECUTABLE} ${BUILD_TOOLCHAIN} --tarball=${CMAKE_CURRENT_LIST_FILE}
+            --root=${TOOLCHAIN_ROOT}
+)
+add_test(NAME toolchain_root_needs_folder COMMAND ${Python3_EXECUTABLE} ${BUILD_TOOLCHAIN} --root= -p)
+add_test(
+    NAME toolchain_place
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/toolchain_place_check.py ${BUILD_TOOLCHAIN}
+            ${CMAKE_CURRENT_BINARY_DIR}/toolchain_place
 )
 set_tests_properties(toolchain_long_values toolchain_print_dir toolchain_tarball_needs_file
-    toolchain_refuses_other_source
-    PROPERTIES LABELS toolchain ENVIRONMENT MM_TOOLCHAIN_CACHE=${TOOLCHAIN_CACHE}
+    toolchain_refuses_other_source toolchain_root_needs_folder toolchain_place
+    PROPERTIES LABELS toolchain
 )
 set_tests_properties(toolchain_print_dir PROPERTIES
-    PASS_REGULAR_EXPRESSION "^${TOOLCHAIN_CACHE}/llvm-[0-9.]+-[0-9a-f]+\n$"
+    PASS_REGULAR_EXPRESSION "^${TOOLCHAIN_ROOT}/toolchain/llvm-[0-9.]+-[0-9a-f]+\n$"
 )
+set_tests_properties(toolchain_root_needs_folder PROPERTIES
+    PASS_REGULAR_EXPRESSION "^--root must name a folder"
+)
+
+# options_refuse_<script>_<option>: a long option is spelled with hyphens, and each script that takes long
+# options refuses the spelling with an underscore that an option of its had. generator_long_values: the
+# generating script takes its long options with their values, as the others' long_values tests check of
+# theirs
+function(add_underscore_gone_tests script_name script)
+    foreach(option ${ARGN})
+        string(REGEX REPLACE "=.*" "" name ${option})
+        add_test(
+            NAME options_refuse_${script_name}_${name}
+            COMMAND ${Python3_EXECUTABLE} ${script} --${option} -h
+        )
+        set_tests_properties(options_refuse_${script_name}_${name} PROPERTIES
+            LABELS options
+            PASS_REGULAR_EXPRESSION "^option --${name} not recognized"
+        )
+    endforeach()
+endfunction()
+add_underscore_gone_tests(build ${BUILD_AND_INSTALL}
+    build_dir=b install_dir=i fresh_data skip_tests data_dir=d time_compiles=t leaf_budget=10
+    array_budget=100 array_form=text system_compiler
+)
+add_underscore_gone_tests(reader ${MATCHMAKER_ROOT}/data_reader/scripts/build_and_install.py
+    build_dir=b install_dir=i matchable_dir=m
+)
+add_underscore_gone_tests(toolchain ${BUILD_TOOLCHAIN} print_dir)
+add_underscore_gone_tests(generator ${MATCHMAKER_ROOT}/scripts/generate_code.py workspace_root=w tree_only)
+add_test(
+    NAME generator_long_values
+    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/generate_code.py --workspace-root=w
+            --leaves=l --tree-only -h
+)
+set_tests_properties(generator_long_values PROPERTIES LABELS options)
 set_tests_properties(toolchain_tarball_needs_file PROPERTIES
     PASS_REGULAR_EXPRESSION "^--tarball must name the LLVM source release: no "
 )
@@ -1223,7 +1325,7 @@ add_array_form_test(binary binary "array form: ok")
 add_array_form_test(text text "array form: ok")
 add_array_form_test(refuses_unknown asm "ARRAY_FORM must be binary or text, not asm")
 add_array_form_test(needs_incbin binary
-    "can't compile the generated arrays in binary form \\(\\.incbin\\): build with --array_form=text"
+    "can't compile the generated arrays in binary form \\(\\.incbin\\): build with --array-form=text"
     -DCMAKE_CXX_FLAGS=-U__ELF__
 )
 add_array_form_test(record_same binary "array form: ok" -DRECORD=${ARRAY_FORM_RECORDS}/binary)
@@ -1242,7 +1344,7 @@ set_tests_properties(link_size_warns PROPERTIES
 )
 set_tests_properties(link_size_quiet PROPERTIES FAIL_REGULAR_EXPRESSION "loads")
 
-# time_compiles: scripts/time_compile.py, the compiler launcher behind build_and_install.py --time_compiles
+# time_compiles: scripts/time_compile.py, the compiler launcher behind build_and_install.py --time-compiles
 add_test(
     NAME time_compile
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/time_compile_check.py
@@ -1307,50 +1409,49 @@ set_tests_properties(order_word_matches_folded PROPERTIES LABELS order)
 
 # mini_build: the whole matchmaker build (build_and_install.py, without these tests) from the fixture
 # data, about 4 minutes; mini_library checks the library it installs and compares a dump of it with
-# expected/mini_library; mini_build_compiles checks the --time_compiles log it writes; mini_folders that
+# expected/mini_library; mini_build_compiles checks the --time-compiles log it writes; mini_folders that
 # the build kept to its build directory and its install directory; mini_base that it keeps its base,
 # all, in its build directory and beside its library
 set(MINI_BUILD ${CMAKE_CURRENT_BINARY_DIR}/mini_build)
-# the pinned toolchain builds every mini build: the one MM_TOOLCHAIN names, else build_toolchain.py's,
-# which mini_toolchain_ready builds first when it isn't there yet
+# the pinned toolchain builds every mini build: the one MM_TOOLCHAIN names, else the one of this tree's
+# default root, which mini_toolchain_ready builds there first when it isn't there yet. A build reads its
+# toolchain from its root, so mini_toolchain_linked, at the end of this file, links it into the root of
+# each mini build under the name build_toolchain.py gives it (MINI_ROOTS; toolchain_link.py)
+execute_process(
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_TOOLCHAIN} -p
+    OUTPUT_VARIABLE TOOLCHAIN_OF_TREE OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY
+)
+get_filename_component(TOOLCHAIN_NAME ${TOOLCHAIN_OF_TREE} NAME)
 set(MM_TOOLCHAIN "$ENV{MM_TOOLCHAIN}" CACHE PATH "LLVM install holding the pinned toolchain")
 if (MM_TOOLCHAIN)
     set(MINI_TOOLCHAIN_DIR ${MM_TOOLCHAIN})
     add_test(NAME mini_toolchain_ready COMMAND ${CMAKE_COMMAND} -E md5sum ${MM_TOOLCHAIN}/bin/clang++)
 else()
-    execute_process(
-        COMMAND ${Python3_EXECUTABLE} ${BUILD_TOOLCHAIN} -p
-        OUTPUT_VARIABLE MINI_TOOLCHAIN_DIR OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY
-    )
+    set(MINI_TOOLCHAIN_DIR ${TOOLCHAIN_OF_TREE})
     add_test(NAME mini_toolchain_ready COMMAND ${Python3_EXECUTABLE} ${BUILD_TOOLCHAIN})
 endif()
 message(STATUS "mini builds use the pinned toolchain in ${MINI_TOOLCHAIN_DIR}")
-set(MINI_TOOLCHAIN --toolchain=${MINI_TOOLCHAIN_DIR})
 set_tests_properties(mini_toolchain_ready PROPERTIES
-    LABELS mini_build FIXTURES_SETUP mini_toolchain TIMEOUT 43200
+    LABELS mini_build FIXTURES_SETUP mini_toolchain_built TIMEOUT 43200
 )
+set(MINI_ROOTS ${MINI_BUILD}/root)
 # a small budget, so the fixture words fill several leaves and routing between them is exercised
 set(MINI_LEAF_BUDGET 10)
 # so few ints per compiled file of the generated arrays that the fixture's are cut as finely as they can
 # be: units of 2 entries, a block of locations per term and a group per chapter
 set(MINI_ARRAY_BUDGET 3)
 set(MINI_BUILD_COMPILES ${CMAKE_CURRENT_BINARY_DIR}/mini_build_compiles)
-include(ProcessorCount)
-ProcessorCount(processor_count)
-if (processor_count EQUAL 0)
-    set(processor_count 1)
-endif()
-set(MINI_BUILD_JOBS ${processor_count} CACHE STRING "-j for each mini build (default: the processor count)")
 add_test(NAME mini_build_compiles_clear COMMAND ${CMAKE_COMMAND} -E rm -f ${MINI_BUILD_COMPILES})
 set_tests_properties(mini_build_compiles_clear PROPERTIES LABELS mini_build FIXTURES_SETUP mini_build_start)
 add_test(
     NAME mini_build
-    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s -j ${MINI_BUILD_JOBS}
-            ${MINI_TOOLCHAIN} --base=${BASES}/all
-            --data_dir=${READER_DATA} --leaf_budget=${MINI_LEAF_BUDGET}
-            --array_budget=${MINI_ARRAY_BUDGET}
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -j ${MINI_BUILD_JOBS}
+            --base=${BASES}/all
+            --data-dir=${READER_DATA} --leaf-budget=${MINI_LEAF_BUDGET}
+            --array-budget=${MINI_ARRAY_BUDGET}
             -b ${MINI_BUILD}/build -i ${MINI_BUILD}/install
-            --time_compiles=${MINI_BUILD_COMPILES}
+            --root=${MINI_BUILD}/root ${SHELL_PROGRAM}
+            --time-compiles=${MINI_BUILD_COMPILES}
 )
 # the link pool is sized from the leaf headers
 set_tests_properties(mini_build PROPERTIES
@@ -1368,7 +1469,7 @@ add_test(
 add_test(
     NAME mini_folders
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_folders_check.py ${MINI_BUILD}
-            build install
+            build install root
 )
 add_test(
     NAME mini_base
@@ -1486,6 +1587,37 @@ set_tests_properties(mini_toolchain PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_library RESOURCE_LOCK mini_install
 )
 
+# mini_program_toolchain: the pinned toolchain built the program mini_build installed into its root, and
+# mini_program_library starts that program on the library mini_build installed
+add_test(
+    NAME mini_program_toolchain
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/toolchain_check.py ${MINI_TOOLCHAIN_DIR}
+            ${MINI_BUILD}/root/bin/matchmaker
+)
+add_test(
+    NAME mini_program_library
+    COMMAND ${MINI_BUILD}/root/bin/matchmaker -l ${MINI_BUILD}/install/lib/matchmaker/libmatchmaker.so
+            -n -c :len
+)
+set_tests_properties(mini_program_library PROPERTIES
+    PASS_REGULAR_EXPRESSION "letter terms begin at index"
+)
+set_tests_properties(mini_program_toolchain mini_program_library PROPERTIES
+    LABELS mini_build FIXTURES_REQUIRED mini_library RESOURCE_LOCK mini_install
+)
+
+# root_compiler_switch: a root's program is built by the compiler of the run at hand; a program built
+# with another one is removed with its build directory and built anew (root_compiler_check.py)
+add_test(
+    NAME root_compiler_switch
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/root_compiler_check.py ${BUILD_AND_INSTALL}
+            ${CMAKE_CURRENT_BINARY_DIR}/root_compiler_switch ${MINI_TOOLCHAIN_DIR} ${TOOLCHAIN_NAME}
+            -j ${MINI_BUILD_JOBS} ${SHELL_PROGRAM}
+)
+set_tests_properties(root_compiler_switch PROPERTIES
+    LABELS mini_build FIXTURES_REQUIRED mini_toolchain TIMEOUT 3600
+)
+
 # mini_levels: mini_build compiled its leaves at -O1 and the rest of its libraries at -O3
 add_test(
     NAME mini_levels
@@ -1517,11 +1649,12 @@ add_test(NAME mini_rerun_compiles_clear COMMAND ${CMAKE_COMMAND} -E rm -f ${MINI
 set_tests_properties(mini_rerun_compiles_clear PROPERTIES LABELS mini_build FIXTURES_SETUP mini_rerun_start)
 add_test(
     NAME mini_rerun
-    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s -r -f
-            ${MINI_TOOLCHAIN} -j ${MINI_BUILD_JOBS} --data_dir=${READER_DATA}
-            --leaf_budget=${MINI_LEAF_BUDGET} --array_budget=${MINI_ARRAY_BUDGET}
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -r -f
+            -j ${MINI_BUILD_JOBS} --data-dir=${READER_DATA}
+            --leaf-budget=${MINI_LEAF_BUDGET} --array-budget=${MINI_ARRAY_BUDGET}
             -b ${MINI_BUILD}/build -i ${MINI_BUILD}/install
-            --time_compiles=${MINI_RERUN_COMPILES}
+            --root=${MINI_BUILD}/root ${SHELL_PROGRAM}
+            --time-compiles=${MINI_RERUN_COMPILES}
 )
 set_tests_properties(mini_rerun PROPERTIES
     LABELS mini_build
@@ -1556,13 +1689,14 @@ set(MINI_STOPPED_CHECK ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_st
     ${BUILD_AND_INSTALL}
 )
 set(MINI_STOPPED_OPTIONS
-    -s ${MINI_TOOLCHAIN} -j ${MINI_BUILD_JOBS} --data_dir=${READER_DATA}
-    --leaf_budget=${MINI_LEAF_BUDGET} --array_budget=${MINI_ARRAY_BUDGET}
+    -s -j ${MINI_BUILD_JOBS} --data-dir=${READER_DATA}
+    --leaf-budget=${MINI_LEAF_BUDGET} --array-budget=${MINI_ARRAY_BUDGET}
 )
 add_test(
     NAME mini_stopped
     COMMAND ${MINI_STOPPED_CHECK} ${MINI_BUILD}/build ${CMAKE_CURRENT_BINARY_DIR}/mini_stopped rerun
             ${MINI_STOPPED_OPTIONS} -b ${MINI_BUILD}/build -i ${MINI_BUILD}/install
+            --root=${MINI_BUILD}/root ${SHELL_PROGRAM}
 )
 set_tests_properties(mini_stopped PROPERTIES
     LABELS mini_build
@@ -1582,10 +1716,12 @@ set_tests_properties(mini_stopped_library PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_stopped RESOURCE_LOCK mini_install
 )
 set(MINI_STOPPED_FRESH ${CMAKE_CURRENT_BINARY_DIR}/mini_stopped_fresh)
+list(APPEND MINI_ROOTS ${MINI_STOPPED_FRESH}/root)
 add_test(
     NAME mini_stopped_fresh
     COMMAND ${MINI_STOPPED_CHECK} ${MINI_STOPPED_FRESH}/build ${MINI_STOPPED_FRESH}/logs fresh
             ${MINI_STOPPED_OPTIONS} -b ${MINI_STOPPED_FRESH}/build -i ${MINI_STOPPED_FRESH}/install
+            --root=${MINI_STOPPED_FRESH}/root ${SHELL_PROGRAM}
 )
 set_tests_properties(mini_stopped_fresh PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_toolchain TIMEOUT 3600
@@ -1611,11 +1747,12 @@ set_tests_properties(mini_moved_data mini_moved_compiles_clear PROPERTIES
 )
 add_test(
     NAME mini_moved
-    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s -r -f
-            ${MINI_TOOLCHAIN} -j ${MINI_BUILD_JOBS} --data_dir=${MINI_MOVED_DATA}
-            --leaf_budget=${MINI_LEAF_BUDGET} --array_budget=${MINI_ARRAY_BUDGET}
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -r -f
+            -j ${MINI_BUILD_JOBS} --data-dir=${MINI_MOVED_DATA}
+            --leaf-budget=${MINI_LEAF_BUDGET} --array-budget=${MINI_ARRAY_BUDGET}
             -b ${MINI_BUILD}/build -i ${MINI_BUILD}/install
-            --time_compiles=${MINI_MOVED_COMPILES}
+            --root=${MINI_BUILD}/root ${SHELL_PROGRAM}
+            --time-compiles=${MINI_MOVED_COMPILES}
 )
 set_tests_properties(mini_moved PROPERTIES
     LABELS mini_build
@@ -1641,11 +1778,12 @@ set_tests_properties(mini_moved_compiles mini_moved_library PROPERTIES
 )
 add_test(
     NAME mini_moved_back
-    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s -r -f
-            ${MINI_TOOLCHAIN} -j ${MINI_BUILD_JOBS} --data_dir=${READER_DATA}
-            --leaf_budget=${MINI_LEAF_BUDGET} --array_budget=${MINI_ARRAY_BUDGET}
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -r -f
+            -j ${MINI_BUILD_JOBS} --data-dir=${READER_DATA}
+            --leaf-budget=${MINI_LEAF_BUDGET} --array-budget=${MINI_ARRAY_BUDGET}
             -b ${MINI_BUILD}/build -i ${MINI_BUILD}/install
-            --time_compiles=${MINI_MOVED_COMPILES}
+            --root=${MINI_BUILD}/root ${SHELL_PROGRAM}
+            --time-compiles=${MINI_MOVED_COMPILES}
 )
 set_tests_properties(mini_moved_back PROPERTIES
     LABELS mini_build FIXTURES_CLEANUP mini_moved FIXTURES_SETUP mini_moved_back TIMEOUT 3600
@@ -1666,6 +1804,7 @@ set_tests_properties(mini_moved mini_moved_library mini_moved_back mini_moved_ba
 # link on the terms where they now are. It times its compiles as mini_removed does, so the two compile
 # with the same commands
 set(MINI_ADDED ${CMAKE_CURRENT_BINARY_DIR}/mini_added)
+list(APPEND MINI_ROOTS ${MINI_ADDED}/root)
 set(MINI_ADDED_DATA ${CMAKE_CURRENT_BINARY_DIR}/mini_added_data)
 set(MINI_ADDED_COMPILES ${CMAKE_CURRENT_BINARY_DIR}/mini_added_compiles)
 add_test(
@@ -1679,11 +1818,12 @@ set_tests_properties(mini_added_data mini_added_compiles_clear PROPERTIES
 )
 add_test(
     NAME mini_added
-    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s
-            ${MINI_TOOLCHAIN} -j ${MINI_BUILD_JOBS} --data_dir=${MINI_ADDED_DATA}
-            --leaf_budget=${MINI_LEAF_BUDGET} --array_budget=${MINI_ARRAY_BUDGET}
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s
+            -j ${MINI_BUILD_JOBS} --data-dir=${MINI_ADDED_DATA}
+            --leaf-budget=${MINI_LEAF_BUDGET} --array-budget=${MINI_ARRAY_BUDGET}
             --base=${BASES}/all -b ${MINI_ADDED}/build -i ${MINI_ADDED}/install
-            --time_compiles=${MINI_ADDED_COMPILES}
+            --root=${MINI_ADDED}/root ${SHELL_PROGRAM}
+            --time-compiles=${MINI_ADDED_COMPILES}
 )
 set_tests_properties(mini_added PROPERTIES
     LABELS mini_build
@@ -1718,11 +1858,12 @@ set_tests_properties(mini_removed_compiles_clear PROPERTIES
 )
 add_test(
     NAME mini_removed
-    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s -f
-            ${MINI_TOOLCHAIN} -j ${MINI_BUILD_JOBS} --data_dir=${READER_DATA}
-            --leaf_budget=${MINI_LEAF_BUDGET} --array_budget=${MINI_ARRAY_BUDGET}
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -f
+            -j ${MINI_BUILD_JOBS} --data-dir=${READER_DATA}
+            --leaf-budget=${MINI_LEAF_BUDGET} --array-budget=${MINI_ARRAY_BUDGET}
             -b ${MINI_ADDED}/build -i ${MINI_ADDED}/install
-            --time_compiles=${MINI_REMOVED_COMPILES}
+            --root=${MINI_ADDED}/root ${SHELL_PROGRAM}
+            --time-compiles=${MINI_REMOVED_COMPILES}
 )
 set_tests_properties(mini_removed PROPERTIES
     LABELS mini_build
@@ -1758,11 +1899,12 @@ add_test(NAME mini_recut_compiles_clear COMMAND ${CMAKE_COMMAND} -E rm -f ${MINI
 set_tests_properties(mini_recut_compiles_clear PROPERTIES LABELS mini_build FIXTURES_SETUP mini_recut_start)
 add_test(
     NAME mini_recut
-    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s -f
-            ${MINI_TOOLCHAIN} -j ${MINI_BUILD_JOBS} --data_dir=${READER_DATA}
-            --leaf_budget=${MINI_LEAF_BUDGET} --array_budget=${MINI_RECUT_BUDGET}
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -f
+            -j ${MINI_BUILD_JOBS} --data-dir=${READER_DATA}
+            --leaf-budget=${MINI_LEAF_BUDGET} --array-budget=${MINI_RECUT_BUDGET}
             -b ${MINI_BUILD}/build -i ${MINI_BUILD}/install
-            --time_compiles=${MINI_RECUT_COMPILES}
+            --root=${MINI_BUILD}/root ${SHELL_PROGRAM}
+            --time-compiles=${MINI_RECUT_COMPILES}
 )
 set_tests_properties(mini_recut PROPERTIES
     LABELS mini_build
@@ -1799,7 +1941,7 @@ set_tests_properties(mini_recut_units mini_recut_compiles mini_recut_library PRO
 )
 set_tests_properties(mini_recut mini_recut_units mini_recut_library PROPERTIES RESOURCE_LOCK mini_install)
 
-# mini_text: the data reader again (-f) on the same build and data with --array_form=text and the
+# mini_text: the data reader again (-f) on the same build and data with --array-form=text and the
 # first budget, after every test of the binary form. mini_text_form checks that the arrays are text and
 # the install records it, mini_text_units that the cut is the one mini_array_units found,
 # mini_text_compiles that every array source and the tables were compiled again and no leaf,
@@ -1810,11 +1952,12 @@ add_test(NAME mini_text_compiles_clear COMMAND ${CMAKE_COMMAND} -E rm -f ${MINI_
 set_tests_properties(mini_text_compiles_clear PROPERTIES LABELS mini_build FIXTURES_SETUP mini_text_start)
 add_test(
     NAME mini_text
-    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s -f
-            ${MINI_TOOLCHAIN} -j ${MINI_BUILD_JOBS} --data_dir=${READER_DATA}
-            --leaf_budget=${MINI_LEAF_BUDGET} --array_budget=${MINI_ARRAY_BUDGET} --array_form=text
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -f
+            -j ${MINI_BUILD_JOBS} --data-dir=${READER_DATA}
+            --leaf-budget=${MINI_LEAF_BUDGET} --array-budget=${MINI_ARRAY_BUDGET} --array-form=text
             -b ${MINI_BUILD}/build -i ${MINI_BUILD}/install
-            --time_compiles=${MINI_TEXT_COMPILES}
+            --root=${MINI_BUILD}/root ${SHELL_PROGRAM}
+            --time-compiles=${MINI_TEXT_COMPILES}
 )
 set_tests_properties(mini_text PROPERTIES
     LABELS mini_build
@@ -1865,6 +2008,7 @@ set_tests_properties(mini_text mini_text_form mini_text_units mini_text_library 
 # build directory, which a build that starts fresh removes: mini_q_folders finds the build directory and
 # the install directory alone
 set(MINI_Q ${CMAKE_CURRENT_BINARY_DIR}/mini_q)
+list(APPEND MINI_ROOTS ${MINI_Q}/root)
 add_test(
     NAME mini_q_two_stage_folder
     COMMAND ${CMAKE_COMMAND} -E make_directory ${MINI_Q}/build_stage_0/workspace
@@ -1872,10 +2016,11 @@ add_test(
 set_tests_properties(mini_q_two_stage_folder PROPERTIES LABELS mini_build FIXTURES_SETUP mini_q_start)
 add_test(
     NAME mini_q
-    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s --base=${BASES}/q
-            ${MINI_TOOLCHAIN} -j ${MINI_BUILD_JOBS} --data_dir=${READER_DATA}
-            --leaf_budget=${MINI_LEAF_BUDGET}
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s --base=${BASES}/q
+            -j ${MINI_BUILD_JOBS} --data-dir=${READER_DATA}
+            --leaf-budget=${MINI_LEAF_BUDGET}
             -b ${MINI_Q}/build -i ${MINI_Q}/install
+            --root=${MINI_Q}/root ${SHELL_PROGRAM}
 )
 set_tests_properties(mini_q PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED "mini_toolchain;mini_q_start" FIXTURES_SETUP mini_q TIMEOUT 3600
@@ -1894,7 +2039,7 @@ add_test(
 add_test(
     NAME mini_q_folders
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_folders_check.py ${MINI_Q}
-            build install
+            build install root
 )
 add_test(
     NAME mini_q_base
@@ -1909,13 +2054,15 @@ set_tests_properties(mini_q_library mini_q_datasets mini_q_folders mini_q_base P
 # mini_no_book_library checks the library it installs, which has every word of the dictionaries and no
 # book, and compares a dump of it with expected/mini_library_no_book
 set(MINI_NO_BOOK ${CMAKE_CURRENT_BINARY_DIR}/mini_no_book)
+list(APPEND MINI_ROOTS ${MINI_NO_BOOK}/root)
 add_test(
     NAME mini_no_book
-    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s
             --base=${READER_BASES}/no_book
-            ${MINI_TOOLCHAIN} -j ${MINI_BUILD_JOBS} --data_dir=${READER_DATA}
-            --leaf_budget=${MINI_LEAF_BUDGET}
+            -j ${MINI_BUILD_JOBS} --data-dir=${READER_DATA}
+            --leaf-budget=${MINI_LEAF_BUDGET}
             -b ${MINI_NO_BOOK}/build -i ${MINI_NO_BOOK}/install
+            --root=${MINI_NO_BOOK}/root ${SHELL_PROGRAM}
 )
 set_tests_properties(mini_no_book PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_toolchain FIXTURES_SETUP mini_no_book TIMEOUT 3600
@@ -1930,17 +2077,19 @@ set_tests_properties(mini_no_book_library PROPERTIES LABELS mini_build FIXTURES_
 
 # mini_system: the same build with -S, the system compiler in place of the toolchain; mini_system_library
 # checks that its library matches mini_library, mini_system_compiler that the toolchain check tells the
-# two apart, mini_system_form that its arrays are in the binary form, and mini_system_levels that it
+# two apart, mini_system_program_compiler the same of the program in its root, mini_system_form that
+# its arrays are in the binary form, and mini_system_levels that it
 # compiled its leaves at -O1 and the rest of its libraries at -O3. mini_system_text runs the data
-# reader again (-f) with --array_form=text after those, and mini_system_text_form and
+# reader again (-f) with --array-form=text after those, and mini_system_text_form and
 # mini_system_text_library check its arrays and its library
 set(MINI_SYSTEM ${CMAKE_CURRENT_BINARY_DIR}/mini_system)
 add_test(
     NAME mini_system
-    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s -S
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -S
             --base=${BASES}/all
-            -j ${MINI_BUILD_JOBS} --data_dir=${READER_DATA} --leaf_budget=${MINI_LEAF_BUDGET}
+            -j ${MINI_BUILD_JOBS} --data-dir=${READER_DATA} --leaf-budget=${MINI_LEAF_BUDGET}
             -b ${MINI_SYSTEM}/build -i ${MINI_SYSTEM}/install
+            --root=${MINI_SYSTEM}/root ${SHELL_PROGRAM}
 )
 set_tests_properties(mini_system PROPERTIES LABELS mini_build FIXTURES_SETUP mini_system TIMEOUT 3600)
 add_test(
@@ -1953,6 +2102,11 @@ add_test(
     NAME mini_system_compiler
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/toolchain_check.py ${MINI_TOOLCHAIN_DIR}
             ${MINI_SYSTEM}/install/lib/matchmaker
+)
+add_test(
+    NAME mini_system_program_compiler
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/toolchain_check.py ${MINI_TOOLCHAIN_DIR}
+            ${MINI_SYSTEM}/root/bin/matchmaker
 )
 add_test(
     NAME mini_system_form
@@ -1968,14 +2122,15 @@ set_tests_properties(mini_system_library mini_system_form mini_system_levels PRO
     LABELS mini_build FIXTURES_REQUIRED mini_system
 )
 set_tests_properties(mini_system_levels PROPERTIES SKIP_RETURN_CODE 77)
-set_tests_properties(mini_system_compiler PROPERTIES
+set_tests_properties(mini_system_compiler mini_system_program_compiler PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED "mini_system;mini_toolchain" WILL_FAIL TRUE
 )
 add_test(
     NAME mini_system_text
-    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s -f -S
-            -j ${MINI_BUILD_JOBS} --data_dir=${READER_DATA} --leaf_budget=${MINI_LEAF_BUDGET}
-            --array_form=text -b ${MINI_SYSTEM}/build -i ${MINI_SYSTEM}/install
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -f -S
+            -j ${MINI_BUILD_JOBS} --data-dir=${READER_DATA} --leaf-budget=${MINI_LEAF_BUDGET}
+            --array-form=text -b ${MINI_SYSTEM}/build -i ${MINI_SYSTEM}/install
+            --root=${MINI_SYSTEM}/root ${SHELL_PROGRAM}
 )
 set_tests_properties(mini_system_text PROPERTIES
     LABELS mini_build
@@ -1998,8 +2153,8 @@ add_test(
 set_tests_properties(mini_system_text_form mini_system_text_library PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_system_text
 )
-set_tests_properties(mini_system_library mini_system_compiler mini_system_form mini_system_levels
-    mini_system_text mini_system_text_form mini_system_text_library
+set_tests_properties(mini_system_library mini_system_compiler mini_system_program_compiler
+    mini_system_form mini_system_levels mini_system_text mini_system_text_form mini_system_text_library
     PROPERTIES RESOURCE_LOCK mini_system_install
 )
 # mini_system_close: mini_close on mini_system's library, before mini_system_text builds it again
@@ -2019,12 +2174,14 @@ endif()
 # loads, unloads and swaps them
 if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set(MINI_EXPORT ${CMAKE_CURRENT_BINARY_DIR}/mini_export)
+    list(APPEND MINI_ROOTS ${MINI_EXPORT}/root)
     add_test(
         NAME mini_export
-        COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s -e
+        COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -e
                 --base=${BASES}/all
-                ${MINI_TOOLCHAIN} -j ${MINI_BUILD_JOBS} --data_dir=${READER_DATA}
-                --leaf_budget=${MINI_LEAF_BUDGET} -b ${MINI_EXPORT}/build -i ${MINI_EXPORT}/install
+                -j ${MINI_BUILD_JOBS} --data-dir=${READER_DATA}
+                --leaf-budget=${MINI_LEAF_BUDGET} -b ${MINI_EXPORT}/build -i ${MINI_EXPORT}/install
+                --root=${MINI_EXPORT}/root ${SHELL_PROGRAM}
     )
     set_tests_properties(mini_export PROPERTIES
         LABELS mini_build FIXTURES_REQUIRED mini_toolchain FIXTURES_SETUP mini_export TIMEOUT 3600
@@ -2036,3 +2193,12 @@ if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
     )
     set_tests_properties(mini_export_units PROPERTIES LABELS mini_build FIXTURES_REQUIRED mini_export)
 endif()
+
+add_test(
+    NAME mini_toolchain_linked
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/toolchain_link.py ${MINI_TOOLCHAIN_DIR}
+            ${TOOLCHAIN_NAME} ${MINI_ROOTS}
+)
+set_tests_properties(mini_toolchain_linked PROPERTIES
+    LABELS mini_build FIXTURES_REQUIRED mini_toolchain_built FIXTURES_SETUP mini_toolchain
+)

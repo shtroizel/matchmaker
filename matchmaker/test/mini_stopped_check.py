@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # mini_stopped_check.py <build_and_install.py> <build dir> <work dir> <scenario> <option>...
 # Runs build_and_install.py with the options given (those of the build in <build dir>, without -r, -f and
-# --time_compiles) and checks what a stopped run costs the next one. A run is stopped by killing it
+# --time-compiles) and checks what a stopped run costs the next one. A run is stopped by killing it
 # with everything it started when the data reader ends its first task, so the workspace is half written.
 # Each run that ends times its compiles into a log of its own in <work dir>; the sources of the library
 # are those of the build's workspace and of matchmaker's src.
@@ -37,7 +37,7 @@ if scenario == 'fresh':
 
 
 def command(name, more):
-    return [sys.executable, '-u', script] + options + ['--time_compiles=' + os.path.join(work, name)] + more
+    return [sys.executable, '-u', script] + options + ['--time-compiles=' + os.path.join(work, name)] + more
 
 
 def log_of(name):

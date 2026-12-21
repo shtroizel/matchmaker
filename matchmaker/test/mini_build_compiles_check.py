@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # mini_build_compiles_check.py <log> <build dir>
-# Checks the log that build_and_install.py --time_compiles wrote during mini_build: every line well formed,
+# Checks the log that build_and_install.py --time-compiles wrote during mini_build: every line well formed,
 # compiles timed from matchable, the data reader and the workspace, and each source of the libraries, a
 # leaf's or another of the workspace or one of matchmaker's src, compiled once.
 

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-# fresh_start_check.py <build_and_install.py> <work dir> <there | missing>
-# Checks what build_and_install.py says when it builds from nothing. With a build directory that is there,
-# it says that it starts from nothing and removes the directory, and that -r goes on with it, before it
-# builds anything, and the directory's files are gone. With no build directory it has nothing to remove
-# and says no such line. It builds the base all of data_reader/bases, named from that directory as it
-# runs there, and its build directory has to keep that base. The run is stopped where it starts to build
+# fresh_start_check.py <build_and_install.py> <root> <work dir> <there | missing>
+# Checks what build_and_install.py says when it builds a library from nothing. With a build directory that
+# is there, it says that it starts from nothing and removes the directory, and that -r goes on with it,
+# before it builds anything of the library, and the directory's files are gone. With no build directory
+# it has nothing to remove and says no such line. It builds the base all of data_reader/bases, named
+# from that directory as it runs there, and its build directory has to keep that base. The run builds
+# into <root>, which holds the program already, and is stopped where it starts to build matchable
 # (build_and_install_run.py).
 
 import os
@@ -13,19 +14,21 @@ import sys
 
 import build_and_install_run
 
-script, work, scenario = sys.argv[1:4]
+script, root, work, scenario = sys.argv[1:5]
 shutil.rmtree(work, ignore_errors=True)
 os.makedirs(work)
 build = os.path.join(work, 'build')
 earlier = os.path.join(build, 'workspace', 'leaf_list')
-bases = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(script))), 'data_reader', 'bases')
+bases = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(script))), 'matchmaker',
+                     'data_reader', 'bases')
 if scenario == 'there':
     os.makedirs(os.path.dirname(earlier))
     with open(earlier, 'w') as f:
         f.write('l00 a\n')
 
 said, reached, _ = build_and_install_run.run(
-    script, ['--base=all', '-b', build, '-i', os.path.join(work, 'install')], cwd=bases)
+    script, ['--root=' + root, '--base=all', '-b', build, '-i', os.path.join(work, 'install')], cwd=bases,
+    stop_at='matchable')
 
 expected = 'starting from nothing, removing ' + build + '/; -r goes on with it'
 failures = []
