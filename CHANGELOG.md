@@ -11,6 +11,13 @@ other entry is the library's. Each release is tagged vX.Y.Z.
 ## [Unreleased]
 
 ### Added
+- A root, the one folder a build installs into. build_and_install.py builds into `~/shtroizel`, into
+  `~/shtroizel-development/<the worktree's folder name>` when it lies in a linked git worktree, or into
+  the folder `--root=<folder>` names. Its first line says which root and why, and it stops at a root it
+  can't write. It builds the program first, in `<root>/build`, with the build's one compiler (the pinned
+  toolchain, or the system's with `-S`), and installs it as `<root>/bin/matchmaker`. A program built with
+  another compiler than the run's is removed with its build directory and built anew. The library is
+  built and installed where it was
 - Bases. A base lists the datasets and the books a library is built from: a file of matchable text, as a
   dataset is, with one `base` matchable whose names are strings, an entry per line, the name of a dataset
   or of a book (`crumbs`, the Crumbs book), in the order the entries are read in, and a `base` attribute
@@ -261,23 +268,22 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   interface is named for what it offers, and where it is drawn is left to what can run. `-s`,
   `--tui-only` and `--shell-only` choose for themselves, `-c` and the shell reading commands with no
   terminal save nothing, and a program in no `bin` folder keeps no settings
-- The program's `program/scripts/build_and_install.py` hands each `-D<name>=<value>` to CMake as given,
-  so `-Dncurses=OFF`, `-Dfltk=OFF` and `-Ddiggable_images=<folder>` build through the script. CMake
-  starts where the script was started, so a folder in a `-D` is read from there
+- build_and_install.py hands each `-D<name>=<value>` to the program's CMake as given, so `-Dncurses=OFF`,
+  `-Dfltk=OFF` and `-Ddiggable_images=<folder>` build through the script. CMake starts where the script
+  was started, so a folder in a `-D` is read from there, and `<root>/build` keeps each one until it is
+  given again
 
 ### Changed
 - completable: `:curses`, there since its 1.6.0, is `:go words`, with no alias. `:go` takes the name of an
   interface, `words` or `books`, and with no name, or one it doesn't know, lists those that can open
   in this run; `:books` stays the list of books
-- The program's `program/scripts/build_and_install.py` names the program in its usage, and its folder
-  as `<program folder>`, in place of completable and `<completable root>`
 - build_and_install.py builds in one of three ways, and its usage text leads with them: with `--base`
   from nothing, removing the build directory first; with `-r` incrementally, compiling what is out of
-  date; with `-f` incrementally and reading the data again. A build from nothing needs `--base`:
-  build_and_install.py without it, which built the whole dictionary, stops and names the bases that
-  come with matchmaker. `-r` is `--incremental` (was `--retain`) and `-f` is `--fresh_data` (was
-  `--force_stage_1`). `-f` implies `-r`: `-f` alone, which built from nothing, goes on with the build
-  directory
+  date; with `-f` incrementally and reading the data again. A library from nothing needs `--base`:
+  build_and_install.py without it, which built the whole dictionary, builds the program alone, says
+  where it is and names the bases that come with matchmaker. `-r` is `--incremental` (was `--retain`)
+  and `-f` is `--fresh_data` (was `--force_stage_1`). `-f` implies `-r`: `-f` alone, which built from
+  nothing, goes on with the build directory
 - Every build installs under the same names, `lib/matchmaker` and `include/matchmaker`, whatever its
   base: a build with `-q` installed as `matchmaker_q`. `-b` and `-i` say where a build lives, and a
   program picks its matchmaker by path
@@ -486,6 +492,10 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   everything once on its next `-r`, since its commands name the library's folder by another path
 
 ### Removed
+- completable, diggable: the build script of each, last `program/scripts/build_and_install.py`:
+  build_and_install.py builds the program into the root. Gone with it are its `-b` and `-i`, its `-c`,
+  which named the system's clang, and the `sudo` it installed with into a folder it couldn't write. Its
+  `-d` is an option of build_and_install.py
 - `-q`, `--dictionary` and `--books` in build_and_install.py: a base says which datasets add words and
   which books are read. The base `q` of data_reader/bases builds what `-q` built, a copy of `all` with
   `moby-word-single` and `moby-word-compound` marked `annotate_only=1` what `--dictionary=reduced` did,

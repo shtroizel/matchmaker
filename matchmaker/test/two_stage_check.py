@@ -4,7 +4,7 @@
 # Such a build kept a second folder beside its build directory, <build dir name>_stage_0, which is made
 # here with a file in each folder. The script has to name that folder, say to start fresh, end with
 # another exit status than 0 and leave <work dir> as it was. A script that goes on to build is stopped
-# where it starts to (build_and_install_run.py).
+# where it starts to (build_and_install_run.py), in a root of its own beside <work dir>.
 
 import os
 import shutil
@@ -22,7 +22,8 @@ for folder in (os.path.join(work, name), two_stage):
 
 before = build_and_install_run.listing(work)
 lines, went_on, status = build_and_install_run.run(
-    script, ['-b', os.path.join(work, 'build'), '-i', os.path.join(work, 'install')] + sys.argv[4:])
+    script, ['--root=' + work + '_root', '-b', os.path.join(work, 'build'),
+             '-i', os.path.join(work, 'install')] + sys.argv[4:])
 said = '\n'.join(lines)
 
 failures = []

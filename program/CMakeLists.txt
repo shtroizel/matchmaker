@@ -290,59 +290,25 @@ if(fltk)
     set(display_run ${on_display} run)
 endif()
 
-# build_and_install.py takes its long options in --name=value form (-h last, so nothing is built)
-add_test(
-    NAME build_script_long_values
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/build_and_install.py
-        --build_dir=b --install_dir=i -h
-)
-set_tests_properties(build_script_long_values PROPERTIES TIMEOUT 60)
-
-# every matchmaker installs under the same names, so build_and_install.py has no -q to pick one by
-add_test(
-    NAME build_script_refuses_q
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/build_and_install.py -q -h
-)
-set_tests_properties(build_script_refuses_q PROPERTIES
-    TIMEOUT 60 PASS_REGULAR_EXPRESSION "^option -q not recognized"
-)
-
-# the script's usage names the program and its folder
-add_test(
-    NAME build_script_names_the_program
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/build_and_install.py -h
-)
-set_tests_properties(build_script_names_the_program PROPERTIES
-    TIMEOUT 60 PASS_REGULAR_EXPRESSION "^options for building the program:.*<program folder>/install"
-    FAIL_REGULAR_EXPRESSION "completable"
-)
-
-# the script hands each -D<name>=<value> to cmake: the first and the last here fail a configure that the
-# two switches between them don't reach
-set(build_script "'${Python3_EXECUTABLE}' '${CMAKE_CURRENT_SOURCE_DIR}/scripts/build_and_install.py'")
-set(script_no_drawing ${CMAKE_CURRENT_BINARY_DIR}/script_no_drawing)
-add_test(
-    NAME build_script_hands_defines_to_cmake
-    COMMAND sh -c "${build_script} -h | grep -q -- '-D<name>=<value>' &&
-        ${build_script} -b '${script_no_drawing}/build' -i '${script_no_drawing}/install' \\
-            -DCMAKE_DISABLE_FIND_PACKAGE_FLTK=ON -Dfltk=OFF -Dncurses=OFF \\
-            -DCMAKE_DISABLE_FIND_PACKAGE_Curses=ON &&
-        '${script_no_drawing}/install/bin/matchmaker' -n -c zzzzzz | grep -q 'zzzzzz' &&
-        ! '${script_no_drawing}/install/bin/matchmaker' -h | grep -q -- '--tui-only'"
-)
-set_tests_properties(build_script_hands_defines_to_cmake PROPERTIES TIMEOUT 600)
-
-# a folder in a -D is read from where the script is started, as cmake reads it, and a relative install
-# directory from the build directory
+# the repository's build_and_install.py builds this program into a root. A folder in a -D is read from
+# where the script is started, as cmake reads it, and so is a relative root; the pictures are installed
+# into the root. The script builds with this build's compiler
 if(fltk)
+    set(build_script
+        "'${Python3_EXECUTABLE}' '${CMAKE_CURRENT_SOURCE_DIR}/../scripts/build_and_install.py'"
+    )
+    if(MM_TOOLCHAIN)
+        string(APPEND build_script " '--toolchain=${MM_TOOLCHAIN}'")
+    else()
+        string(APPEND build_script " -S")
+    endif()
     set(script_pictures ${CMAKE_CURRENT_BINARY_DIR}/script_pictures)
     add_test(
         NAME build_script_installs_the_pictures
         COMMAND sh -c "rm -rf '${script_pictures}' && mkdir -p '${script_pictures}/given' &&
             echo picture > '${script_pictures}/given/one' && cd '${script_pictures}' &&
-            ${build_script} -b '${script_pictures}/build' -i install -Dncurses=OFF \\
-                -Ddiggable_images=given &&
-            cmp given/one build/install/share/diggable/images/one"
+            ${build_script} --root=root -Dncurses=OFF -Ddiggable_images=given &&
+            cmp given/one root/share/diggable/images/one && test -x root/bin/matchmaker"
     )
     set_tests_properties(build_script_installs_the_pictures PROPERTIES TIMEOUT 600)
 endif()

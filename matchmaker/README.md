@@ -54,6 +54,8 @@ builds link with the toolchain's lld (with -S, gold when it is installed); build
 ```
 scripts/build_and_install.py -h
 ```
+the script builds the program first, into a root (the README at the top of the repository says which),
+and then the library, as the examples below ask for it
 
 ### example: entire dictionary
 ```

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-# toolchain_check.py <toolchain dir> <library dir>
-# Checks that the pinned toolchain built every shared library in the directory: its Clang compiled it and
-# its lld linked it (both named in the library's .comment section), the library needs no C++ runtime
-# beside it, and it exports nothing of libc++.
+# toolchain_check.py <toolchain dir> <library dir | program>
+# Checks that the pinned toolchain built every shared library in the directory, or the one program: its
+# Clang compiled it and its lld linked it (both named in the file's .comment section), the file needs no
+# C++ runtime beside it, and it exports nothing of libc++.
 
 import os
 import re
@@ -21,7 +21,11 @@ if version is None:
     sys.exit('no clang++ version from ' + toolchain)
 version = version.group(1)
 
-libs = sorted(f for f in os.listdir(lib_dir) if f.endswith('.so'))
+if os.path.isfile(lib_dir):
+    lib_dir, libs = os.path.split(lib_dir)
+    libs = [libs]
+else:
+    libs = sorted(f for f in os.listdir(lib_dir) if f.endswith('.so'))
 if not libs:
     sys.exit('no libraries in ' + lib_dir)
 failures = []
