@@ -3,7 +3,7 @@
 # Checks that build_and_install.py without -r, -f and --base builds the program and stops there: with a
 # build directory of a library that is there, which a build from nothing removes, or with none. Run in
 # <work dir> on <root>, which holds the program already, the script has to say where the program is and
-# that --base builds a library, name each base of data_reader/bases by a path that leads to it from
+# that --base builds a library, name each base of data_reader/data/lists by a path that leads to it from
 # there, end with the exit status 0 and leave <work dir> as it was. A script that goes on to a library is
 # stopped where it starts to (build_and_install_run.py).
 
@@ -23,7 +23,7 @@ if scenario == 'there':
         with open(os.path.join(build, kept), 'w') as f:
             f.write('of an earlier build\n')
 bases = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(script))), 'matchmaker',
-                     'data_reader', 'bases')
+                     'data_reader', 'data', 'lists')
 
 before = build_and_install_run.listing(work)
 said, went_on, status = build_and_install_run.run(

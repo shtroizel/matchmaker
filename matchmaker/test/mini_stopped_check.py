@@ -136,7 +136,7 @@ if scenario == 'rerun':
         failures.append('-f after an object of the data reader was removed compiled %d sources: %s'
                         % (len(compiled), ', '.join(compiled[:3])))
 elif scenario == 'fresh':
-    base = os.path.join(root, 'data_reader', 'bases', 'all')
+    base = os.path.join(root, 'data_reader', 'data', 'lists', 'all')
     if stopped('stopped', ['--base=' + base], 'the fresh build was not stopped while the data reader ran'):
         stopped('again', ['-r'], '-r after a stopped fresh build did not run the data reader')
 else:

@@ -254,12 +254,12 @@ set(READER_EXPECTED ${FIXTURES}/reader/expected)
 set(READER_DATASETS ${FIXTURES}/importers/expected)
 
 
-# base_<name>: the bases of data_reader/bases, read against the fixture's datasets: each one's name, and
-# its entries in listed order with what each names and its marks
+# base_<name>: the bases of data_reader/data/lists, read against the fixture's datasets: each one's name,
+# and its entries in listed order with what each names and its marks
 # (test/fixtures/bases/expected/<name>). base_reduced is all with two of its word lists marked
 # annotate_only, base_small declares the one mark it uses and lists no book, and base_unmarked declares
 # none
-set(BASES ${MATCHMAKER_ROOT}/data_reader/bases)
+set(BASES ${MATCHMAKER_ROOT}/data_reader/data/lists)
 set(BASE_FIXTURES ${FIXTURES}/bases)
 set(READER_BASES ${FIXTURES}/reader/bases)
 add_executable(base_check base_check.cpp)
@@ -340,8 +340,8 @@ set_tests_properties(base_refuses_stops PROPERTIES LABELS reader WILL_FAIL TRUE)
 
 # reader_words_<name>: the words the data reader keeps from the fixture data and its datasets for the
 # entries of a base, with their properties (test/fixtures/reader/expected/<name>): for the bases of
-# data_reader/bases, and for bases of test/fixtures/reader/bases, which list one source each or, reduced,
-# what all lists with two word lists that annotate
+# data_reader/data/lists, and for bases of test/fixtures/reader/bases, which list one source each or,
+# reduced, what all lists with two word lists that annotate
 function(add_reader_words_test name base)
     add_test(
         NAME reader_words_${name}
@@ -569,7 +569,7 @@ set_tests_properties(reader_round_trip_grown PROPERTIES
 
 
 # full_data: the words the data reader keeps from all of data_reader/data and the datasets import_full
-# and bake_full write from it, by each base of data_reader/bases and by the tests' base reduced;
+# and bake_full write from it, by each base of data_reader/data/lists and by the tests' base reduced;
 # reader_full.py checks how the three relate and prints counts compared with expected/full
 set(FULL_DATA ${CMAKE_CURRENT_BINARY_DIR}/full_data)
 set(IMPORT_FULL ${CMAKE_CURRENT_BINARY_DIR}/import_full)
@@ -1032,7 +1032,7 @@ add_test(
 set_tests_properties(options_base_refuses_name PROPERTIES
     LABELS options
     PASS_REGULAR_EXPRESSION
-        "^--base must name a base's file: no file at q\n.*data_reader/bases/all\n.*data_reader/bases/q\n"
+        "^--base must name a base's file: no file at q\n.*data/lists/all\n.*data/lists/q\n"
 )
 add_test(
     NAME options_base_refuses_no_file
@@ -1215,7 +1215,7 @@ endforeach()
 
 # program_alone_<scenario>: build_and_install.py without -r, -f and --base builds the program and stops:
 # it says where the program is, that --base builds a library, and names the bases of
-# data_reader/bases, and a build directory that is there stays as it was
+# data_reader/data/lists, and a build directory that is there stays as it was
 foreach(scenario there missing)
     add_test(
         NAME program_alone_${scenario}

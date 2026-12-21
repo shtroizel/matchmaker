@@ -36,8 +36,8 @@ os.makedirs(os.path.dirname(toolchain))
 os.symlink(whole, toolchain)
 
 build, install = os.path.join(work, 'build'), os.path.join(work, 'install')
-unread = ['--base=' + os.path.join(matchmaker, 'data_reader', 'bases', 'q'), '--export', '--leaf-budget=7',
-          '--no-such-option', 'a word and another']
+unread = ['--base=' + os.path.join(matchmaker, 'data_reader', 'data', 'lists', 'q'), '--export',
+          '--leaf-budget=7', '--no-such-option', 'a word and another']
 own = ['--build-dir=' + build, '--install-dir=' + install, '--jobs=1',
        '--data-dir=' + os.path.join(matchmaker, 'data_reader', 'data')]
 if scenario == 'tests':

@@ -3,7 +3,7 @@
 # Checks what build_and_install.py says when it builds a library from nothing. With a build directory that
 # is there, it says that it starts from nothing and removes the directory, and that -r goes on with it,
 # before it builds anything of the library, and the directory's files are gone. With no build directory
-# it has nothing to remove and says no such line. It builds the base all of data_reader/bases, named
+# it has nothing to remove and says no such line. It builds the base all of data_reader/data/lists, named
 # from that directory as it runs there, and its build directory has to keep that base. The run builds
 # into <root>, which holds the program already, and is stopped where it starts to build matchable
 # (build_and_install_run.py).
@@ -20,7 +20,7 @@ os.makedirs(work)
 build = os.path.join(work, 'build')
 earlier = os.path.join(build, 'workspace', 'leaf_list')
 bases = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(script))), 'matchmaker',
-                     'data_reader', 'bases')
+                     'data_reader', 'data', 'lists')
 if scenario == 'there':
     os.makedirs(os.path.dirname(earlier))
     with open(earlier, 'w') as f:

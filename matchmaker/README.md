@@ -65,18 +65,18 @@ file: the script's next run builds the program with it, and the program then bui
 
 ### example: entire dictionary
 ```
-scripts/build_and_install.py --base=matchmaker/data_reader/bases/all
+scripts/build_and_install.py --base=matchmaker/data_reader/data/lists/all
 ```
 
 ### example: entire dictionary w/ custom build & install locations
 ```
-scripts/build_and_install.py --base=matchmaker/data_reader/bases/all -b build_2020-12-08 \
+scripts/build_and_install.py --base=matchmaker/data_reader/data/lists/all -b build_2020-12-08 \
     -i ../install_2020-12-08
 ```
 
 ### example: "quick" build
 ```
-scripts/build_and_install.py --base=matchmaker/data_reader/bases/q -b build_q -i ../install_q
+scripts/build_and_install.py --base=matchmaker/data_reader/data/lists/q -b build_q -i ../install_q
 ```
 
 ### the three ways to build
@@ -122,7 +122,7 @@ P°p
 
 ### bases
 A base lists the datasets and the books a library is built from, and `--base` gives a build from nothing
-the path of its file. `data_reader/bases` holds two:
+the path of its file. `data_reader/data/lists` holds two:
 * `all`: every dataset adds its words, and the Fallows thesaurus adds its links to them
 * `q`: the Crumbs book and its hints supply the words and every dictionary annotates them, a small
   library that builds quickly
@@ -152,9 +152,9 @@ moby-thesaurus  annotate_only=1
   fork of it, whose corrections it would undo, and names both
 
 A base of your own starts as a copy of one of these. A build from nothing needs `--base`, and without it
-the script stops and names the bases of `data_reader/bases`. The build directory keeps its base, so `-r`
-and `-f` go on with it, and the base is installed beside the library as `lib/matchmaker/base`. Every build
-installs under the same names, so give each base its own `-b` and `-i`.
+the script stops and names the bases of `data_reader/data/lists`. The build directory keeps its base, so
+`-r` and `-f` go on with it, and the base is installed beside the library as `lib/matchmaker/base`. Every
+build installs under the same names, so give each base its own `-b` and `-i`.
 
 ### the pinned toolchain
 matchmaker is built by one pinned compiler: the clang, lld and libc++ of LLVM 23.1.6. The first build
@@ -173,7 +173,7 @@ compiler. `scripts/build_and_install.py -S` builds with the system compiler in p
 
 ### example: loading units of words at run time
 ```
-scripts/build_and_install.py --base=matchmaker/data_reader/bases/all -e
+scripts/build_and_install.py --base=matchmaker/data_reader/data/lists/all -e
 ```
 `-e` exports every symbol and installs a header per leaf holding only its type, under
 `include/matchmaker/leaf_types/`, with `leaf_list` there naming each leaf and its first word in term

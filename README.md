@@ -58,9 +58,9 @@ as given: `-Dncurses=OFF` builds without the terminal windows and `-Dfltk=OFF` w
 ### matchmaker
 matchmaker builds a base, the file that lists the datasets and the books a library is built from. The
 base `q` is a small one that holds the Crumbs book: it builds quickly and the program starts quickly with
-it (`matchmaker/data_reader/bases/all` builds the full library)
+it (`matchmaker/data_reader/data/lists/all` builds the full library)
 ```
-scripts/build_and_install.py --base=matchmaker/data_reader/bases/q
+scripts/build_and_install.py --base=matchmaker/data_reader/data/lists/q
 ~/shtroizel/bin/matchmaker -l matchmaker/install/lib/matchmaker/libmatchmaker.so
 ```
 the script builds the program and hands it the rest of the command line, and the program builds the

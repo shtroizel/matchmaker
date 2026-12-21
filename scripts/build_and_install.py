@@ -43,8 +43,8 @@ def usage():
     print('                                    * <root>/build keeps each one until it is given again\n')
     print('    --base=<file>                 the base to build, which the program reads: the file that')
     print('                                  lists the datasets and the books a library is built from')
-    print('                                    * matchmaker/data_reader/bases holds the ones that come')
-    print('                                      with matchmaker: ' +
+    print('                                    * matchmaker/data_reader/data/lists holds the ones that')
+    print('                                      come with matchmaker: ' +
           ', '.join(sorted(os.listdir(BASES_DIR))))
     print('                                    * q, the Crumbs book annotated by the dictionaries, builds')
     print('                                      much faster than all, every dataset and the book')
@@ -139,7 +139,7 @@ def build_program(where, toolchain, jobs, debug, defines):
 
 
 MATCHMAKER_ROOT = root.REPOSITORY + '/matchmaker/'
-BASES_DIR = MATCHMAKER_ROOT + 'data_reader/bases/'
+BASES_DIR = MATCHMAKER_ROOT + 'data_reader/data/lists/'
 
 
 
