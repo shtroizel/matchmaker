@@ -542,6 +542,9 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   keeps them inside itself (`std::filesystem::__cxx11::filesystem_error` and
   `std::chrono::_V2::system_clock`), and the terminal windows kept a `std::stack` of a type they only
   declared. Its link lines no longer name `stdc++fs`, a library of GCC that a C++20 build doesn't need
+- The window takes the time since a resize began from `steady_clock`. Built with libstdc++ it read the
+  system's clock, so a resize after the time was set back went to the chapter the resize before it had
+  started from
 
 ## [4.1.0] - 2026-11-19
 

@@ -263,7 +263,7 @@ void CellViewer::resize(int x_, int y_, int w_, int h_)
 
 void CellViewer::resize()
 {
-    auto now = std::chrono::high_resolution_clock::now();
+    auto now = std::chrono::steady_clock::now();
     auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(now - resize_start);
     if (duration.count() > 17 * 17 * 17)
     {
