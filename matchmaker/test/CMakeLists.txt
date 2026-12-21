@@ -910,7 +910,8 @@ set_tests_properties(import_full_round_trips PROPERTIES LABELS full_data FIXTURE
 
 # the build scripts take each long option that has a value in its --name=value form, and
 # build_and_install.py refuses options it doesn't have
-set(BUILD_AND_INSTALL ${MATCHMAKER_ROOT}/scripts/build_and_install.py)
+get_filename_component(REPOSITORY ${MATCHMAKER_ROOT}/.. ABSOLUTE)
+set(BUILD_AND_INSTALL ${REPOSITORY}/scripts/build_and_install.py)
 add_test(
     NAME options_long_values
     COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --jobs=2 --build_dir=b --install_dir=i --debug
@@ -1139,7 +1140,7 @@ endforeach()
 
 # toolchain: build_toolchain.py names its directory under the cache directory, and refuses a source
 # release that isn't the pinned one before building anything
-set(BUILD_TOOLCHAIN ${MATCHMAKER_ROOT}/scripts/build_toolchain.py)
+set(BUILD_TOOLCHAIN ${REPOSITORY}/scripts/build_toolchain.py)
 set(TOOLCHAIN_CACHE ${CMAKE_CURRENT_BINARY_DIR}/toolchain_cache)
 add_test(
     NAME toolchain_long_values
@@ -1345,7 +1346,7 @@ add_test(NAME mini_build_compiles_clear COMMAND ${CMAKE_COMMAND} -E rm -f ${MINI
 set_tests_properties(mini_build_compiles_clear PROPERTIES LABELS mini_build FIXTURES_SETUP mini_build_start)
 add_test(
     NAME mini_build
-    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s -j ${MINI_BUILD_JOBS}
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -j ${MINI_BUILD_JOBS}
             ${MINI_TOOLCHAIN} --base=${BASES}/all
             --data_dir=${READER_DATA} --leaf_budget=${MINI_LEAF_BUDGET}
             --array_budget=${MINI_ARRAY_BUDGET}
@@ -1517,7 +1518,7 @@ add_test(NAME mini_rerun_compiles_clear COMMAND ${CMAKE_COMMAND} -E rm -f ${MINI
 set_tests_properties(mini_rerun_compiles_clear PROPERTIES LABELS mini_build FIXTURES_SETUP mini_rerun_start)
 add_test(
     NAME mini_rerun
-    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s -r -f
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -r -f
             ${MINI_TOOLCHAIN} -j ${MINI_BUILD_JOBS} --data_dir=${READER_DATA}
             --leaf_budget=${MINI_LEAF_BUDGET} --array_budget=${MINI_ARRAY_BUDGET}
             -b ${MINI_BUILD}/build -i ${MINI_BUILD}/install
@@ -1611,7 +1612,7 @@ set_tests_properties(mini_moved_data mini_moved_compiles_clear PROPERTIES
 )
 add_test(
     NAME mini_moved
-    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s -r -f
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -r -f
             ${MINI_TOOLCHAIN} -j ${MINI_BUILD_JOBS} --data_dir=${MINI_MOVED_DATA}
             --leaf_budget=${MINI_LEAF_BUDGET} --array_budget=${MINI_ARRAY_BUDGET}
             -b ${MINI_BUILD}/build -i ${MINI_BUILD}/install
@@ -1641,7 +1642,7 @@ set_tests_properties(mini_moved_compiles mini_moved_library PROPERTIES
 )
 add_test(
     NAME mini_moved_back
-    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s -r -f
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -r -f
             ${MINI_TOOLCHAIN} -j ${MINI_BUILD_JOBS} --data_dir=${READER_DATA}
             --leaf_budget=${MINI_LEAF_BUDGET} --array_budget=${MINI_ARRAY_BUDGET}
             -b ${MINI_BUILD}/build -i ${MINI_BUILD}/install
@@ -1679,7 +1680,7 @@ set_tests_properties(mini_added_data mini_added_compiles_clear PROPERTIES
 )
 add_test(
     NAME mini_added
-    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s
             ${MINI_TOOLCHAIN} -j ${MINI_BUILD_JOBS} --data_dir=${MINI_ADDED_DATA}
             --leaf_budget=${MINI_LEAF_BUDGET} --array_budget=${MINI_ARRAY_BUDGET}
             --base=${BASES}/all -b ${MINI_ADDED}/build -i ${MINI_ADDED}/install
@@ -1718,7 +1719,7 @@ set_tests_properties(mini_removed_compiles_clear PROPERTIES
 )
 add_test(
     NAME mini_removed
-    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s -f
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -f
             ${MINI_TOOLCHAIN} -j ${MINI_BUILD_JOBS} --data_dir=${READER_DATA}
             --leaf_budget=${MINI_LEAF_BUDGET} --array_budget=${MINI_ARRAY_BUDGET}
             -b ${MINI_ADDED}/build -i ${MINI_ADDED}/install
@@ -1758,7 +1759,7 @@ add_test(NAME mini_recut_compiles_clear COMMAND ${CMAKE_COMMAND} -E rm -f ${MINI
 set_tests_properties(mini_recut_compiles_clear PROPERTIES LABELS mini_build FIXTURES_SETUP mini_recut_start)
 add_test(
     NAME mini_recut
-    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s -f
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -f
             ${MINI_TOOLCHAIN} -j ${MINI_BUILD_JOBS} --data_dir=${READER_DATA}
             --leaf_budget=${MINI_LEAF_BUDGET} --array_budget=${MINI_RECUT_BUDGET}
             -b ${MINI_BUILD}/build -i ${MINI_BUILD}/install
@@ -1810,7 +1811,7 @@ add_test(NAME mini_text_compiles_clear COMMAND ${CMAKE_COMMAND} -E rm -f ${MINI_
 set_tests_properties(mini_text_compiles_clear PROPERTIES LABELS mini_build FIXTURES_SETUP mini_text_start)
 add_test(
     NAME mini_text
-    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s -f
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -f
             ${MINI_TOOLCHAIN} -j ${MINI_BUILD_JOBS} --data_dir=${READER_DATA}
             --leaf_budget=${MINI_LEAF_BUDGET} --array_budget=${MINI_ARRAY_BUDGET} --array_form=text
             -b ${MINI_BUILD}/build -i ${MINI_BUILD}/install
@@ -1872,7 +1873,7 @@ add_test(
 set_tests_properties(mini_q_two_stage_folder PROPERTIES LABELS mini_build FIXTURES_SETUP mini_q_start)
 add_test(
     NAME mini_q
-    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s --base=${BASES}/q
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s --base=${BASES}/q
             ${MINI_TOOLCHAIN} -j ${MINI_BUILD_JOBS} --data_dir=${READER_DATA}
             --leaf_budget=${MINI_LEAF_BUDGET}
             -b ${MINI_Q}/build -i ${MINI_Q}/install
@@ -1911,7 +1912,7 @@ set_tests_properties(mini_q_library mini_q_datasets mini_q_folders mini_q_base P
 set(MINI_NO_BOOK ${CMAKE_CURRENT_BINARY_DIR}/mini_no_book)
 add_test(
     NAME mini_no_book
-    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s
             --base=${READER_BASES}/no_book
             ${MINI_TOOLCHAIN} -j ${MINI_BUILD_JOBS} --data_dir=${READER_DATA}
             --leaf_budget=${MINI_LEAF_BUDGET}
@@ -1937,7 +1938,7 @@ set_tests_properties(mini_no_book_library PROPERTIES LABELS mini_build FIXTURES_
 set(MINI_SYSTEM ${CMAKE_CURRENT_BINARY_DIR}/mini_system)
 add_test(
     NAME mini_system
-    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s -S
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -S
             --base=${BASES}/all
             -j ${MINI_BUILD_JOBS} --data_dir=${READER_DATA} --leaf_budget=${MINI_LEAF_BUDGET}
             -b ${MINI_SYSTEM}/build -i ${MINI_SYSTEM}/install
@@ -1973,7 +1974,7 @@ set_tests_properties(mini_system_compiler PROPERTIES
 )
 add_test(
     NAME mini_system_text
-    COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s -f -S
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -f -S
             -j ${MINI_BUILD_JOBS} --data_dir=${READER_DATA} --leaf_budget=${MINI_LEAF_BUDGET}
             --array_form=text -b ${MINI_SYSTEM}/build -i ${MINI_SYSTEM}/install
 )
@@ -2021,7 +2022,7 @@ if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set(MINI_EXPORT ${CMAKE_CURRENT_BINARY_DIR}/mini_export)
     add_test(
         NAME mini_export
-        COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/scripts/build_and_install.py -s -e
+        COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -e
                 --base=${BASES}/all
                 ${MINI_TOOLCHAIN} -j ${MINI_BUILD_JOBS} --data_dir=${READER_DATA}
                 --leaf_budget=${MINI_LEAF_BUDGET} -b ${MINI_EXPORT}/build -i ${MINI_EXPORT}/install

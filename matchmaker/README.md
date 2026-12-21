@@ -47,7 +47,8 @@ builds link with the toolchain's lld (with -S, gold when it is installed); build
 
 ## clone and initialize
 * the README at the top of the repository says how to clone and how to initialize the submodule
-* the commands below are run from this folder, `matchmaker/`
+* the commands below are run from the top of the repository, where `scripts/` holds the build
+  scripts; a path that begins `data_reader/` here is one inside this folder, `matchmaker/`
 
 ## build and install
 ```
@@ -56,17 +57,18 @@ scripts/build_and_install.py -h
 
 ### example: entire dictionary
 ```
-scripts/build_and_install.py --base=data_reader/bases/all
+scripts/build_and_install.py --base=matchmaker/data_reader/bases/all
 ```
 
 ### example: entire dictionary w/ custom build & install locations
 ```
-scripts/build_and_install.py --base=data_reader/bases/all -b build_2020-12-08 -i ../install_2020-12-08
+scripts/build_and_install.py --base=matchmaker/data_reader/bases/all -b build_2020-12-08 \
+    -i ../install_2020-12-08
 ```
 
 ### example: "quick" build
 ```
-scripts/build_and_install.py --base=data_reader/bases/q -b build_q -i ../install_q
+scripts/build_and_install.py --base=matchmaker/data_reader/bases/q -b build_q -i ../install_q
 ```
 
 ### the three ways to build
@@ -163,7 +165,7 @@ beside it and loads into programs built with any compiler. The tests build with 
 
 ### example: loading units of words at run time
 ```
-scripts/build_and_install.py --base=data_reader/bases/all -e
+scripts/build_and_install.py --base=matchmaker/data_reader/bases/all -e
 ```
 `-e` exports every symbol and installs a header per leaf holding only its type, under
 `include/matchmaker/leaf_types/`, with `leaf_list` there naming each leaf and its first word in term

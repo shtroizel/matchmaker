@@ -22,7 +22,8 @@ if scenario == 'there':
     for kept in ('base', os.path.join('workspace', 'leaf_list')):
         with open(os.path.join(build, kept), 'w') as f:
             f.write('of an earlier build\n')
-bases = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(script))), 'data_reader', 'bases')
+bases = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(script))), 'matchmaker',
+                     'data_reader', 'bases')
 
 before = build_and_install_run.listing(work)
 said, went_on, status = build_and_install_run.run(

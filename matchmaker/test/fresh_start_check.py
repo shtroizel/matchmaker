@@ -18,7 +18,8 @@ shutil.rmtree(work, ignore_errors=True)
 os.makedirs(work)
 build = os.path.join(work, 'build')
 earlier = os.path.join(build, 'workspace', 'leaf_list')
-bases = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(script))), 'data_reader', 'bases')
+bases = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(script))), 'matchmaker',
+                     'data_reader', 'bases')
 if scenario == 'there':
     os.makedirs(os.path.dirname(earlier))
     with open(earlier, 'w') as f:

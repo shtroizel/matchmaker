@@ -38,8 +38,8 @@ matchmaker builds a base, the file that lists the datasets and the books a libra
 base `q` is a small one that holds the Crumbs book: it builds quickly and the programs start quickly with
 it (`matchmaker/data_reader/bases/all` builds the full library)
 ```
-matchmaker/scripts/build_and_install.py -h
-matchmaker/scripts/build_and_install.py --base=matchmaker/data_reader/bases/q
+scripts/build_and_install.py -h
+scripts/build_and_install.py --base=matchmaker/data_reader/bases/q
 ```
 this builds in `matchmaker/build` and installs to `matchmaker/install`. Every matchmaker installs under
 the same names, so give each base its own `-b` and `-i`

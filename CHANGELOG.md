@@ -481,6 +481,9 @@ other entry is the library's. Each release is tagged vX.Y.Z.
 - A release build compiles the leaves at `-O1`, where it compiled them at `-O3`: they compile faster, and
   their calls and size are the same. matchmaker's own code, the leaf table and the arrays stay at
   `-O3`, and a debug build (`-d`) is as it was
+- build_and_install.py and build_toolchain.py lie in `scripts/` at the top of the repository, where they
+  lay in `matchmaker/scripts/`, and are run from there. A build directory made before compiles
+  everything once on its next `-r`, since its commands name the library's folder by another path
 
 ### Removed
 - `-q`, `--dictionary` and `--books` in build_and_install.py: a base says which datasets add words and

@@ -26,10 +26,10 @@ def usage():
     print('options for building matchmaker:\n')
     print('    -h, --help                    print this message\n')
     print('    -b  --build_dir               build directory')
-    print('                                    * default is <matchmaker root>/build')
-    print('                                    * relative paths are relative to <matchmaker root>\n')
+    print('                                    * default is <repository>/matchmaker/build')
+    print('                                    * relative paths are relative to <repository>/matchmaker\n')
     print('    -i  --install_dir             install directory')
-    print('                                    * default is <matchmaker root>/install')
+    print('                                    * default is <repository>/matchmaker/install')
     print('                                    * relative paths are relative to <build_dir>\n')
     print('    --toolchain=<dir>             the LLVM install holding the pinned toolchain')
     print('                                    * default: build_toolchain.py\'s, built first when it')
@@ -70,8 +70,9 @@ def usage():
     print('                                      its base, which -r and -f go on with, and the base is')
     print('                                      installed beside the library')
     print('                                    * relative paths are relative to the current directory')
-    print('                                    * data_reader/bases holds the ones that come with')
-    print('                                      matchmaker: ' + ', '.join(sorted(os.listdir(BASES_DIR))))
+    print('                                    * matchmaker/data_reader/bases holds the ones that come')
+    print('                                      with matchmaker: ' +
+          ', '.join(sorted(os.listdir(BASES_DIR))))
     print('                                    * q, the Crumbs book annotated by the dictionaries, builds')
     print('                                      much faster than all, every dataset and the book')
     print('                                    * every build installs under the same names, so give')
@@ -82,11 +83,12 @@ def usage():
     print('                                      type header installed per leaf in leaf_types/')
     print('                                    * programs start slower and the link needs more memory\n')
     print('    -s, --skip_tests              skip the tests run before the data reader')
-    print('                                    * tests are in <matchmaker root>/test, built in Release')
+    print('                                    * tests are in <repository>/matchmaker/test, built in')
+    print('                                      Release')
     print('                                    * every label but mini_build, which is a whole build\n')
-    print('    --data_dir=<dir>              data to build from in place of data_reader/data')
+    print('    --data_dir=<dir>              data to build from in place of matchmaker/data_reader/data')
     print('                                    * the importers and the data reader read it')
-    print('                                    * same layout as the unpacked data_reader/data')
+    print('                                    * same layout as the unpacked matchmaker/data_reader/data')
     print('                                    * for building from small test data\n')
     print('    --linker=<linker>             linker for the matchmaker libraries')
     print('                                    * gold, lld, mold, or another name the compiler takes')
@@ -206,8 +208,7 @@ def launcher_args():
 # configure with the pinned toolchain too
 def use_toolchain(toolchain):
     os.environ['MM_TOOLCHAIN'] = toolchain
-    os.environ['CMAKE_TOOLCHAIN_FILE'] = os.path.join(
-            os.path.dirname(os.path.realpath(__file__)), '..', 'workspace_common', 'pinned_toolchain.cmake')
+    os.environ['CMAKE_TOOLCHAIN_FILE'] = MATCHMAKER_ROOT + 'workspace_common/pinned_toolchain.cmake'
 
 
 
@@ -235,7 +236,7 @@ def run_tests(matchmaker_root, test_build_dir, jobs):
 
 
 
-MATCHMAKER_ROOT = os.path.dirname(os.path.realpath(__file__)) + '/../'
+MATCHMAKER_ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__))) + '/matchmaker/'
 BASES_DIR = MATCHMAKER_ROOT + 'data_reader/bases/'
 
 
@@ -610,7 +611,7 @@ def main():
         if os.name == 'nt':
             print('--time_compiles works on Linux and macOS')
             sys.exit(2)
-        launcher = os.path.join(os.path.dirname(os.path.realpath(__file__)), 'time_compile.py')
+        launcher = MATCHMAKER_ROOT + 'scripts/time_compile.py'
         os.environ['CMAKE_CXX_COMPILER_LAUNCHER'] = ';'.join([sys.executable, launcher])
         os.environ['MM_TIME_COMPILES'] = time_compiles
         print('timing each compile into ' + time_compiles)
