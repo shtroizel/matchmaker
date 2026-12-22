@@ -52,7 +52,8 @@ scripts/build_and_install.py
 the script builds the program first, in `<root>/build`, and installs it as `<root>/bin/matchmaker`. The
 pinned toolchain builds it, as it builds the library. A root's first build builds the toolchain into
 `<root>/toolchain`, once, in about 7 CPU hours, and `-S` builds everything with the system compiler in
-its place (see `matchmaker/README.md`). The script hands each `-D<name>=<value>` to the program's CMake
+its place (see `matchmaker/README.md`). A root can be moved, and what it holds goes on where it now
+lies (see "moving a root" there). The script hands each `-D<name>=<value>` to the program's CMake
 as given: `-Dncurses=OFF` builds without the terminal windows and `-Dfltk=OFF` without the window
 
 ### matchmaker

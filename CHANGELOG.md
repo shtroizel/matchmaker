@@ -15,9 +15,9 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   `~/shtroizel-development/<the worktree's folder name>` when it lies in a linked git worktree, or into
   the folder `--root=<folder>` names. Its first line says which root and why, and it stops at a root it
   can't write. It builds the program first, in `<root>/build`, with the build's one compiler (the pinned
-  toolchain, or the system's with `-S`), and installs it as `<root>/bin/matchmaker`. A program built with
-  another compiler than the run's is removed with its build directory and built anew. The library is
-  built and installed where it was
+  toolchain, or the system's with `-S`), and installs it as `<root>/bin/matchmaker`. A program built in
+  another place, as in a root that was moved, or with another compiler than the run's is removed with
+  its build directory and built anew. The library is built and installed where it was
 - The driver's library, `program/driver/`, which links none of the program's interfaces. It carries the
   engine's source inside the program: what a bake reads of matchable and of the library, its reader and
   its importers, with the license of each, and without data, tests and the program's own source. A build
@@ -62,6 +62,10 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   the SHA-256 of the dataset as it was baked, and as attributes the engine's version and commit, the
   toolchain that built the base, or `system`, and the time of the bake as UTC (mini_about,
   mini_system_about)
+- A root can be moved. No file that a run reads names the root's place: the program starts on its
+  bases where the root now lies and bakes from nothing there. `-r` and `-f` stop at CMake, whose cache
+  keeps the place a build directory was made in, until a bake from nothing has made the base's build
+  directory anew (root_moved)
 - Bases. A base lists the datasets and the books a library is built from: a file of matchable text, as a
   dataset is, with one `base` matchable whose names are strings, an entry per line, the name of a dataset
   or of a book (`crumbs`, the Crumbs book), in the order the entries are read in, and a `base` attribute

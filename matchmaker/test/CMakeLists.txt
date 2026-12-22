@@ -1724,6 +1724,20 @@ set_tests_properties(root_compiler_switch PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_toolchain TIMEOUT 3600
 )
 
+# root_moved: a root that is moved goes on where it now lies: its program starts on its base and bakes
+# from nothing there, and the script builds the program again (root_moved_check.py). The root gets its
+# list by a fill, so this is also the one bake of a list that a fill brought
+add_test(
+    NAME root_moved
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/root_moved_check.py ${BUILD_AND_INSTALL}
+            ${CMAKE_CURRENT_BINARY_DIR}/root_moved ${MINI_TOOLCHAIN_DIR} ${TOOLCHAIN_NAME} ${BASES}/all
+            ${READER_DATA} ${MINI_BUILD_JOBS} -s ${SHELL_PROGRAM} --
+            --leaf-budget=${MINI_LEAF_BUDGET} --array-budget=${MINI_ARRAY_BUDGET}
+)
+set_tests_properties(root_moved PROPERTIES
+    LABELS mini_build FIXTURES_REQUIRED mini_toolchain TIMEOUT 3600
+)
+
 # mini_levels: mini_build compiled its leaves at -O1 and the rest of its libraries at -O3
 add_test(
     NAME mini_levels

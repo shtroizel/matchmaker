@@ -116,16 +116,30 @@ def cached(build_dir, name):
 
 
 
+# how a build directory was made that this run can't go on with, or None: a build directory keeps the
+# place and the compiler it was made with, and cmake refuses one that lies in another place
+def made_otherwise(build_dir, toolchain):
+    made_in = cached(build_dir, 'CMAKE_CACHEFILE_DIR')
+    if made_in is None or not os.path.isdir(made_in) or not os.path.samefile(made_in, build_dir):
+        return 'in another place'
+    if cached(build_dir, 'MM_TOOLCHAIN') != toolchain:
+        return 'with another compiler'
+    return None
+
+
+
 # builds the program in <root>/build and installs it into the root, as <root>/bin/matchmaker. cmake is
-# started where the script was, so a folder in a define is read from there. A build directory keeps the
-# compiler it was made with, so one made with another compiler than this run's is removed first
+# started where the script was, so a folder in a define is read from there. A build directory made in
+# another place, as that of a root that was moved, or with another compiler than this run's is removed
+# first
 def build_program(where, toolchain, jobs, debug, defines):
     print('\n\nbuild and install the program:\n\n', flush=True)
     build_dir = os.path.join(where, 'build')
-    if os.path.exists(os.path.join(build_dir, 'CMakeCache.txt')) \
-            and cached(build_dir, 'MM_TOOLCHAIN') != toolchain:
-        print('the program was built with another compiler: removing ' + build_dir, flush=True)
-        shutil.rmtree(build_dir)
+    if os.path.exists(os.path.join(build_dir, 'CMakeCache.txt')):
+        how = made_otherwise(build_dir, toolchain)
+        if how is not None:
+            print('the program was built ' + how + ': removing ' + build_dir, flush=True)
+            shutil.rmtree(build_dir)
     cmake_cmd = ['cmake', '-S', root.REPOSITORY + '/program', '-B', build_dir,
                  '-DCMAKE_INSTALL_PREFIX=' + where,
                  '-DCMAKE_BUILD_TYPE=' + ('Debug' if debug else 'Release')]

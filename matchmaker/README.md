@@ -106,6 +106,16 @@ of the dataset as it was baked, and as attributes the engine's version and commi
 `engine_commit`, with a `+` after the commit when the tree held changes), the toolchain that built the
 base (`toolchain`, `system` for the system compiler) and the time of the bake as UTC (`baked`).
 
+### moving a root
+A root can be moved. The program finds its root from where it lies, and no file that a run reads names
+the root's place, so what the root holds goes on where it now lies:
+* the program starts on each base as before: `-l` with the library of a slot
+* `--bake=<list>` alone bakes from nothing, as it does anywhere, and makes the base's build directory
+  anew
+* `--bake=<list> -r` and `-f` stop at CMake until then, since CMake's cache keeps the place a build
+  directory was made in
+* the script builds the program again: it removes `<root>/build`, which was made in the other place
+
 ### the root's data
 A build reads the data of its root, `<root>/data`, and no other. The script hands the program
 `--fill=<repository>/matchmaker/data_reader/data` with each library's build, and the program fills the
