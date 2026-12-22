@@ -39,7 +39,10 @@ def usage():
     print('                                      <root>/bin/matchmaker')
     print('                                    * the pinned toolchain lies in <root>/toolchain')
     print('                                    * a root can be moved: the program is built again')
-    print('                                      where the root then lies\n')
+    print('                                      where the root then lies')
+    print('                                    * a program that another source tree built, as a second')
+    print('                                      clone or a clone that was moved, is built again from')
+    print('                                      the tree this script lies in\n')
     print('    -D<name>=<value>              handed to the program\'s cmake as given (repeat to give')
     print('                                  several)')
     print('                                    * -Dncurses=OFF builds without the terminal windows')
@@ -118,12 +121,21 @@ def cached(build_dir, name):
 
 
 
+# whether a build directory's cmake cache keeps this folder under a name
+def keeps(build_dir, name, folder):
+    kept = cached(build_dir, name)
+    return kept is not None and os.path.isdir(kept) and os.path.samefile(kept, folder)
+
+
+
 # how a build directory was made that this run can't go on with, or None: a build directory keeps the
-# place and the compiler it was made with, and cmake refuses one that lies in another place
-def made_otherwise(build_dir, toolchain):
-    made_in = cached(build_dir, 'CMAKE_CACHEFILE_DIR')
-    if made_in is None or not os.path.isdir(made_in) or not os.path.samefile(made_in, build_dir):
+# place, the source tree and the compiler it was made with, and cmake refuses one that lies in another
+# place or that another tree made
+def made_otherwise(build_dir, source, toolchain):
+    if not keeps(build_dir, 'CMAKE_CACHEFILE_DIR', build_dir):
         return 'in another place'
+    if not keeps(build_dir, 'CMAKE_HOME_DIRECTORY', source):
+        return 'from another source tree'
     if cached(build_dir, 'MM_TOOLCHAIN') != toolchain:
         return 'with another compiler'
     return None
@@ -132,17 +144,18 @@ def made_otherwise(build_dir, toolchain):
 
 # builds the program in <root>/build and installs it into the root, as <root>/bin/matchmaker. cmake is
 # started where the script was, so a folder in a define is read from there. A build directory made in
-# another place, as that of a root that was moved, or with another compiler than this run's is removed
-# first
+# another place, as that of a root that was moved, from another source tree, as by a second clone, or
+# with another compiler than this run's is removed first
 def build_program(where, toolchain, jobs, debug, defines):
     print('\n\nbuild and install the program:\n\n', flush=True)
     build_dir = os.path.join(where, 'build')
+    source = root.REPOSITORY + '/program'
     if os.path.exists(os.path.join(build_dir, 'CMakeCache.txt')):
-        how = made_otherwise(build_dir, toolchain)
+        how = made_otherwise(build_dir, source, toolchain)
         if how is not None:
             print('the program was built ' + how + ': removing ' + build_dir, flush=True)
             shutil.rmtree(build_dir)
-    cmake_cmd = ['cmake', '-S', root.REPOSITORY + '/program', '-B', build_dir,
+    cmake_cmd = ['cmake', '-S', source, '-B', build_dir,
                  '-DCMAKE_INSTALL_PREFIX=' + where,
                  '-DCMAKE_BUILD_TYPE=' + ('Debug' if debug else 'Release')]
     cmake_cmd += generator_args(build_dir)

@@ -31,7 +31,7 @@ cmake_minimum_required(VERSION 3.16.3)
 #                on the same data, on moved book text, on the data without that word, with another
 #                array budget and with the text form of the arrays (with the toolchain and with -S),
 #                the program each of these builds into its root, and a root's program after the
-#                compiler changes
+#                compiler or the source tree changes
 #                (about 12 minutes; build_and_install.py runs every label but this one before it
 #                builds matchable). The pinned toolchain builds the others, and these tests build
 #                with this compiler. The toolchain is the one in -DMM_TOOLCHAIN=<LLVM install> (or
@@ -1133,6 +1133,12 @@ set_tests_properties(options_usage_root_moved PROPERTIES
     LABELS options
     PASS_REGULAR_EXPRESSION "--root=<folder>.*a root can be moved.*-D<name>=<value>"
 )
+# and that a program another source tree built is built again
+add_test(NAME options_usage_root_tree COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -h)
+set_tests_properties(options_usage_root_tree PROPERTIES
+    LABELS options
+    PASS_REGULAR_EXPRESSION "--root=<folder>.*another source tree built.*-D<name>=<value>"
+)
 # version: the program and the library name one version, which is above the changelog's last release
 # while the changelog lists something removed since (version_check.py)
 add_test(
@@ -1745,6 +1751,16 @@ add_test(
 set_tests_properties(root_compiler_switch PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_toolchain TIMEOUT 3600
 )
+
+# root_other_tree: a root's program is built from the source tree of the run at hand; a program that
+# another tree built is removed with its build directory and built anew (root_tree_check.py)
+add_test(
+    NAME root_other_tree
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/root_tree_check.py ${BUILD_AND_INSTALL}
+            ${REPOSITORY} ${CMAKE_CURRENT_BINARY_DIR}/root_other_tree -S -j ${MINI_BUILD_JOBS}
+            ${SHELL_PROGRAM}
+)
+set_tests_properties(root_other_tree PROPERTIES LABELS mini_build TIMEOUT 3600)
 
 # root_moved: a root that is moved goes on where it now lies: its program starts on its base and bakes
 # from nothing there, and the script builds the program again (root_moved_check.py). The root gets its

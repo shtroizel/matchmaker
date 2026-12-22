@@ -53,8 +53,11 @@ the script builds the program first, in `<root>/build`, and installs it as `<roo
 pinned toolchain builds it, as it builds the library. A root's first build builds the toolchain into
 `<root>/toolchain`, once, in about 7 CPU hours, and `-S` builds everything with the system compiler in
 its place (see `matchmaker/README.md`). A root can be moved, and what it holds goes on where it now
-lies (see "moving a root" there). The script hands each `-D<name>=<value>` to the program's CMake
-as given: `-Dncurses=OFF` builds without the terminal windows and `-Dfltk=OFF` without the window
+lies (see "moving a root" there). A root holds the program of the tree that built last: where another
+source tree built it, as a second clone or a clone that was moved, the script says so, removes
+`<root>/build` and builds the program again. The script hands each `-D<name>=<value>` to the
+program's CMake as given: `-Dncurses=OFF` builds without the terminal windows and `-Dfltk=OFF` without
+the window
 
 ### matchmaker
 matchmaker builds a base, a library, from a list: the file that names the datasets and the books the

@@ -16,8 +16,9 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   the folder `--root=<folder>` names. Its first line says which root and why, and it stops at a root it
   can't write. It builds the program first, in `<root>/build`, with the build's one compiler (the pinned
   toolchain, or the system's with `-S`), and installs it as `<root>/bin/matchmaker`. A program built in
-  another place, as in a root that was moved, or with another compiler than the run's is removed with
-  its build directory and built anew
+  another place, as in a root that was moved, from another source tree, as by a second clone or a
+  clone that was moved, or with another compiler than the run's is removed with its build directory
+  and built anew, and the script says which (root_moved, root_other_tree, root_compiler_switch)
 - The driver's library, `program/driver/`, which links none of the program's interfaces. It carries the
   engine's source inside the program: what a bake reads of matchable and of the library, its reader and
   its importers, with the license of each, and without data, tests and the program's own source. A build
