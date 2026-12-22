@@ -972,6 +972,11 @@ add_program_test(options_usage_moved -h)
 set_tests_properties(options_usage_moved PROPERTIES
     PASS_REGULAR_EXPRESSION "-r, --incremental.*in a root that was moved.*-f, --fresh-data"
 )
+# options_usage_slot: the usage of --bake says that a bake removes what its slot held
+add_program_test(options_usage_slot -h)
+set_tests_properties(options_usage_slot PROPERTIES
+    PASS_REGULAR_EXPRESSION "--bake=<list>.*what that slot held is removed first.*-r, --incremental"
+)
 # options_refuse_briefly: a refusal names the argument and leaves a bake's options to -h
 add_program_refuses_test(briefly --no-such-option)
 set_tests_properties(options_refuse_briefly PROPERTIES FAIL_REGULAR_EXPRESSION "--leaf-budget")

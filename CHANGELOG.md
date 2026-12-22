@@ -53,7 +53,8 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   and `newest`, a file of one line that names the slot baked last. Every bake installs into the slot
   `newest` doesn't name and names it there once the slot is whole, so the base a program has open is
   never written, a bake that is stopped leaves `newest` and its slot as they were, and the slot before
-  stays the way back. `-r` and `-f` take `--bake=<list>` with them and go on with that base's build
+  stays the way back. A bake removes what its slot held before it installs, so a slot holds what that
+  bake installed. `-r` and `-f` take `--bake=<list>` with them and go on with that base's build
   directory and the list it keeps. A list the root's data doesn't hold stops the bake, which names the
   lists that are there, and build_and_install.py looks for the list, in the root's data and in the
   data a fill brings, before it builds anything (slot_check.py with mini_build and mini_rerun,

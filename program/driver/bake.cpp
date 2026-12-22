@@ -503,12 +503,11 @@ namespace
             return 1;
         }
 
-        // the units made from the base a slot held go when another base is installed into it
         std::string const slot = driver::next_slot(base_dir);
         std::string const into = (base_dir / slot).string();
         std::cout << "\n\ninstalling into slot " << slot << ": " << into << "\n" << std::endl;
-        for (char const * of_units : {"1", "2", "newest"})
-            fs::remove_all(fs::path{into} / of_units);
+        // the slot holds the base of two bakes before, with the units made from it
+        fs::remove_all(into);
         if (!run({"cmake", "--install", build + "matchable_build", "--prefix", into}) ||
                 !run({"cmake", "--install", ".", "--prefix", into}, build))
         {

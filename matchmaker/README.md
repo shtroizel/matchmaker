@@ -99,7 +99,8 @@ the data reader gets into the library.
 Every bake, with `-r` and `-f` too, installs into the slot `newest` doesn't name and names it there once
 the slot is whole. So the base a program has open is never written, a bake that is stopped leaves
 `newest` and its slot as they were, and the slot before stays the way back: write its letter into
-`newest`.
+`newest`. What the slot held, the base of two bakes before, is removed before the install, so a slot
+holds what its bake installed.
 
 `about` is matchable text that says what the base in a slot is: the list, each dataset with the SHA-256
 of the dataset as it was baked, and as attributes the engine's version and commit (`engine_version`,

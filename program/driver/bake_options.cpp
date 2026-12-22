@@ -53,6 +53,7 @@ MATCHABLE_VARIANT_PROPERTY_VALUE(
     "first; it keeps the list, which -r and -f go on with\n"
     "* the base is installed into a slot of its folder, <root>/bases/<list>/A or B: the one that "
     "doesn't hold the base as it was baked last, so that one stays as it is\n"
+    "* what that slot held is removed first, so a slot holds what its bake installed\n"
     "* the file newest of that folder names the slot once it is whole\n"
     "* a slot holds include and lib, with the list beside the library as lib/matchmaker/base, and the "
     "file about: the list with the SHA-256 of each dataset, the engine's version and commit, the "

@@ -3,8 +3,9 @@
 # Runs the command, a bake of the base, and checks where it installed (slots.py). The bake has to install
 # into the slot the file newest didn't name, A when there was no such file, and name that slot in newest,
 # which holds the slot's letter and a line's end. The slot it installed into holds about, include and lib,
-# with the library in lib/matchmaker, and nothing else: the folders 1 and 2 and the file newest that lie
-# there before the bake, as the units made from an earlier base lie in a slot, are gone. The slot newest
+# with the library in lib/matchmaker, and nothing else. What lies there before the bake, as an earlier
+# base leaves it, is gone: the folders 1 and 2 and the file newest of its units, a header, a leaf library
+# and a folder of lib that the bake doesn't install, and a file at the slot's top. The slot newest
 # named before the bake holds each file it held, with the same bytes and the same time. The base's folder
 # holds build, newest and the slots, and nothing else. A command that ends with another exit status than
 # 0 is the failure, and nothing else is checked.
@@ -19,12 +20,14 @@ base, command = sys.argv[1], sys.argv[2:]
 before = slots.newest(base)
 into = slots.other(before)
 held = slots.state(base, before) if before else {}
-for unit in ('1', '2'):
-    os.makedirs(os.path.join(base, into, unit), exist_ok=True)
-    with open(os.path.join(base, into, unit, 'leaves'), 'w') as f:
+earlier = (
+    '1/leaves', '2/leaves', 'newest', 'include/matchmaker/earlier.h',
+    'lib/matchmaker/libmatchmaker_earlier.so', 'lib/earlier/leaves', 'earlier'
+)
+for path in earlier:
+    os.makedirs(os.path.dirname(os.path.join(base, into, path)), exist_ok=True)
+    with open(os.path.join(base, into, path), 'w') as f:
         f.write('of an earlier base\n')
-with open(os.path.join(base, into, 'newest'), 'w') as f:
-    f.write('1\n')
 
 sys.stdout.flush()
 status = subprocess.run(command).returncode
@@ -42,6 +45,9 @@ else:
 if before:
     failures += slots.changes('the bake', base, before, held)
 slot = os.path.join(base, into)
+stayed = [path for path in earlier if os.path.lexists(os.path.join(slot, path))]
+if stayed:
+    failures.append('slot %s still holds, of an earlier base: %s' % (into, ', '.join(stayed)))
 found = sorted(os.listdir(slot)) if os.path.isdir(slot) else []
 if found != ['about', 'include', 'lib']:
     failures.append('slot %s holds %s, not about, include and lib' % (into, ', '.join(found) or 'nothing'))
