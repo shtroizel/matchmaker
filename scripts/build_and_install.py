@@ -30,6 +30,9 @@ def usage():
     print('    * <root>/bin/matchmaker -h lists the options of a library\'s build')
     print('    * the script names the arguments it hands over before it builds anything, so a mistyped')
     print('      one shows before a toolchain is built')
+    print('    * each option is an argument of its own: -r -f. A letter keeps its value at once or as')
+    print('      the next argument, -j14 or -j 14, and the script stops at any other argument of one')
+    print('      hyphen and several letters before it builds anything')
     print('    * a library is built from the data of the root, <root>/data, which the program fills')
     print('      from matchmaker/data_reader/data of this tree first: the script hands that folder')
     print('      over as --fill=<folder>\n')
@@ -188,6 +191,7 @@ OWN_OPTIONS = (('h', 'help', False), ('S', 'system-compiler', False), ('s', 'ski
 # --fill, among the arguments it hands over, to tell whether the program is to be started and whether it
 # will find the list
 GOES_ON = ('-r', '--incremental', '-f', '--fresh-data')
+OWN_ARGUMENT = ': each option is an argument of its own, as in -r -f'
 
 
 
@@ -196,10 +200,17 @@ class Mistake(Exception):
 
 
 
+# an argument that isn't one option: said alone, so the line stays in sight
+class Refusal(Mistake):
+    pass
+
+
+
 # The command line as the script's own options, each a pair of its long name, or its letter when it has no
 # long name, and its value, and the arguments the script leaves unread, both in the order given. A value
-# follows a long name after = or as the next argument, and a letter at once or as the next argument;
-# letters without a value can share a hyphen
+# follows a long name after = or as the next argument, and a letter at once or as the next argument.
+# Each option is an argument of its own, as the program reads them: one hyphen with more behind it than
+# a letter and its value is refused, whoever would have read it
 def split_arguments(arguments):
     by_letter = {letter: (name or letter, valued) for letter, name, valued in OWN_OPTIONS if letter}
     by_name = {name: valued for _, name, valued in OWN_OPTIONS if name}
@@ -223,9 +234,10 @@ def split_arguments(arguments):
                     raise Mistake('option -' + argument[1] + ' requires argument')
                 value = pending.pop(0)
             elif value and not valued:
-                pending.insert(0, '-' + value)
-                value = ''
+                raise Refusal(argument + OWN_ARGUMENT)
             own.append((name, value))
+        elif len(argument) > 2 and argument[0] == '-' and argument[1] != '-':
+            raise Refusal(argument + OWN_ARGUMENT)
         else:
             unread.append(argument)
     return own, unread
@@ -268,6 +280,9 @@ def library_problem(unread, where):
 def main():
     try:
         own, unread = split_arguments(sys.argv[1:])
+    except Refusal as refusal:
+        print(refusal)
+        sys.exit(2)
     except Mistake as mistake:
         print(mistake)
         usage()

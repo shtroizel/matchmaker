@@ -1205,6 +1205,25 @@ foreach(scenario tests skipped)
     set_tests_properties(handover_${scenario} PROPERTIES LABELS options SKIP_RETURN_CODE 77 TIMEOUT 120)
 endforeach()
 
+# own_argument_<scenario>: the script reads each option as an argument of its own, as the program does,
+# and refuses an argument of one hyphen and several letters before it builds anything; a letter keeps
+# its value at once (own_argument_check.py)
+foreach(scenario bake_letters bake_then_own own_then_bake own_letters letter_then_valued no_bake word
+                 value_at_once value_next define_at_once)
+    add_test(
+        NAME own_argument_${scenario}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/own_argument_check.py ${BUILD_AND_INSTALL}
+                ${CMAKE_CURRENT_BINARY_DIR}/own_argument_${scenario} ${scenario}
+    )
+    set_tests_properties(own_argument_${scenario} PROPERTIES LABELS options TIMEOUT 120)
+endforeach()
+# options_usage_own_argument: the usage says so
+add_test(NAME options_usage_own_argument COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -h)
+set_tests_properties(options_usage_own_argument PROPERTIES
+    LABELS options
+    PASS_REGULAR_EXPRESSION "each option is an argument of its own: -r -f.*-j14"
+)
+
 # fill_<scenario>: the program fills its root's data from the folder --fill names, a file where its bytes
 # differ and a list where the root has none of that name, and a bake reads the root's data alone: the
 # list it is asked for from there, and with -r the one its build directory keeps (fill_check.py).

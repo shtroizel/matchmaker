@@ -347,8 +347,11 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   alone and names the arguments it left unread (options_unread). Without `-s` it hands the tests of
   its tree to the program as `--tests`. The program refuses an argument it
   doesn't have with `invalid argument: <argument>` and the exit status 1, where the script printed
-  getopt's line and its usage. Each letter the program reads is an argument of its own: `-r -e`, where
-  `-re` also worked. The tests of a bake's options run the program
+  getopt's line and its usage. Each option is an argument of its own, for the script and for the
+  program: `-r -e`, where `-re` also worked. The script stops at an argument of one hyphen and several
+  letters, `-re` or `-Sd`, with one line and the exit status 2 before it builds anything, and a letter
+  of the script's keeps its value at once or as the next argument, `-j14` or `-j 14` (own_argument
+  tests). The tests of a bake's options run the program
 - The data reader's build finds the archives of the data's folder, where its CMake file listed five by
   name. mini_q builds from the fixture data packed as `data_reader/data` is (mini_q_data)
 - A bake builds matchable into its build directory, in `matchable_install`, where the data reader and
