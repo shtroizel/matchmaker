@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# fill_check.py <program> <work dir> <scenario> [<base>]
+# fill_check.py <program> <work dir> <scenario> [<list>]
 # Checks a fill. A copy of the program lies in a root of its own, <work dir>/root, and is given
 # --fill=<folder>: an origin made here, which holds data in folders, a file of every byte value, an empty
 # file, a name with a space, two lists in its folder lists, and names that begin with a dot.
@@ -17,8 +17,16 @@
 #   refuses_file     an origin that is a file: the same
 #   no_root          a program that lies in no root's bin says so and writes nothing
 #   bake_needs_data  a bake in a root with no data says so, names --fill and builds nothing
-#   then_bakes       --fill with a bake fills first, and the bake goes on (it is stopped where it starts
-#                    to build matchable, build_and_install_run.py)
+#   then_bakes       --fill with --bake=q fills first, from an origin whose list q is <list>, and the
+#                    bake goes on (it is stopped where it starts to build matchable,
+#                    build_and_install_run.py): its build directory, <root>/bases/q/build, keeps that
+#                    list
+#   no_list          --bake names a list the root's data doesn't hold: the program says so, names the
+#                    lists that are there and makes no folder for the base
+#   kept_list        --bake=q -r goes on with the list the build directory keeps: with the list of the
+#                    root's data the same, the program says nothing of it; with another, it names the
+#                    root's and says that it differs, and the build directory keeps its own (the bake
+#                    is stopped where it starts to build matchable)
 
 import os
 import shutil
@@ -28,7 +36,7 @@ import sys
 import build_and_install_run
 
 program, work, scenario = sys.argv[1:4]
-base = sys.argv[4] if len(sys.argv) > 4 else None
+given_list = sys.argv[4] if len(sys.argv) > 4 else None
 shutil.rmtree(work, ignore_errors=True)
 os.makedirs(work)
 program = build_and_install_run.in_own_root(program, work)
@@ -198,10 +206,8 @@ def no_root():
         failures.append('a program in no root made or removed ' + path)
 
 
-def bake(options):
-    build = os.path.join(work, 'build')
-    return build_and_install_run.run_program(
-        program, ['--base=' + base, '-b', build, '-i', os.path.join(work, 'install')] + options)
+def bake(options, name='q'):
+    return build_and_install_run.run_program(program, ['--bake=' + name] + options)
 
 
 def bake_needs_data():
@@ -217,10 +223,57 @@ def bake_needs_data():
 
 
 def then_bakes():
+    with open(given_list, 'rb') as f:
+        files = dict(FILES, **{'lists/q': f.read()})
+    write(origin, files)
     said, went_on, status = bake(['--fill=' + origin])
     if not went_on:
         failures.append('the bake did not go on to build matchable')
-    holds(FILES, 'a fill with a bake')
+    holds(files, 'a fill with a bake')
+    kept = os.path.join(root, 'bases', 'q', 'build', 'base')
+    if not os.path.isfile(kept):
+        failures.append('the build directory keeps no list: no file ' + kept)
+    else:
+        with open(kept, 'rb') as f:
+            if f.read() != files['lists/q']:
+                failures.append(kept + ' is not the list the fill brought')
+
+
+def no_list():
+    fill(origin)
+    said, went_on, status = bake([], name='quick')
+    if status == 0:
+        failures.append('a bake of a list the root does not hold: the exit status is 0')
+    if not any('no list quick' in line for line in said):
+        failures.append('the program does not say: no list quick')
+    if went_on:
+        failures.append('the bake went on')
+    if not any(os.path.join(data, 'lists') in line and 'all, q' in line for line in said):
+        failures.append('the program does not name the lists of ' + os.path.join(data, 'lists'))
+    if os.path.exists(os.path.join(root, 'bases')):
+        failures.append('the program made ' + os.path.join(root, 'bases'))
+
+
+def kept_list():
+    fill(origin)
+    kept = os.path.join(root, 'bases', 'q', 'build', 'base')
+    os.makedirs(os.path.dirname(kept))
+    other = b'# matchable text 1\nattribute base q\n\n'
+    for content, differs in ((FILES['lists/q'], False), (other, True)):
+        with open(kept, 'wb') as f:
+            f.write(content)
+        said, went_on, status = bake(['-r'])
+        if not went_on:
+            failures.append('the bake did not go on to build matchable')
+        told = any(os.path.join(data, 'lists', 'q') in line and 'differs from the list this build keeps'
+                   in line for line in said)
+        if told != differs:
+            failures.append('with a list that %s the kept one, the program %s'
+                            % ('differs from' if differs else 'is', 'says nothing of it' if differs
+                               else 'says that it differs'))
+        with open(kept, 'rb') as f:
+            if f.read() != content:
+                failures.append('the build directory no longer keeps its list')
 
 
 write(origin, FILES)
@@ -228,6 +281,7 @@ write(origin, FILES)
     'whole': whole, 'again': again, 'changed': changed, 'own_kept': own_kept, 'list_kept': list_kept,
     'last_one': last_one, 'refuses_missing': refuses_missing, 'refuses_file': refuses_file,
     'no_root': no_root, 'bake_needs_data': bake_needs_data, 'then_bakes': then_bakes,
+    'no_list': no_list, 'kept_list': kept_list,
 }[scenario]()
 for failure in failures:
     print(failure)

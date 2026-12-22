@@ -48,17 +48,48 @@ target_link_libraries(shell PUBLIC common)
 # the driver, which links no interface, carries the engine's source and bakes a library from it. It bakes
 # with the toolchain that built it, which it finds again by its name in the root's toolchain folder
 include(driver/engine_source.cmake)
+get_filename_component(repository ${CMAKE_CURRENT_SOURCE_DIR}/.. ABSOLUTE)
+set(importers_src ${repository}/matchmaker/data_reader/importers/src)
 add_library(
     driver STATIC
+    driver/about.cpp
     driver/bake.cpp
     driver/bake_options.cpp
     driver/engine_source.cpp
     driver/files.cpp
     driver/fill.cpp
+    driver/slots.cpp
+    ${importers_src}/sha256.cpp
     ${engine_source_carried}
 )
-target_include_directories(driver PUBLIC driver)
+target_include_directories(driver PUBLIC driver PRIVATE ${importers_src})
 target_link_libraries(driver PUBLIC common)
+# a slot's file about names the engine this program carries: its version, and the commit the tree is at
+# when the program is configured, with a + after it when the tree holds changes then. A tree that is no
+# clone names no commit
+file(STRINGS ${repository}/matchmaker/workspace_common/CMakeLists.txt engine_project
+    REGEX "^project\\(matchmaker VERSION "
+)
+string(REGEX REPLACE ".*VERSION ([0-9.]+).*" "\\1" engine_version "${engine_project}")
+set(engine_commit "")
+find_package(Git QUIET)
+if(Git_FOUND AND EXISTS ${repository}/.git)
+    execute_process(
+        COMMAND ${GIT_EXECUTABLE} -C ${repository} rev-parse HEAD
+        OUTPUT_VARIABLE engine_commit OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET
+    )
+    execute_process(
+        COMMAND ${GIT_EXECUTABLE} -C ${repository} status --porcelain
+        OUTPUT_VARIABLE engine_changes ERROR_QUIET
+    )
+    if(engine_commit AND engine_changes)
+        string(APPEND engine_commit "+")
+    endif()
+endif()
+set_property(
+    SOURCE driver/about.cpp APPEND PROPERTY COMPILE_DEFINITIONS
+    MM_ENGINE_VERSION="${engine_version}" MM_ENGINE_COMMIT="${engine_commit}"
+)
 if(MM_TOOLCHAIN)
     get_filename_component(toolchain_name "${MM_TOOLCHAIN}" NAME)
     set_property(
@@ -195,11 +226,8 @@ install(TARGETS matchmaker DESTINATION bin)
 
 enable_testing()
 
-set(installed_library ${CMAKE_CURRENT_SOURCE_DIR}/../matchmaker/install/lib/matchmaker/libmatchmaker.so)
-if(NOT EXISTS ${installed_library})
-    set(installed_library "")
-endif()
-set(test_library "${installed_library}" CACHE FILEPATH "the libmatchmaker.so the tests load")
+# a library is installed into a slot of its base, in a root, so the tests are told which one to load
+set(test_library "" CACHE FILEPATH "the libmatchmaker.so the tests load")
 set(library_args -l ${test_library})
 string(REPLACE ";" " " library_args_sh "${library_args}")
 

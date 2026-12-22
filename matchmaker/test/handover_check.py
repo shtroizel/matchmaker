@@ -5,9 +5,9 @@
 # it is whole, and is stopped where it starts to build the program (build_and_install_run.py). Before the
 # script says which toolchain it builds with, it has to say that the program reads the arguments once it
 # is built and name them on the next line, as a shell reads them: first the ones the script hands over of
-# its own, which are the build directory, the install directory, the jobs and the data of its tree as the
-# origin of a fill, then every argument it doesn't read, as it was given and in the order given, one the
-# program doesn't have and one with spaces among them.
+# its own, which are the jobs and the data of its tree as the origin of a fill, then every argument it
+# doesn't read, as it was given and in the order given, one the
+# program doesn't have and one with spaces among them. The list the run names, q, is one of its tree's.
 #   tests     the run has no -s: the script hands the tests of its tree over as --tests=<folder>
 #   skipped   the run has -s: it hands no tests over
 # The pinned toolchain needs cmake 3.21: without it the check ends with 77.
@@ -35,15 +35,12 @@ with open(os.path.join(whole, 'matchmaker_toolchain_complete'), 'w') as f:
 os.makedirs(os.path.dirname(toolchain))
 os.symlink(whole, toolchain)
 
-build, install = os.path.join(work, 'build'), os.path.join(work, 'install')
-unread = ['--base=' + os.path.join(matchmaker, 'data_reader', 'data', 'lists', 'q'), '--export',
-          '--leaf-budget=7', '--no-such-option', 'a word and another']
-own = ['--build-dir=' + build, '--install-dir=' + install, '--jobs=1',
-       '--fill=' + os.path.join(matchmaker, 'data_reader', 'data')]
+unread = ['--bake=q', '--export', '--leaf-budget=7', '--no-such-option', 'a word and another']
+own = ['--jobs=1', '--fill=' + os.path.join(matchmaker, 'data_reader', 'data')]
 if scenario == 'tests':
     own.append('--tests=' + os.path.join(matchmaker, 'test'))
 said, went_on, _ = build_and_install_run.run(
-    script, ['--root=' + root, '-b', build, '-i', install] + unread, pinned=True, tests=scenario == 'tests')
+    script, ['--root=' + root] + unread, pinned=True, tests=scenario == 'tests')
 if any('needs cmake 3.21' in line for line in said):
     print('the pinned toolchain needs a newer cmake')
     sys.exit(77)

@@ -18,11 +18,9 @@ PROPERTYx3_MATCHABLE(
     std::string, usage,
     BakeOption,
     _mns__mns_fill,
-    _mns__mns_base,
+    _mns__mns_bake,
     _mns__mns_incremental,
     _mns__mns_fresh_mns_data,
-    _mns__mns_build_mns_dir,
-    _mns__mns_install_mns_dir,
     _mns__mns_tests,
     _mns__mns_jobs,
     _mns__mns_system_mns_compiler,
@@ -46,32 +44,37 @@ MATCHABLE_VARIANT_PROPERTY_VALUE(
     "* with a library asked for, the fill comes first; given twice, the later folder is the one\n"
     "* build_and_install.py gives the data of its tree, matchmaker/data_reader/data"
 )
-MATCHABLE_VARIANT_PROPERTY_VALUE(BakeOption, _mns__mns_base, value_name, "file")
+MATCHABLE_VARIANT_PROPERTY_VALUE(BakeOption, _mns__mns_bake, value_name, "list")
 MATCHABLE_VARIANT_PROPERTY_VALUE(
-    BakeOption, _mns__mns_base, usage,
-    "build a library from nothing: the base, the file that lists the datasets and the books it is built "
-    "from\n"
-    "* the build directory is removed first; it keeps its base, which -r and -f go on with, and the "
-    "base is installed beside the library\n"
-    "* relative paths are relative to the current directory\n"
-    "* every build installs under the same names, so give each base its own build directory and "
-    "install directory"
+    BakeOption, _mns__mns_bake, usage,
+    "build a library, a base, from a list of the root's data: the file of that name in "
+    "<root>/data/lists, which lists the datasets and the books the base is built from\n"
+    "* alone it builds from nothing: the base's build directory, <root>/bases/<list>/build, is removed "
+    "first; it keeps the list, which -r and -f go on with\n"
+    "* the base is installed into a slot of its folder, <root>/bases/<list>/A or B: the one that "
+    "doesn't hold the base as it was baked last, so that one stays as it is\n"
+    "* the file newest of that folder names the slot once it is whole\n"
+    "* a slot holds include and lib, with the list beside the library as lib/matchmaker/base, and the "
+    "file about: the list with the SHA-256 of each dataset, the engine's version and commit, the "
+    "toolchain and the time of the bake\n"
+    "* the engine's source this program carries is written into the build directory's folder source, "
+    "read-only, and the build reads it there"
 )
 MATCHABLE_VARIANT_PROPERTY_VALUE(BakeOption, _mns__mns_incremental, letter, "-r")
 MATCHABLE_VARIANT_PROPERTY_VALUE(
     BakeOption, _mns__mns_incremental, usage,
-    "go on with the build directory as it stands\n"
+    "with --bake=<list>, go on with the base's build directory as it stands\n"
     "* compiles what is out of date and links what that changes\n"
     "* the data stays as it was read, and -f reads it again\n"
     "* the leaf table is written again when it is out of date\n"
-    "* builds the base the build directory keeps\n"
-    "* a build directory that keeps no base, or that was made in two stages (it has a second "
-    "directory <build-dir>_stage_0), is built from nothing: --base in place of -r"
+    "* builds the list the build directory keeps, whatever the root's data holds under that name now\n"
+    "* installs into the other slot, as every bake does\n"
+    "* a build directory that keeps no list is built from nothing: --bake=<list> alone"
 )
 MATCHABLE_VARIANT_PROPERTY_VALUE(BakeOption, _mns__mns_fresh_mns_data, letter, "-f")
 MATCHABLE_VARIANT_PROPERTY_VALUE(
     BakeOption, _mns__mns_fresh_mns_data, usage,
-    "go on with the build directory, and read the data again\n"
+    "with --bake=<list>, go on with the base's build directory, and read the data again\n"
     "* implies -r\n"
     "* the importers and the data reader run again, the reader built first from what changed in its "
     "sources, and the workspace is written anew\n"
@@ -79,24 +82,11 @@ MATCHABLE_VARIANT_PROPERTY_VALUE(
     "* the earlier workspace is kept until the new one is whole: after a run that ended before that, "
     "the next run goes on from the earlier workspace"
 )
-MATCHABLE_VARIANT_PROPERTY_VALUE(BakeOption, _mns__mns_build_mns_dir, letter, "-b")
-MATCHABLE_VARIANT_PROPERTY_VALUE(BakeOption, _mns__mns_build_mns_dir, value_name, "dir")
-MATCHABLE_VARIANT_PROPERTY_VALUE(
-    BakeOption, _mns__mns_build_mns_dir, usage,
-    "the library's build directory\n"
-    "* the engine's source this program carries is written into its folder source, read-only, and the "
-    "build reads it there"
-)
-MATCHABLE_VARIANT_PROPERTY_VALUE(BakeOption, _mns__mns_install_mns_dir, letter, "-i")
-MATCHABLE_VARIANT_PROPERTY_VALUE(BakeOption, _mns__mns_install_mns_dir, value_name, "dir")
-MATCHABLE_VARIANT_PROPERTY_VALUE(
-    BakeOption, _mns__mns_install_mns_dir, usage, "the library's install directory"
-)
 MATCHABLE_VARIANT_PROPERTY_VALUE(BakeOption, _mns__mns_tests, value_name, "dir")
 MATCHABLE_VARIANT_PROPERTY_VALUE(
     BakeOption, _mns__mns_tests, usage,
     "tests to build and run before a build from nothing: a folder that holds a CMake project\n"
-    "* built in Release in <build-dir>/test_build, with the system's compiler\n"
+    "* built in Release in the build directory's folder test_build, with the system's compiler\n"
     "* every label but mini_build, which is a whole build\n"
     "* build_and_install.py gives the tests of its tree, matchmaker/test, unless it has -s"
 )
@@ -113,7 +103,7 @@ MATCHABLE_VARIANT_PROPERTY_VALUE(
     "* links with gold when installed, unless --linker\n"
     "* without -S the toolchain in <root>/toolchain builds matchable, the data reader and the "
     "libraries with its clang, lld and libc++, and libc++ is linked into each library, so the "
-    "install loads into programs built with any compiler\n"
+    "base loads into programs built with any compiler\n"
     "* the tests build with the system's compiler"
 )
 MATCHABLE_VARIANT_PROPERTY_VALUE(BakeOption, _mns__mns_debug, letter, "-d")
@@ -195,6 +185,13 @@ namespace
     {
         return std::filesystem::absolute(path).lexically_normal();
     }
+
+
+    // a list is named as its file in <root>/data/lists is, and as its base's folder in <root>/bases
+    bool names_a_list(std::string const & name)
+    {
+        return !name.empty() && name.front() != '.' && name.find('/') == std::string::npos;
+    }
 }
 
 
@@ -227,19 +224,18 @@ int driver::take_bake_option(int argc, char ** argv, int & i, BakeOptions & opti
             else
                 problem = "--fill must name a folder that holds data: no folder at " + value;
         }},
-        {BakeOption::_mns__mns_base::grab(), [&]() {
-            if (std::filesystem::is_regular_file(value))
-                bake.base = as_given(value);
+        {BakeOption::_mns__mns_bake::grab(), [&]() {
+            if (names_a_list(value))
+                bake.list = value;
             else
-                problem = "--base must name a base's file: no file at " + value;
+                problem = "--bake takes the name of a list, a file of <root>/data/lists: " + value +
+                          " is no name";
             options.asked = true;
         }},
-        {BakeOption::_mns__mns_incremental::grab(), [&]() { options.asked = bake.incremental = true; }},
+        {BakeOption::_mns__mns_incremental::grab(), [&]() { bake.incremental = true; }},
         {BakeOption::_mns__mns_fresh_mns_data::grab(), [&]() {
-            options.asked = bake.incremental = bake.fresh_data = true;
+            bake.incremental = bake.fresh_data = true;
         }},
-        {BakeOption::_mns__mns_build_mns_dir::grab(), [&]() { bake.build_dir = as_given(value); }},
-        {BakeOption::_mns__mns_install_mns_dir::grab(), [&]() { bake.install_dir = as_given(value); }},
         {BakeOption::_mns__mns_tests::grab(), [&]() { bake.tests = as_given(value); }},
         {BakeOption::_mns__mns_jobs::grab(), [&]() { whole_number(bake.jobs); }},
         {BakeOption::_mns__mns_system_mns_compiler::grab(), [&]() { bake.system_compiler = true; }},
@@ -267,14 +263,8 @@ int driver::take_bake_option(int argc, char ** argv, int & i, BakeOptions & opti
 
 std::string driver::check(BakeOptions const & options)
 {
-    if (!options.asked)
-        return options.first.empty() ? "" : options.first + " is for building a library: --base=<file>, "
-                                                            "-r, or -f asks for one";
-    if (!options.bake.base.empty() && options.bake.incremental)
-        return "--base is for a build from nothing: -r and -f go on with the base their build directory "
-               "keeps";
-    if (options.bake.build_dir.empty() || options.bake.install_dir.empty())
-        return "building a library needs --build-dir and --install-dir";
+    if (!options.asked && !options.first.empty())
+        return options.first + " is for building a library: --bake=<list> asks for one";
     return {};
 }
 
@@ -282,8 +272,8 @@ std::string driver::check(BakeOptions const & options)
 void driver::print_bake_usage(std::ostream & out)
 {
     out << "options that work on the root this program lies in, and exit: --fill fills its data, and\n"
-        << "--base, -r, or -f builds a library from it; a value follows its option after =, or after a\n"
-        << "letter as the next argument:\n";
+        << "--bake builds a library from it; a value follows its option after =, or after a letter as\n"
+        << "the next argument:\n";
     for (BakeOption::Type const & option : BakeOption::variants())
     {
         std::string const value = option.as_value_name().empty() ? "" : "<" + option.as_value_name() + ">";

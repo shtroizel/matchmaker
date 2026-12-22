@@ -15,14 +15,14 @@ import root
 
 def usage():
     print('build_and_install.py builds the program into a root, the one folder a build installs into, and')
-    print('then has the program build a library when it is asked for one, in one of three ways:\n')
+    print('then has the program build a library, a base, when it is asked for one, in one of three ways:\n')
     print('    build_and_install.py [option]...')
     print('        the program alone, <root>/bin/matchmaker')
-    print('    build_and_install.py --base=<file> [option]...')
-    print('        from nothing: removes the build directory and builds everything the base lists')
-    print('    build_and_install.py -r [option]...')
-    print('        incremental: goes on with the build directory and compiles what is out of date')
-    print('    build_and_install.py -f [option]...')
+    print('    build_and_install.py --bake=<list> [option]...')
+    print('        from nothing: removes the base\'s build directory and builds everything the list names')
+    print('    build_and_install.py --bake=<list> -r [option]...')
+    print('        incremental: goes on with the base\'s build directory and compiles what is out of date')
+    print('    build_and_install.py --bake=<list> -f [option]...')
     print('        incremental, and reads the data again: the data reader runs, and what it wrote anew is')
     print('        compiled\n')
     print('the script reads the options below and hands every other argument to the program, which reads')
@@ -44,20 +44,19 @@ def usage():
     print('                                    * -Dfltk=OFF builds without the window')
     print('                                    * -Ddiggable_images=<folder> installs the pictures')
     print('                                    * <root>/build keeps each one until it is given again\n')
-    print('    --base=<file>                 the base to build, which the program reads: the file that')
-    print('                                  lists the datasets and the books a library is built from')
+    print('    --bake=<list>                 the list to bake, which the program reads: a file of the')
+    print('                                  root\'s data, <root>/data/lists, that names the datasets and')
+    print('                                  the books a library is built from')
     print('                                    * matchmaker/data_reader/data/lists holds the ones that')
     print('                                      come with matchmaker: ' +
-          ', '.join(sorted(os.listdir(BASES_DIR))))
+          ', '.join(sorted(os.listdir(LISTS_DIR))))
     print('                                    * q, the Crumbs book annotated by the dictionaries, builds')
     print('                                      much faster than all, every dataset and the book')
-    print('                                    * the script looks for the file before it builds anything\n')
-    print('    -b  --build-dir               the library\'s build directory')
-    print('                                    * default is <repository>/matchmaker/build')
-    print('                                    * relative paths are relative to <repository>/matchmaker\n')
-    print('    -i  --install-dir             the library\'s install directory')
-    print('                                    * default is <repository>/matchmaker/install')
-    print('                                    * relative paths are relative to <build-dir>\n')
+    print('                                    * the base is built in <root>/bases/<list>/build and')
+    print('                                      installed into <root>/bases/<list>/A or B: the slot')
+    print('                                      the file newest there doesn\'t name, which it names')
+    print('                                      once the slot is whole')
+    print('                                    * the script looks for the list before it builds anything\n')
     print('    -S, --system-compiler         build with the system compiler in place of the pinned')
     print('                                  toolchain')
     print('                                    * cmake\'s choice, which CC and CXX in the environment set')
@@ -142,45 +141,24 @@ def build_program(where, toolchain, jobs, debug, defines):
 
 
 MATCHMAKER_ROOT = root.REPOSITORY + '/matchmaker/'
-BASES_DIR = MATCHMAKER_ROOT + 'data_reader/data/lists/'
+DATA_DIR = MATCHMAKER_ROOT + 'data_reader/data'
+LISTS_DIR = DATA_DIR + '/lists/'
 
 
 
-# says which bases come with matchmaker, each by the path of its file from the current directory
-def print_bases():
-    print('these come with matchmaker:')
-    for name in sorted(os.listdir(BASES_DIR)):
-        print('    ' + os.path.relpath(BASES_DIR + name))
-
-
-
-# the build directory given, or the default, as an absolute path
-def absolute_build_dir(build_dir):
-    if build_dir == '':
-        build_dir = MATCHMAKER_ROOT + 'build'
-    if build_dir[0] != '/':
-        build_dir = MATCHMAKER_ROOT + build_dir
-    return build_dir.rstrip('/') or '/'
-
-
-
-# the install directory given, or the default, as an absolute path
-def absolute_install_dir(install_dir, build_dir):
-    if install_dir == '':
-        install_dir = MATCHMAKER_ROOT + 'install'
-    if install_dir[0] != '/':
-        install_dir = build_dir + '/' + install_dir
-    return install_dir.rstrip('/') or '/'
+# says which lists come with matchmaker
+def print_lists():
+    print('these come with matchmaker: ' + ', '.join(sorted(os.listdir(LISTS_DIR))))
 
 
 
 # the script's own options, each with its letter, its long name and whether a value follows it
 OWN_OPTIONS = (('h', 'help', False), ('S', 'system-compiler', False), ('s', 'skip-tests', False),
-               ('d', 'debug', False), ('j', 'jobs', True), ('b', 'build-dir', True),
-               ('i', 'install-dir', True), (None, 'root', True), ('D', None, True))
-# what the program takes as asking for a library: the script looks for these among the arguments it hands
-# over, to tell whether the program is to be started
-ASKING_FOR_A_LIBRARY = ('--base', '-r', '--incremental', '-f', '--fresh-data')
+               ('d', 'debug', False), ('j', 'jobs', True), (None, 'root', True), ('D', None, True))
+# what the program takes as going on with a base's build: the script looks for these, and for --bake and
+# --fill, among the arguments it hands over, to tell whether the program is to be started and whether it
+# will find the list
+GOES_ON = ('-r', '--incremental', '-f', '--fresh-data')
 
 
 
@@ -225,14 +203,36 @@ def split_arguments(arguments):
 
 
 
-# the file --base names among the arguments the script hands over, or None when they name none
-def base_among(arguments):
+# the value an option has among the arguments the script hands over, the last when it is given more than
+# once, or None when it isn't given
+def value_among(arguments, option):
+    value = None
     for at, argument in enumerate(arguments):
-        if argument.startswith('--base='):
-            return argument[len('--base='):]
-        if argument == '--base' and at + 1 < len(arguments):
-            return arguments[at + 1]
-    return None
+        if argument.startswith(option + '='):
+            value = argument[len(option) + 1:]
+        elif argument == option and at + 1 < len(arguments):
+            value = arguments[at + 1]
+    return value
+
+
+
+# What is wrong with the library asked for, as far as the script can tell before it builds anything, or
+# None. The program says the same once it is built: -r and -f need the list's name, a name is no path,
+# and a build from nothing needs the list, which the root's data holds or the fill brings
+def library_problem(unread, where):
+    goes_on = [argument for argument in unread if argument in GOES_ON]
+    name = value_among(unread, '--bake')
+    if name is None:
+        return goes_on[0] + ' is for building a library: --bake=<list> asks for one' if goes_on else None
+    if name == '' or name[0] == '.' or '/' in name:
+        return '--bake takes the name of a list, a file of <root>/data/lists: ' + name + ' is no name'
+    if goes_on:
+        return None
+    origin = value_among(unread, '--fill') or DATA_DIR
+    places = [os.path.join(where, 'data', 'lists'), os.path.join(origin, 'lists')]
+    if any(os.path.isfile(os.path.join(place, name)) for place in places):
+        return None
+    return 'no list ' + name + ' in ' + places[0] + ' or in ' + places[1]
 
 
 
@@ -246,8 +246,6 @@ def main():
 
     help_asked = False
     jobs = str(multiprocessing.cpu_count())
-    build_dir = ''
-    install_dir = ''
     debug = False
     skip_tests = False
     toolchain = None
@@ -260,10 +258,6 @@ def main():
             help_asked = True
         elif o == 'jobs':
             jobs = a
-        elif o == 'build-dir':
-            build_dir = a
-        elif o == 'install-dir':
-            install_dir = a
         elif o == 'debug':
             debug = True
         elif o == 'skip-tests':
@@ -280,11 +274,6 @@ def main():
         else:
             assert False, "unhandled option"
 
-    base = base_among(unread)
-    if base is not None and not os.path.isfile(base):
-        print('--base must name a base\'s file: no file at ' + base)
-        print_bases()
-        sys.exit(2)
     if help_asked:
         usage()
         sys.exit()
@@ -295,15 +284,19 @@ def main():
         print('building with the pinned toolchain needs cmake 3.21 or newer (-S: the system compiler)')
         sys.exit(2)
 
+    problem = library_problem(unread, root.find(named_root)[0])
+    if problem is not None:
+        print(problem)
+        print_lists()
+        sys.exit(2)
+
     where = root.start(named_root)
     if where is None:
         sys.exit(1)
 
     # the program reads a path from where it is started, which is where the script was
-    library_asked = any(argument.split('=', 1)[0] in ASKING_FOR_A_LIBRARY for argument in unread)
-    build_dir = absolute_build_dir(build_dir)
-    handed = ['--build-dir=' + build_dir, '--install-dir=' + absolute_install_dir(install_dir, build_dir),
-              '--jobs=' + jobs, '--fill=' + MATCHMAKER_ROOT + 'data_reader/data']
+    library_asked = value_among(unread, '--bake') is not None
+    handed = ['--jobs=' + jobs, '--fill=' + DATA_DIR]
     if system_compiler:
         handed.append('--system-compiler')
     if debug:
@@ -315,8 +308,8 @@ def main():
         print('the program reads these once it is built:')
         print('    ' + shlex.join(handed), flush=True)
     elif unread:
-        print('no library is asked for (--base=<file>, -r or -f), so these stay unread: ' +
-              shlex.join(unread), flush=True)
+        print('no library is asked for (--bake=<list>), so these stay unread: ' + shlex.join(unread),
+              flush=True)
 
     if system_compiler:
         print('building with the system compiler')
@@ -332,8 +325,8 @@ def main():
     program = os.path.join(where, 'bin', 'matchmaker')
     if not library_asked:
         print('\nthe program is built: ' + program)
-        print('--base=<file> builds a library for it')
-        print_bases()
+        print('--bake=<list> builds a library for it')
+        print_lists()
         sys.exit(0)
 
     sys.stdout.flush()

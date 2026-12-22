@@ -15,7 +15,7 @@ namespace driver
         Bake bake;
         // the origin of a fill, when one is asked for
         std::filesystem::path fill;
-        // whether an option was taken that asks for a library
+        // whether --bake was taken, which asks for a library
         bool asked{false};
         // the first option taken that is for a library
         std::string first;

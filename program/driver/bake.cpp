@@ -14,9 +14,11 @@
 #include <thread>
 #include <vector>
 
+#include "about.h"
 #include "engine_source.h"
 #include "files.h"
 #include "root.h"
+#include "slots.h"
 
 #ifndef MM_TOOLCHAIN_NAME
     #define MM_TOOLCHAIN_NAME ""
@@ -117,17 +119,26 @@ namespace
     }
 
 
-    // where a build directory keeps the base it is built from
+    // where a build directory keeps the list its base is built from
     std::string kept_base(std::string const & build)
     {
         return build + "base";
     }
 
 
-    // where a build made in two stages kept its first stage, beside the build directory
-    std::string two_stage_dir(std::string const & build)
+    // the lists a root's data holds, by their names
+    std::string names_in(fs::path const & lists)
     {
-        return build.substr(0, build.size() - 1) + "_stage_0";
+        std::vector<std::string> names;
+        std::error_code ec;
+        for (fs::directory_entry const & entry : fs::directory_iterator{lists, ec})
+            if (entry.is_regular_file() && entry.path().filename().native().front() != '.')
+                names.push_back(entry.path().filename().string());
+        std::sort(names.begin(), names.end());
+        std::string joined;
+        for (std::string const & name : names)
+            joined += (joined.empty() ? "" : ", ") + name;
+        return joined.empty() ? "no list" : joined;
     }
 
 
@@ -250,25 +261,27 @@ namespace
 
     int baked(driver::Bake const & bake)
     {
-        std::string const build = as_folder(bake.build_dir), install = as_folder(bake.install_dir);
+        if (program_root().empty())
+        {
+            std::cout << driver::no_root() << std::endl;
+            return 1;
+        }
+        fs::path const base_dir = program_root() / "bases" / bake.list;
+        fs::path const lists = program_root() / "data" / "lists";
+        std::string const build = as_folder(base_dir / "build");
         std::string const source = build + "source/", matchmaker = source + "matchmaker/";
+        // matchable is installed into the build directory, where the data reader and the libraries find
+        // it whichever slot a run installs into
+        std::string const matchable = build + "matchable_install";
         unsigned const processors = std::max(1u, std::thread::hardware_concurrency());
         std::string const jobs = bake.jobs.empty() ? std::to_string(processors) : bake.jobs;
         std::string linker = bake.linker;
 
-        if (bake.incremental && fs::exists(two_stage_dir(build)))
-        {
-            std::cout << two_stage_dir(build)
-                      << " holds the first stage of a build made in two stages; a build\n"
-                      << "keeps to one directory now, so start fresh: leave out -r and -f, and both "
-                      << "directories are\nremoved and built anew" << std::endl;
-            return 1;
-        }
         if (bake.incremental && !fs::is_regular_file(kept_base(build)))
         {
-            std::cout << build << " keeps no base, the list of what its library is built from, so it "
-                      << "holds no\nbuild for -r or -f to go on with: build from nothing first, with "
-                      << "--base in their place" << std::endl;
+            std::cout << build << " keeps no list, the file base that says what its library is built "
+                      << "from, so it\nholds no build for -r or -f to go on with: --bake=" << bake.list
+                      << " alone builds from nothing" << std::endl;
             return 1;
         }
         fs::path toolchain;
@@ -278,11 +291,6 @@ namespace
             std::cout << toolchain_problem << std::endl;
             return 1;
         }
-        if (program_root().empty())
-        {
-            std::cout << driver::no_root() << std::endl;
-            return 1;
-        }
         fs::path const root_data = program_root() / "data";
         if (!fs::is_directory(root_data))
         {
@@ -290,6 +298,18 @@ namespace
                       << "that holds data" << std::endl;
             return 1;
         }
+        fs::path const listed_in_root = lists / bake.list;
+        if (!bake.incremental && !fs::is_regular_file(listed_in_root))
+        {
+            std::cout << "no list " << bake.list << " in " << lists.string() << ", which holds "
+                      << names_in(lists) << std::endl;
+            return 1;
+        }
+        if (bake.incremental && fs::is_regular_file(listed_in_root) &&
+                !same_bytes(listed_in_root, kept_base(build)))
+            std::cout << listed_in_root.string() << " differs from the list this build keeps, which -r "
+                      << "and -f go on with:\n--bake=" << bake.list << " alone builds from the list as "
+                      << "it is now" << std::endl;
 
         // cmake reads its toolchain file from the environment, so matchable's and the data reader's build
         // scripts configure with the toolchain too
@@ -316,14 +336,13 @@ namespace
             std::string listed;
             if (!bake.incremental)
             {
-                std::ifstream given{bake.base, std::ios::binary};
+                std::ifstream given{listed_in_root, std::ios::binary};
                 listed.assign(std::istreambuf_iterator<char>{given}, std::istreambuf_iterator<char>{});
                 if (!given)
-                    throw fs::filesystem_error{"the base", bake.base, not_written};
+                    throw fs::filesystem_error{"the list", listed_in_root, not_written};
                 if (fs::exists(build))
                     std::cout << "starting from nothing, removing " << build << "; -r goes on with it"
                               << std::endl;
-                fs::remove_all(two_stage_dir(build));
                 fs::remove_all(build);
             }
             fs::create_directories(build);
@@ -332,7 +351,7 @@ namespace
                 std::ofstream kept{kept_base(build), std::ios::binary};
                 kept << listed;
                 if (!kept.flush())
-                    throw fs::filesystem_error{"the base", kept_base(build), not_written};
+                    throw fs::filesystem_error{"the list", kept_base(build), not_written};
             }
         }
         catch (fs::filesystem_error const &)
@@ -340,8 +359,6 @@ namespace
             std::cout << "Failed to create matchmaker build directory '" << build << "'" << std::endl;
             return 1;
         }
-        std::error_code ignored;
-        fs::create_directories(install, ignored);
 
         std::cout << "building from the source this program carries, written to " << source << std::endl;
         std::string const source_problem = driver::write_engine_source(source);
@@ -376,7 +393,7 @@ namespace
                 // matchable first, which is installed with matchmaker
                 std::cout << "\n\nbuild and install matchable:\n\n" << std::endl;
                 if (!run({"python3", source + "matchable/scripts/build_and_install.py", "-j" + jobs, "-l",
-                          "-b", build + "matchable_build", "-i", install}))
+                          "-b", build + "matchable_build", "-i", matchable}))
                 {
                     std::cout << "matchable failed to build" << std::endl;
                     return 1;
@@ -387,7 +404,7 @@ namespace
             std::string const reader = build + "data_reader_install";
             Command build_reader{
                 "python3", matchmaker + "data_reader/scripts/build_and_install.py", "-j" + jobs,
-                "-b", build + "data_reader_build", "-i", reader, "-m", install + "/lib/matchable/cmake",
+                "-b", build + "data_reader_build", "-i", reader, "-m", matchable + "/lib/matchable/cmake",
                 "--data-dir=" + root_data.string(),
             };
             if (bake.incremental)
@@ -459,9 +476,10 @@ namespace
 
         std::cout << "\n\nMATCHMAKER!\n\nbegin matchmaker build - this will take a while...\n\n"
                   << std::endl;
-        // a retained build directory caches the compile launcher, so each configure sets it again
+        // a retained build directory caches the compile launcher, so each configure sets it again. The
+        // install is given its slot when it runs, so one build directory serves both
         char const * const launcher = std::getenv("CMAKE_CXX_COMPILER_LAUNCHER");
-        Command configure{"cmake", "-DCMAKE_INSTALL_PREFIX=" + install};
+        Command configure{"cmake"};
         for (std::string const & word : generator_args(build))
             configure.push_back(word);
         for (std::string const & word : {
@@ -471,7 +489,7 @@ namespace
                 std::string{"-DEXPORT_ALL="} + (bake.export_all ? "ON" : "OFF"),
                 "-DMM_LINKER=" + linker,
                 "-DARRAY_FORM=" + bake.array_form,
-                "-Dmatchable_DIR=" + install + "/lib/matchable/cmake",
+                "-Dmatchable_DIR=" + matchable + "/lib/matchable/cmake",
                 workspace})
             configure.push_back(word);
         if (!run(configure, build))
@@ -484,15 +502,31 @@ namespace
             std::cout << "build failed" << std::endl;
             return 1;
         }
-        if (!run({"cmake", "--install", "."}, build))
+
+        // the units made from the base a slot held go when another base is installed into it
+        std::string const slot = driver::next_slot(base_dir);
+        std::string const into = (base_dir / slot).string();
+        std::cout << "\n\ninstalling into slot " << slot << ": " << into << "\n" << std::endl;
+        for (char const * of_units : {"1", "2", "newest"})
+            fs::remove_all(fs::path{into} / of_units);
+        if (!run({"cmake", "--install", build + "matchable_build", "--prefix", into}) ||
+                !run({"cmake", "--install", ".", "--prefix", into}, build))
         {
-            std::cout << "install failed, trying sudo cmake --install ..." << std::endl;
-            if (!run({"sudo", "cmake", "--install", "."}, build))
-            {
-                std::cout << "sudo cmake --install failed" << std::endl;
-                return 1;
-            }
+            std::cout << "install failed" << std::endl;
+            return 1;
         }
+        std::string const about_problem = driver::write_about(
+            fs::path{into} / "about", kept_base(build), workspace + "datasets",
+            bake.system_compiler ? "system" : MM_TOOLCHAIN_NAME
+        );
+        if (!about_problem.empty())
+        {
+            std::cout << about_problem << std::endl;
+            return 1;
+        }
+        driver::name_newest(base_dir, slot);
+        std::cout << "\nthe base " << bake.list << " is baked: slot " << slot << " of "
+                  << base_dir.string() << std::endl;
         return 0;
     }
 }

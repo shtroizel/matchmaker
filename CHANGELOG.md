@@ -47,6 +47,21 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   root has none. build_and_install.py hands the data of its tree over as `--fill` with each library's
   build, so a change of the tree's data reaches the root at the next build (fill tests,
   mini_root_data)
+- `--bake=<list>` in the program, and so in build_and_install.py, builds a base from a list of the
+  root's data: the file of that name in `<root>/data/lists`. The base lies in the root, in
+  `<root>/bases/<list>`: `build`, its build directory, the slots `A` and `B`, each an install whole,
+  and `newest`, a file of one line that names the slot baked last. Every bake installs into the slot
+  `newest` doesn't name and names it there once the slot is whole, so the base a program has open is
+  never written, a bake that is stopped leaves `newest` and its slot as they were, and the slot before
+  stays the way back. `-r` and `-f` take `--bake=<list>` with them and go on with that base's build
+  directory and the list it keeps. A list the root's data doesn't hold stops the bake, which names the
+  lists that are there, and build_and_install.py looks for the list, in the root's data and in the
+  data a fill brings, before it builds anything (slot_check.py with mini_build and mini_rerun,
+  mini_stopped, mini_folders, fill_no_list)
+- A slot's file `about`, matchable text that says what the base in it is: the list, each dataset with
+  the SHA-256 of the dataset as it was baked, and as attributes the engine's version and commit, the
+  toolchain that built the base, or `system`, and the time of the bake as UTC (mini_about,
+  mini_system_about)
 - Bases. A base lists the datasets and the books a library is built from: a file of matchable text, as a
   dataset is, with one `base` matchable whose names are strings, an entry per line, the name of a dataset
   or of a book (`crumbs`, the Crumbs book), in the order the entries are read in, and a `base` attribute
@@ -326,6 +341,8 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   `-re` also worked. The tests of a bake's options run the program
 - The data reader's build finds the archives of the data's folder, where its CMake file listed five by
   name. mini_q builds from the fixture data packed as `data_reader/data` is (mini_q_data)
+- A bake builds matchable into its build directory, in `matchable_install`, where the data reader and
+  the libraries find it whichever slot the run installs into, and installs it into the slot with them
 - The bases of the tree lie in `data_reader/data/lists`, where a fill finds them with the data
   (`data_reader/bases` before)
 - Every build installs under the same names, `lib/matchmaker` and `include/matchmaker`, whatever its
@@ -504,8 +521,7 @@ other entry is the library's. Each release is tagged vX.Y.Z.
 - completable and diggable open their matchmaker library at run time, always, and build with no
   matchmaker installed. `-l <library>` opens one at start: completable then starts at its completion
   tab, and without it at its matchmaker tab, where a library is chosen. diggable takes `-l` beside
-  FLTK's own options. The tests that need a library load the one `-Dtest_library` names, by default
-  `matchmaker/install`'s when it is there
+  FLTK's own options. The tests that need a library load the one `-Dtest_library` names
 - completable and diggable are built by one CMake project, `program/CMakeLists.txt`, at C++20 (diggable
   was C++17) and the repository's version, with the shell, the terminal windows and the window as
   three libraries. `-Dncurses=OFF` leaves out the terminal windows and `-Dfltk=OFF` the window, in
@@ -545,6 +561,13 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   build_and_install.py builds the program into the root. Gone with it are its `-b` and `-i`, its `-c`,
   which named the system's clang, and the `sudo` it installed with into a folder it couldn't write. Its
   `-d` is an option of build_and_install.py
+- `--base=<file>`, `-b` (`--build-dir`) and `-i` (`--install-dir`) in build_and_install.py and in the
+  program: `--bake=<list>` names the list, and its base is built and installed in the root, in
+  `<root>/bases/<list>`. A list outside the root's data is copied into `<root>/data/lists` first
+- The `sudo` a library's install fell back on in a folder it couldn't write: a base is installed into
+  its root, which the script stops at when it can't write there
+- The refusal of `-r` at a build made in two stages, which kept a second folder beside its build
+  directory: no build of a root was made that way
 - `--data-dir` in build_and_install.py: a build reads the data of its root, which `--fill=<folder>`
   fills. The option of data_reader/scripts/build_and_install.py stays
 - `-q`, `--dictionary` and `--books` in build_and_install.py: a base says which datasets add words and
