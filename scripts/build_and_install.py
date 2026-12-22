@@ -29,7 +29,10 @@ def usage():
     print('them once it is built:\n')
     print('    * <root>/bin/matchmaker -h lists the options of a library\'s build')
     print('    * the script names the arguments it hands over before it builds anything, so a mistyped')
-    print('      one shows before a toolchain is built\n')
+    print('      one shows before a toolchain is built')
+    print('    * a library is built from the data of the root, <root>/data, which the program fills')
+    print('      from matchmaker/data_reader/data of this tree first: the script hands that folder')
+    print('      over as --fill=<folder>\n')
     print('    -h, --help                    print this message\n')
     root.usage()
     print('                                    * the program is built in <root>/build and installed as')
@@ -300,7 +303,7 @@ def main():
     library_asked = any(argument.split('=', 1)[0] in ASKING_FOR_A_LIBRARY for argument in unread)
     build_dir = absolute_build_dir(build_dir)
     handed = ['--build-dir=' + build_dir, '--install-dir=' + absolute_install_dir(install_dir, build_dir),
-              '--jobs=' + jobs, '--data-dir=' + MATCHMAKER_ROOT + 'data_reader/data']
+              '--jobs=' + jobs, '--fill=' + MATCHMAKER_ROOT + 'data_reader/data']
     if system_compiler:
         handed.append('--system-compiler')
     if debug:

@@ -10,19 +10,19 @@
 
 
 
-// a bake's options in the order of the usage, each by its long name, with its letter when it has one, the
-// name of its value when it takes one, and its lines in the usage
+// the options of a fill and of a bake in the order of the usage, each by its long name, with its letter
+// when it has one, the name of its value when it takes one, and its lines in the usage
 PROPERTYx3_MATCHABLE(
     std::string, letter,
     std::string, value_name,
     std::string, usage,
     BakeOption,
+    _mns__mns_fill,
     _mns__mns_base,
     _mns__mns_incremental,
     _mns__mns_fresh_mns_data,
     _mns__mns_build_mns_dir,
     _mns__mns_install_mns_dir,
-    _mns__mns_data_mns_dir,
     _mns__mns_tests,
     _mns__mns_jobs,
     _mns__mns_system_mns_compiler,
@@ -33,6 +33,18 @@ PROPERTYx3_MATCHABLE(
     _mns__mns_array_mns_budget,
     _mns__mns_array_mns_form,
     _mns__mns_time_mns_compiles
+)
+MATCHABLE_VARIANT_PROPERTY_VALUE(BakeOption, _mns__mns_fill, value_name, "folder")
+MATCHABLE_VARIANT_PROPERTY_VALUE(
+    BakeOption, _mns__mns_fill, usage,
+    "fill the root's data, <root>/data, from a folder that holds data as a root keeps it: the sources as "
+    "their archives, and the lists in its folder lists\n"
+    "* a file comes in where the root has none of its name, or one with other bytes\n"
+    "* a list comes in only where the root has none of its name: a list in a root is its person's\n"
+    "* nothing the root holds is removed, and a name that begins with a dot stays behind\n"
+    "* another root's data can be the folder\n"
+    "* with a library asked for, the fill comes first; given twice, the later folder is the one\n"
+    "* build_and_install.py gives the data of its tree, matchmaker/data_reader/data"
 )
 MATCHABLE_VARIANT_PROPERTY_VALUE(BakeOption, _mns__mns_base, value_name, "file")
 MATCHABLE_VARIANT_PROPERTY_VALUE(
@@ -79,14 +91,6 @@ MATCHABLE_VARIANT_PROPERTY_VALUE(BakeOption, _mns__mns_install_mns_dir, letter, 
 MATCHABLE_VARIANT_PROPERTY_VALUE(BakeOption, _mns__mns_install_mns_dir, value_name, "dir")
 MATCHABLE_VARIANT_PROPERTY_VALUE(
     BakeOption, _mns__mns_install_mns_dir, usage, "the library's install directory"
-)
-MATCHABLE_VARIANT_PROPERTY_VALUE(BakeOption, _mns__mns_data_mns_dir, value_name, "dir")
-MATCHABLE_VARIANT_PROPERTY_VALUE(
-    BakeOption, _mns__mns_data_mns_dir, usage,
-    "the folder that holds the data\n"
-    "* each archive in it (.zip, .tar.gz) is unpacked into the build, in the folder it lies in, and "
-    "every other file is read as it is\n"
-    "* build_and_install.py gives the data of its tree, matchmaker/data_reader/data"
 )
 MATCHABLE_VARIANT_PROPERTY_VALUE(BakeOption, _mns__mns_tests, value_name, "dir")
 MATCHABLE_VARIANT_PROPERTY_VALUE(
@@ -214,7 +218,15 @@ int driver::take_bake_option(int argc, char ** argv, int & i, BakeOptions & opti
         else
             problem = option.as_string() + " must be a whole number of at least 1";
     };
+    bool for_a_library{true};
     option.match_strict({
+        {BakeOption::_mns__mns_fill::grab(), [&]() {
+            for_a_library = false;
+            if (std::filesystem::is_directory(value))
+                options.fill = as_given(value);
+            else
+                problem = "--fill must name a folder that holds data: no folder at " + value;
+        }},
         {BakeOption::_mns__mns_base::grab(), [&]() {
             if (std::filesystem::is_regular_file(value))
                 bake.base = as_given(value);
@@ -228,7 +240,6 @@ int driver::take_bake_option(int argc, char ** argv, int & i, BakeOptions & opti
         }},
         {BakeOption::_mns__mns_build_mns_dir::grab(), [&]() { bake.build_dir = as_given(value); }},
         {BakeOption::_mns__mns_install_mns_dir::grab(), [&]() { bake.install_dir = as_given(value); }},
-        {BakeOption::_mns__mns_data_mns_dir::grab(), [&]() { bake.data_dir = as_given(value); }},
         {BakeOption::_mns__mns_tests::grab(), [&]() { bake.tests = as_given(value); }},
         {BakeOption::_mns__mns_jobs::grab(), [&]() { whole_number(bake.jobs); }},
         {BakeOption::_mns__mns_system_mns_compiler::grab(), [&]() { bake.system_compiler = true; }},
@@ -245,7 +256,7 @@ int driver::take_bake_option(int argc, char ** argv, int & i, BakeOptions & opti
         }},
         {BakeOption::_mns__mns_time_mns_compiles::grab(), [&]() { bake.time_compiles = as_given(value); }},
     });
-    if (options.first.empty())
+    if (options.first.empty() && for_a_library)
         options.first = option.as_string();
     if (options.problem.empty())
         options.problem = problem;
@@ -270,8 +281,9 @@ std::string driver::check(BakeOptions const & options)
 
 void driver::print_bake_usage(std::ostream & out)
 {
-    out << "options that build a library and exit, which --base, -r, or -f asks for; a value follows its\n"
-        << "option after =, or after a letter as the next argument:\n";
+    out << "options that work on the root this program lies in, and exit: --fill fills its data, and\n"
+        << "--base, -r, or -f builds a library from it; a value follows its option after =, or after a\n"
+        << "letter as the next argument:\n";
     for (BakeOption::Type const & option : BakeOption::variants())
     {
         std::string const value = option.as_value_name().empty() ? "" : "<" + option.as_value_name() + ">";

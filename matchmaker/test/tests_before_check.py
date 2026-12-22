@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 # tests_before_check.py <program> <work dir> <tests> <base> <data> <passing | failing>
-# Checks the tests a bake builds and runs before it builds a library from nothing. The program is given
-# <tests>, a folder that holds a CMake project, as --tests=<folder>, and bakes <base> from <data> into
-# <work dir> with the system's compiler. Its environment names a toolchain file that is no file, which
+# Checks the tests a bake builds and runs before it builds a library from nothing. A copy of the program,
+# in a root of its own under <work dir>, is given <tests>, a folder that holds a CMake project, as
+# --tests=<folder>, fills its root from <data> and bakes <base> into <work dir> with the system's
+# compiler. Its environment names a toolchain file that is no file, which
 # the tests are to be built without. It has to say that it builds and runs the tests, build them in
 # <work dir>/build/test_build and run each but those labeled mini_build: a test that ran leaves a file
 # named after it there.
@@ -19,10 +20,11 @@ import build_and_install_run
 program, work, tests, base, data, scenario = sys.argv[1:7]
 shutil.rmtree(work, ignore_errors=True)
 os.makedirs(work)
+program = build_and_install_run.in_own_root(program, work)
 build = os.path.join(work, 'build')
 env = dict(os.environ, CMAKE_TOOLCHAIN_FILE=os.path.join(work, 'no_toolchain_file'))
 said, went_on, status = build_and_install_run.run_program(
-    program, ['--base=' + base, '-b', build, '-i', os.path.join(work, 'install'), '--data-dir=' + data,
+    program, ['--base=' + base, '-b', build, '-i', os.path.join(work, 'install'), '--fill=' + data,
               '--tests=' + tests], env=env)
 
 failures = []

@@ -8,7 +8,8 @@
 /*
     A bake builds a library. It writes the engine's source the program carries into its build directory and
     builds from there, so it reads no tree of source: the tests it is given, matchable, the data reader and
-    the importers, which it runs on the data, and then the workspace they fill.
+    the importers, which it runs on the data of the root the program lies in, and then the workspace they
+    fill.
 */
 
 namespace driver
@@ -19,8 +20,6 @@ namespace driver
         std::filesystem::path base;
         std::filesystem::path build_dir;
         std::filesystem::path install_dir;
-        // the folder that holds the data, as its origin has it
-        std::filesystem::path data_dir;
         // the tests to build and run before a bake from nothing, when there are any
         std::filesystem::path tests;
         // the file each compile's time and memory are written to, when they are timed

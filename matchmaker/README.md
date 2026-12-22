@@ -89,11 +89,27 @@ scripts/build_and_install.py -f             # incremental, and reads the data ag
 bake and the data reader again and compiles what they wrote anew, which is how a change to the data or to
 the data reader gets into the library.
 
+### the root's data
+A build reads the data of its root, `<root>/data`, and no other. The script hands the program
+`--fill=<repository>/matchmaker/data_reader/data` with each library's build, and the program fills the
+root's data from that folder first:
+* a file comes in where the root has none of its name, or one with other bytes, so a change of the
+  tree's data reaches the root at the next build
+* a list, a file of the folder `lists`, comes in only where the root has none of its name: a list
+  changed in the root stays as it is, and the program names it when the tree's differs
+* everything else the root holds stays, a dataset of your own at the top of `<root>/data` among it
+* a name that begins with a dot is no data: a fill leaves it behind, and a build reads none
+
+`<root>/bin/matchmaker --fill=<folder>` fills from any folder that holds data this way, another root's
+`data` among them. A file that the tree's data no longer has stays in a root filled before, until it is
+removed there.
+
 ### datasets and forks
 A dataset is a file of matchable text with a `contributions` matchable: a word per line with its parts of
 speech, flags, synonyms and antonyms. The importers write most datasets from the sources of
 `data_reader/data`. A file at the top of `data_reader/data` is a dataset written by hand, as `shtroizel`
-is, and the build bakes it beside the ones the importers write.
+is, and the build bakes it beside the ones the importers write. So is a file at the top of `<root>/data`,
+which a fill leaves there.
 
 A fork is a dataset written as changes to another, its parent. It names the parent and the SHA-256 of the
 parent's dataset, gives words and values in its `contributions` and takes them away in its `corrections`,

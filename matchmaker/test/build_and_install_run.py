@@ -2,6 +2,7 @@
 # before they build a program or a library
 
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -22,6 +23,13 @@ def run(script, options, cwd=None, stop_at='the program', env=None, pinned=False
 # script: a program that goes on to build a library is stopped where it starts to build matchable
 def run_program(program, options, cwd=None, env=None):
     return stopped([program, '-j', '1', '-S'] + options, cwd, 'matchable', env)
+
+
+# A copy of the program in a root of its own, <work>/root, for a test that fills the root's data or
+# needs a root that holds none: gives the copy
+def in_own_root(program, work):
+    os.makedirs(os.path.join(work, 'root', 'bin'))
+    return shutil.copy2(program, os.path.join(work, 'root', 'bin', 'matchmaker'))
 
 
 def stopped(command, cwd, stop_at, env):

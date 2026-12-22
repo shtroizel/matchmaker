@@ -25,8 +25,8 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   source into a folder: a file whose bytes the folder holds is left untouched, every other is written
   read-only, and what the program doesn't carry is removed, a link among it without being followed.
   `program/common/` is a library of its own, which the shell and the driver link (engine_source tests)
-- The program builds a library, a bake: `--base=<file>`, `-r` or `-f` asks for one, with `--build-dir`,
-  `--install-dir` and `--data-dir`, and `matchmaker -h` lists a bake's options with their usage. The
+- The program builds a library, a bake: `--base=<file>`, `-r` or `-f` asks for one, with `--build-dir`
+  and `--install-dir`, and `matchmaker -h` lists a bake's options with their usage. The
   driver writes the engine's source the program carries into `<build-dir>/source` and builds matchable,
   the data reader, the importers and the libraries from there with the commands build_and_install.py
   ran, so a bake reads no tree of source (mini_no_tree). A program the pinned toolchain built bakes with
@@ -34,9 +34,19 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   the system compiler built says so and bakes with `-S` alone. `--tests=<dir>` names a CMake project of
   tests that a build from nothing builds and runs first, with the system compiler and every label but
   mini_build (tests_before tests)
-- `--data-dir=<dir>` in data_reader/scripts/build_and_install.py and in the program: the folder that
-  holds the data. The data reader's build unpacks each archive it finds there (`.zip`, `.tar.gz`) into
-  its install, in the folder the archive lies in, and installs every other file beside them
+- `--data-dir=<dir>` in data_reader/scripts/build_and_install.py: the folder that holds the data. The
+  data reader's build unpacks each archive it finds there (`.zip`, `.tar.gz`) into its install, in the
+  folder the archive lies in, and installs every other file beside them. A name that begins with a dot
+  is no data and is left out
+- `--fill=<folder>` in the program fills the data of its root, `<root>/data`, from a folder that holds
+  data as a root keeps it, the sources as their archives and the lists in its folder `lists`. A file
+  comes in where the root has none of its name or one with other bytes; a list only where the root has
+  none of its name, and the program names a list of the root that differs from the folder's; nothing
+  the root holds is removed; a name that begins with a dot stays behind. Each file is written beside
+  its place and moved onto it. A bake reads `<root>/data` and no other folder, and says so when the
+  root has none. build_and_install.py hands the data of its tree over as `--fill` with each library's
+  build, so a change of the tree's data reaches the root at the next build (fill tests,
+  mini_root_data)
 - Bases. A base lists the datasets and the books a library is built from: a file of matchable text, as a
   dataset is, with one `base` matchable whose names are strings, an entry per line, the name of a dataset
   or of a book (`crumbs`, the Crumbs book), in the order the entries are read in, and a `base` attribute
@@ -316,6 +326,8 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   `-re` also worked. The tests of a bake's options run the program
 - The data reader's build finds the archives of the data's folder, where its CMake file listed five by
   name. mini_q builds from the fixture data packed as `data_reader/data` is (mini_q_data)
+- The bases of the tree lie in `data_reader/data/lists`, where a fill finds them with the data
+  (`data_reader/bases` before)
 - Every build installs under the same names, `lib/matchmaker` and `include/matchmaker`, whatever its
   base: a build with `-q` installed as `matchmaker_q`. `-b` and `-i` say where a build lives, and a
   program picks its matchmaker by path
@@ -419,7 +431,7 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   from the data
 - The two words the reader added by hand while saving are the dataset `shtroizel`, written by
   hand and kept beside the sources as data_reader/data/shtroizel; a `--data-dir` holds its own. Each
-  base of data_reader/bases lists it, so every library has its words, as before
+  base of data_reader/data/lists lists it, so every library has its words, as before
 - The data reader reads the datasets directory alone: build_and_install.py runs bake_datasets after
   import_datasets, which bakes `shtroizel` there as it is, and a name in both folders is the bake's
   refusal (bake_refuses_imported_name, in place of base_refuses_two_directories). base::load() and
@@ -474,7 +486,7 @@ other entry is the library's. Each release is tagged vX.Y.Z.
 - The tests of the data reader have the one label `reader` and names that begin with `reader_`, where
   the labels were `reader0` and `reader1`: `reader_words_<name>` for the words the reader keeps
   (`reader0_<name>`), `reader_links` for the `reader1` test of that name, and the others without the
-  digit. They read a base where they named tasks and a dictionary mode: the bases of data_reader/bases,
+  digit. They read a base where they named tasks and a dictionary mode: the bases of data_reader/data/lists,
   and bases of test/fixtures/reader/bases that list one source. Their fixtures are test/fixtures/reader and
   test/fixtures/reader_links, and `UPDATE_EXPECTED=1 ctest -R reader_` rewrites the expected files
 - completable: built against a matchmaker that builds a base, the file that lists the datasets and the
@@ -533,8 +545,10 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   build_and_install.py builds the program into the root. Gone with it are its `-b` and `-i`, its `-c`,
   which named the system's clang, and the `sudo` it installed with into a folder it couldn't write. Its
   `-d` is an option of build_and_install.py
+- `--data-dir` in build_and_install.py: a build reads the data of its root, which `--fill=<folder>`
+  fills. The option of data_reader/scripts/build_and_install.py stays
 - `-q`, `--dictionary` and `--books` in build_and_install.py: a base says which datasets add words and
-  which books are read. The base `q` of data_reader/bases builds what `-q` built, a copy of `all` with
+  which books are read. The base `q` of data_reader/data/lists builds what `-q` built, a copy of `all` with
   `moby-word-single` and `moby-word-compound` marked `annotate_only=1` what `--dictionary=reduced` did,
   and a base of your own any other choice. With `-q` go the `_q` it put on the build directory and on the
   installed names (`lib/matchmaker_q`, `include/matchmaker_q`) and the cmake option `q`

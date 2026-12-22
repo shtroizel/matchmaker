@@ -68,6 +68,9 @@ library in `matchmaker/build` and installs it to `matchmaker/install`. Every mat
 same names, so give each base its own `-b` and `-i`. The script reads the options its own usage lists, and
 `~/shtroizel/bin/matchmaker -h` lists the ones of a library's build
 
+a library is built from the data of its root, `~/shtroizel/data`. The script has the program fill it from
+`matchmaker/data_reader/data` before each library's build (see `matchmaker/README.md`)
+
 ### starting the program
 with no option it opens the interface that was open when it last ended, when that can run, or else the
 window when a display answers, else the terminal windows when a terminal is attached, else the shell,

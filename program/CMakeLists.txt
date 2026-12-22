@@ -53,6 +53,8 @@ add_library(
     driver/bake.cpp
     driver/bake_options.cpp
     driver/engine_source.cpp
+    driver/files.cpp
+    driver/fill.cpp
     ${engine_source_carried}
 )
 target_include_directories(driver PUBLIC driver)

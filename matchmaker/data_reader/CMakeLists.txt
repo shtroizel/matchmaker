@@ -23,13 +23,15 @@ include_directories(
 ##### the data, unpacked #####
 # DATA names the folder that holds the data, as its origin has it. Each archive in it is unpacked into the
 # install, in the folder it lies in there, and every other file is installed to its place beside what
-# the archives hold. The archives are found again at each configure, so a new source needs no line here
+# the archives hold. The archives are found again at each configure, so a new source needs no line here.
+# A name that begins with a dot is no data: a fill leaves one behind when it is stopped
 set(DATA ${CMAKE_CURRENT_SOURCE_DIR}/data CACHE PATH "the folder that holds the data")
 if (NOT IS_DIRECTORY ${DATA})
     message(FATAL_ERROR "DATA must name the folder that holds the data: no folder at ${DATA}")
 endif()
 set(data_installed share/matchmaker/${CMAKE_PROJECT_NAME}/data)
 file(GLOB_RECURSE archives RELATIVE ${DATA} CONFIGURE_DEPENDS ${DATA}/*.zip ${DATA}/*.tar.gz)
+list(FILTER archives EXCLUDE REGEX "(^|/)[.]")
 add_custom_target(unpack_data ALL)
 foreach(archive ${archives})
     get_filename_component(folder ${archive} DIRECTORY)
@@ -47,6 +49,7 @@ install(
     DIRECTORY ${DATA}/ DESTINATION ${data_installed}
     PATTERN "*.zip" EXCLUDE
     PATTERN "*.tar.gz" EXCLUDE
+    PATTERN ".*" EXCLUDE
 )
 
 set(

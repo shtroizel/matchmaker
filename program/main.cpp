@@ -8,6 +8,7 @@
 
 #include "Setting.h"
 #include "bake_options.h"
+#include "fill.h"
 #include "completable_shell.h"
 #include "matchable/matchable.h"
 #include "matchmaker.h"
@@ -134,7 +135,7 @@ static void print_usage(std::ostream & out, bool whole)
     if (whole)
         driver::print_bake_usage(out);
     else
-        out << "-h lists the options that build a library\n";
+        out << "-h lists the options that fill the root's data and build a library\n";
     out << std::flush;
 #ifdef MM_FLTK
     out << "FLTK's options, for the window:\n" << Fl::help << std::endl;
@@ -177,6 +178,12 @@ int main(int argc, char ** argv)
     {
         std::cerr << bake_problem << std::endl;
         return 1;
+    }
+    if (!bake_options.fill.empty())
+    {
+        int const filled = driver::fill(bake_options.fill);
+        if (filled != 0 || !bake_options.asked)
+            return filled;
     }
     if (bake_options.asked)
         return driver::bake(bake_options.bake);
