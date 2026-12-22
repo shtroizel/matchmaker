@@ -9,6 +9,9 @@ this repository holds the library, the program and what both are written with:
   - `shell/` the commands, without curses and without a window
   - `tui/` the terminal windows: the dictionary and the books, drawn with ncurses
   - `gui/` the window, a graphical interface to the books, drawn with FLTK
+  - `driver/` the driver, for every layer to use: it builds a library, which is a bake, from the
+    engine's source, what a bake reads of matchable and of the library. The program carries that source
+    inside it, and the driver writes it into the build directory
 * `matchable/` is the library all of it is written with, a submodule
   (https://github.com/shtroizel/matchable)
 
@@ -49,20 +52,26 @@ scripts/build_and_install.py
 the script builds the program first, in `<root>/build`, and installs it as `<root>/bin/matchmaker`. The
 pinned toolchain builds it, as it builds the library. A root's first build builds the toolchain into
 `<root>/toolchain`, once, in about 7 CPU hours, and `-S` builds everything with the system compiler in
-its place (see `matchmaker/README.md`). The script hands each `-D<name>=<value>` to the program's CMake
+its place (see `matchmaker/README.md`). A root can be moved, and what it holds goes on where it now
+lies (see "moving a root" there). The script hands each `-D<name>=<value>` to the program's CMake
 as given: `-Dncurses=OFF` builds without the terminal windows and `-Dfltk=OFF` without the window
 
 ### matchmaker
-matchmaker builds a base, the file that lists the datasets and the books a library is built from. The
-base `q` is a small one that holds the Crumbs book: it builds quickly and the program starts quickly with
-it (`matchmaker/data_reader/bases/all` builds the full library)
+matchmaker builds a base, a library, from a list: the file that names the datasets and the books the
+library is built from. The list `q` is a small one that holds the Crumbs book: its base builds quickly
+and the program starts quickly with it (`all` builds the full library)
 ```
-scripts/build_and_install.py --base=matchmaker/data_reader/bases/q
-~/shtroizel/bin/matchmaker -l matchmaker/install/lib/matchmaker/libmatchmaker.so
+scripts/build_and_install.py --bake=q
+~/shtroizel/bin/matchmaker -l ~/shtroizel/bases/q/A/lib/matchmaker/libmatchmaker.so
 ```
-after the program, this builds the library in `matchmaker/build` and installs it to
-`matchmaker/install`. Every matchmaker installs under the same names, so give each base its own `-b` and
-`-i`
+the script builds the program and hands it the rest of the command line, and the program builds the
+base in its root: in `~/shtroizel/bases/q/build`, installed into a slot of `~/shtroizel/bases/q`, `A` or
+`B`. The file `newest` there names the slot baked last, and the next bake installs into the other one,
+so a base that a program has open is never written. The script reads the options its own usage lists,
+and `~/shtroizel/bin/matchmaker -h` lists the ones of a library's build
+
+a library is built from the data of its root, `~/shtroizel/data`. The script has the program fill it from
+`matchmaker/data_reader/data` before each library's build (see `matchmaker/README.md`)
 
 ### starting the program
 with no option it opens the interface that was open when it last ended, when that can run, or else the
@@ -96,16 +105,17 @@ without `-Ddiggable_images` the program is built and installed with no picture
   in the terminal windows and `!` in the window
 * with no option, the program opens the interface that was open when it last ended, when that can run
   now. It keeps that in `settings`, a matchable text file in the folder above its `bin`, such as
-  `program/install/settings`; a program in no `bin` folder, as in its build folder, keeps none. `-s`,
+  `~/shtroizel/settings`; a program in no `bin` folder, as in its build folder, keeps none. `-s`,
   `--tui-only` and `--shell-only` choose for themselves, and `-c` saves nothing
 
 ## tests
 ```
 cmake -S matchmaker/test -B <build dir> && cmake --build <build dir> && ctest --test-dir <build dir>
-cd program/build && ctest
+ctest --test-dir ~/shtroizel/build
 ```
-the program's tests that need a library load `matchmaker/install`'s, or the one
-`-Dtest_library=<libmatchmaker.so>` names, and are left out without one. The terminal windows' tests
+the program's tests that need a library load the one `-Dtest_library=<libmatchmaker.so>` names, such
+as `~/shtroizel/bases/q/A/lib/matchmaker/libmatchmaker.so`, and are left out without one. The script
+hands the `-D` to the program's CMake, and `<root>/build` keeps it. The terminal windows' tests
 need the Python `pyte` module, and the window's tests `Xvfb`; each is skipped without it
 
 ## releases

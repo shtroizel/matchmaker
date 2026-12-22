@@ -15,40 +15,92 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   `~/shtroizel-development/<the worktree's folder name>` when it lies in a linked git worktree, or into
   the folder `--root=<folder>` names. Its first line says which root and why, and it stops at a root it
   can't write. It builds the program first, in `<root>/build`, with the build's one compiler (the pinned
-  toolchain, or the system's with `-S`), and installs it as `<root>/bin/matchmaker`. A program built with
-  another compiler than the run's is removed with its build directory and built anew. The library is
-  built and installed where it was
-- Bases. A base lists the datasets and the books a library is built from: a file of matchable text, as a
-  dataset is, with one `base` matchable whose names are strings, an entry per line, the name of a dataset
+  toolchain, or the system's with `-S`), and installs it as `<root>/bin/matchmaker`. A program built in
+  another place, as in a root that was moved, or with another compiler than the run's is removed with
+  its build directory and built anew
+- The driver's library, `program/driver/`, which links none of the program's interfaces. It carries the
+  engine's source inside the program: what a bake reads of matchable and of the library, its reader and
+  its importers, with the license of each, and without data, tests and the program's own source. A build
+  takes in a file that changed, and one that joined or left a carried folder. The driver writes that
+  source into a folder: a file whose bytes the folder holds is left untouched, every other is written
+  read-only, and what the program doesn't carry is removed, a link among it without being followed.
+  `program/common/` is a library of its own, which the shell and the driver link (engine_source tests)
+- The program builds a library, a bake: `--bake=<list>` asks for one (below), and `matchmaker -h`
+  lists a bake's options with their usage. The driver writes the engine's source the program carries
+  into `source` of the base's build directory and builds matchable, the data reader, the importers and
+  the libraries from there with the commands build_and_install.py ran, so a bake reads no tree of
+  source (mini_no_tree). A program the pinned toolchain built bakes with
+  that toolchain, which it finds by name in its root, and `-S` bakes with the system compiler; a program
+  the system compiler built says so and bakes with `-S` alone. `--tests=<dir>` names a CMake project of
+  tests that a build from nothing builds and runs first, with the system compiler and every label but
+  mini_build (tests_before tests)
+- `--data-dir=<dir>` in data_reader/scripts/build_and_install.py: the folder that holds the data. The
+  data reader's build unpacks each archive it finds there (`.zip`, `.tar.gz`) into its install, in the
+  folder the archive lies in, and installs every other file beside them. A name that begins with a dot
+  is no data and is left out
+- `--fill=<folder>` in the program fills the data of its root, `<root>/data`, from a folder that holds
+  data as a root keeps it, the sources as their archives and the lists in its folder `lists`. A file
+  comes in where the root has none of its name or one with other bytes; a list only where the root has
+  none of its name, and the program names a list of the root that differs from the folder's; nothing
+  the root holds is removed; a name that begins with a dot stays behind. Each file is written beside
+  its place and moved onto it. A bake reads `<root>/data` and no other folder, and says so when the
+  root has none. build_and_install.py hands the data of its tree over as `--fill` with each library's
+  build, so a change of the tree's data reaches the root at the next build (fill tests,
+  mini_root_data)
+- `--bake=<list>` in the program, and so in build_and_install.py, builds a base from a list of the
+  root's data: the file of that name in `<root>/data/lists`. The base lies in the root, in
+  `<root>/bases/<list>`: `build`, its build directory, the slots `A` and `B`, each an install whole,
+  and `newest`, a file of one line that names the slot baked last. Every bake installs into the slot
+  `newest` doesn't name and names it there once the slot is whole, so the base a program has open is
+  never written, a bake that is stopped leaves `newest` and its slot as they were, and the slot before
+  stays the way back. `-r` and `-f` take `--bake=<list>` with them and go on with that base's build
+  directory and the list it keeps. A list the root's data doesn't hold stops the bake, which names the
+  lists that are there, and build_and_install.py looks for the list, in the root's data and in the
+  data a fill brings, before it builds anything (slot_check.py with mini_build and mini_rerun,
+  mini_stopped, mini_folders, fill_no_list)
+- A slot's file `about`, matchable text that says what the base in it is: the list, each dataset with
+  the SHA-256 of the dataset as it was baked, and as attributes the engine's version and commit, the
+  toolchain that built the base, or `system`, and the time of the bake as UTC (mini_about,
+  mini_system_about)
+- A root can be moved. No file that a run reads names the root's place: the program starts on its
+  bases where the root now lies and bakes from nothing there. `-r` and `-f` stop at CMake, whose cache
+  keeps the place a build directory was made in, until a bake from nothing has made the base's build
+  directory anew, and the usage of `-r` and of `--root` says so (root_moved, options_usage_moved,
+  options_usage_root_moved)
+- version test: the program and the library name one version, and it is above the last release listed
+  here while this file lists something removed since
+- Lists. A list names the datasets and the books a library, its base, is built from: a file of matchable
+  text, as a dataset is, with one `base` matchable whose names are strings, an entry per line, the name
+  of a dataset
   or of a book (`crumbs`, the Crumbs book), in the order the entries are read in, and a `base` attribute
   for its name. A dataset marked `annotate_only=1` adds no word and gives its parts of speech, flags and
   links to the words the other entries supply; the words of a dataset marked `wall=1` take links from it
-  alone. data_reader/bases holds `all` (every dataset adds its words, and Fallows annotates them) and `q`
-  (the Crumbs book and its hints add their words, and every dictionary annotates them). A base lists each
-  entry once: the data reader stops at a line that names one again and says the line's number
-- `--base=<file>` in build_and_install.py: the base a build from nothing builds, by the path of its file.
-  The build directory keeps its base as `<build_dir>/base`, `-r` and `-f` go on with it, and it is
-  installed beside the library as `lib/matchmaker/base`
+  alone. data_reader/data/lists holds `all` (every dataset adds its words, and Fallows annotates them)
+  and `q` (the Crumbs book and its hints add their words, and every dictionary annotates them). A list
+  names each entry once: the data reader stops at a line that names one again and says the line's number.
+  The file calls itself `base`, and the engine's code and the tests named below say base for the file
+- A build directory keeps the list it builds, as its file `base`: `-r` and `-f` go on with that list,
+  and it is installed beside the library as `lib/matchmaker/base`
 - `-r` (`--incremental`) in data_reader/scripts/build_and_install.py: go on with the reader's build
   directory and compile what is out of date. build_and_install.py passes it when it goes on with a
   build, so `-f` builds the data reader from what changed in its sources
 - A build from nothing says which build directory it is about to remove, and that `-r` goes on with it
 - A library can have no book: a base that lists none builds, and its library answers every call
   (reader_writes_no_book, mini_no_book and mini_no_book_library)
-- base tests: the two bases of data_reader/bases against the fixture data and its datasets, a base that
-  marks two word lists of `all` to annotate, a base that declares one mark or none, and a refusal for
-  each reason a file is no base the reader can take: other than the one matchable, names that are no
+- base tests: the two bases of data_reader/data/lists against the fixture data and its datasets, a base
+  that marks two word lists of `all` to annotate, a base that declares one mark or none, and a refusal
+  for each reason a file is no base the reader can take: other than the one matchable, names that are no
   strings, a property that is no mark, no `base` attribute, no entry, a mark that is no 0 or 1, a name
   that is neither a dataset's nor a book's (a folder of the data directory among them) or is both's, a
   mark on a book, and an entry listed twice. reader_refuses_base: data_reader stops at such a file before
   it writes anything
-- options tests for `--base` (a path, one from the current directory, a name that is no path, no file,
-  with `-r` and with `-f`), for the long names of `-r` and `-f`, and for each option that is gone;
-  base_required tests: a build from nothing without `--base` stops and leaves a build directory as it
-  was; no_base_refuses tests: `-r` and `-f` stop at a build directory that keeps no base; fresh_start
-  tests for the line a build from nothing says and the base it keeps; mini_base, mini_text_base and
-  mini_q_base: a mini build keeps its base in its build directory and beside its library, through every
-  run that goes on with it
+- options tests for `--bake` (a path, no name, a list neither the root nor the fill holds, `-r` and
+  `-f` without it), for the long names of `-r` and `-f`, and for each option that is gone;
+  program_alone tests: build_and_install.py without `--bake` builds the program alone and leaves a
+  base's folder as it was; no_base_refuses tests: `-r` and `-f` stop at a build directory that keeps
+  no list; fresh_start tests for the line a build from nothing says and the list it keeps; mini_base,
+  mini_text_base and mini_q_base: a mini build keeps its list in its build directory and beside its
+  library, through every run that goes on with it
 - scripts/build_toolchain.py builds the pinned toolchain, LLVM 23.1.6 (clang, lld, the LLVM libraries,
   libc++, libc++abi and libunwind), once per root into `<root>/toolchain/`, under a name made of its
   version and settings: it downloads the source release (or takes `--tarball`), checks its sha256 and
@@ -107,9 +159,8 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   but its tables, and gives back the library built without the word
 - arrays test: libmatchmaker gives each generated array and each shift the ints of its own file
 - mini_build_compiles finds each source of the libraries compiled once, each leaf among them.
-  mini_folders and mini_q_folders: a mini build keeps to its build directory and its install directory,
-  and one that starts fresh removes the `<build_dir>_stage_0` a build in two stages left.
-  two_stage_refuses tests: `-r` stops at a build made in two stages before anything is built.
+  mini_folders and mini_q_folders: a mini root holds what a root holds, its base's folder the build
+  directory, `newest` and the slots, and a slot an install whole with `about`.
   generator_keeps_arrays: generate_code.py removes the source and the symbols header of a leaf that is
   no longer listed and keeps what the data reader wrote beside them
 - mini_stopped: `-r` on a mini build compiles nothing; `-r -f` is stopped while the data reader runs,
@@ -181,12 +232,12 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   back byte for byte, in its text and through a header, and finds each dataset's synonyms and antonyms
   among its words. import_full and import_full_round_trips (full_data) do the same over all of
   data_reader/data. Each folder of datasets is emptied before it is written
-- mini_q_library compares a dump of the library a mini build with `--base=q` installs with
+- mini_q_library compares a dump of the library a mini build with `--bake=q` installs with
   test/fixtures/reader/expected/mini_library_q, as mini_library does for the mini build
 - build_and_install.py builds import_datasets beside the data reader and runs it before the
-  reader: each source is written as a dataset into `datasets` of the workspace, from the unpacked
-  archives or from `--data-dir`, and a source the importers refuse stops the build. mini_datasets and
-  mini_q_datasets find in a mini build and in one with `--base=q` the datasets of
+  reader: each source is written as a dataset into `datasets` of the workspace, from the data as the
+  reader's build unpacked it, and a source the importers refuse stops the build. mini_datasets and
+  mini_q_datasets find in a mini build and in one with `--bake=q` the datasets of
   test/fixtures/importers/expected
 - dataset::Contributions::load() reads a dataset back: its words in the file's order, each synonym and
   antonym as the position of a word of the same dataset, and its attributes. It refuses a file that is
@@ -279,18 +330,34 @@ other entry is the library's. Each release is tagged vX.Y.Z.
 - completable: `:curses`, there since its 1.6.0, is `:go words`, with no alias. `:go` takes the name of an
   interface, `words` or `books`, and with no name, or one it doesn't know, lists those that can open
   in this run; `:books` stays the list of books
-- build_and_install.py builds in one of three ways, and its usage text leads with them: with `--base`
-  from nothing, removing the build directory first; with `-r` incrementally, compiling what is out of
-  date; with `-f` incrementally and reading the data again. A library from nothing needs `--base`:
-  build_and_install.py without it, which built the whole dictionary, builds the program alone, says
-  where it is and names the bases that come with matchmaker. `-r` is `--incremental` (was `--retain`)
-  and `-f` is `--fresh-data` (was `--force_stage_1`). `-f` implies `-r`: `-f` alone, which built from
-  nothing, goes on with the build directory
+- build_and_install.py builds a library in one of three ways, and its usage text leads with them: with
+  `--bake=<list>` alone from nothing, removing the base's build directory first; with `-r`
+  incrementally, compiling what is out of date; with `-f` incrementally and reading the data again. A
+  library needs `--bake=<list>`: build_and_install.py without it, which built the whole dictionary,
+  builds the program alone, says where it is and names the lists that come with matchmaker, and `-r`
+  or `-f` without it stops the script. `-r` is `--incremental` (was `--retain`) and `-f` is
+  `--fresh-data` (was `--force_stage_1`). `-f` implies `-r`: `-f` alone, which built from nothing,
+  goes on with the build directory
+- build_and_install.py reads the options of its own, which are `--root`, `-S`, `-j`, `-d`, `-s` and
+  `-D`, and hands every other argument to the program it builds, which builds the library. It names
+  the arguments it hands over, on one line a shell can read back, before it makes the toolchain whole,
+  and it looks for the list of `--bake` first (handover tests). Without `--bake` it builds the program
+  alone and names the arguments it left unread (options_unread). Without `-s` it hands the tests of
+  its tree to the program as `--tests`. The program refuses an argument it
+  doesn't have with `invalid argument: <argument>` and the exit status 1, where the script printed
+  getopt's line and its usage. Each letter the program reads is an argument of its own: `-r -e`, where
+  `-re` also worked. The tests of a bake's options run the program
+- The data reader's build finds the archives of the data's folder, where its CMake file listed five by
+  name. mini_q builds from the fixture data packed as `data_reader/data` is (mini_q_data)
+- A bake builds matchable into its build directory, in `matchable_install`, where the data reader and
+  the libraries find it whichever slot the run installs into, and installs it into the slot with them
+- The bases of the tree lie in `data_reader/data/lists`, where a fill finds them with the data
+  (`data_reader/bases` before)
 - Every build installs under the same names, `lib/matchmaker` and `include/matchmaker`, whatever its
-  base: a build with `-q` installed as `matchmaker_q`. `-b` and `-i` say where a build lives, and a
-  program picks its matchmaker by path
-- `-r` and `-f` stop, before anything is built, at a build directory that keeps no base, one made before
-  a build kept its base or one that isn't there, and say to build from nothing. `-r` on a build
+  list: a build with `-q` installed as `matchmaker_q`. A base lies in its root under its list's name,
+  and a program picks its matchmaker by path
+- `-r` and `-f` stop, before anything is built, at a build directory that keeps no list, one made before
+  a build kept its list or one that isn't there, and say to build from nothing. `-r` on a build
   directory that wasn't there built from nothing
 - The data reader reads what a base lists, where its tasks named each source and its arguments chose
   which of them add words. It has one task, `reading`, that runs for each dataset the base lists
@@ -371,14 +438,13 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   the header of the leaf it joins and the arrays. mm_synonyms(), mm_antonyms() and mm_embedded() are
   O(1) where they searched for the term's leaf. The mm_* answers are unchanged
 - A build is one stage in one build directory, where it was two stages in two. build_and_install.py
-  builds matchable once, runs the data reader into the one workspace, `<build_dir>/workspace` (the
-  datasets, the leaves and the generated arrays), and compiles and links every library from it: each
+  builds matchable once, runs the data reader into the one workspace, `workspace` in the build
+  directory (the datasets, the leaves and the generated arrays), and compiles and links every library
+  from it: each
   leaf and each source of libmatchmaker is compiled once, and no stage 0 library is built for a reader
   to ask. `<build_dir>_stage_0` is gone, and the tests, the data reader and matchable build in folders
   of the build directory. The install holds what it held. scripts/generate_code.py keeps the folders
   among the leaves' sources, where the reader's arrays are
-- `-r` stops at a build made in two stages, which has a `<build_dir>_stage_0`, and says to start
-  fresh; a build that starts fresh removes that directory with the build directory
 - The data reader finds embedded terms by looking up the pieces that end where a piece may end, in
   place of a scan back through the dictionary from each term, an mm_at call per term passed. A term with
   no separator is never looked up
@@ -388,8 +454,8 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   header is as it was. A dataset that doesn't load stops it with the reason. It still reads the books
   from the data
 - The two words the reader added by hand while saving are the dataset `shtroizel`, written by
-  hand and kept beside the sources as data_reader/data/shtroizel; a `--data-dir` holds its own. Each
-  base of data_reader/bases lists it, so every library has its words, as before
+  hand and kept beside the sources as data_reader/data/shtroizel; a fill brings it into a root. Each
+  base of data_reader/data/lists lists it, so every library has its words, as before
 - The data reader reads the datasets directory alone: build_and_install.py runs bake_datasets after
   import_datasets, which bakes `shtroizel` there as it is, and a name in both folders is the bake's
   refusal (bake_refuses_imported_name, in place of base_refuses_two_directories). base::load() and
@@ -408,7 +474,7 @@ other entry is the library's. Each release is tagged vX.Y.Z.
 - The expected files of the reader_words tests list each word without its bucket
 - The Crumbs keys are the Crumbs hints. The file is someone's notes on the book's terms, helpful and no
   authority, and "key" stays the name of a word's sort key. It is `hints/hints` in
-  data_reader/data/Crumbs/Crumbs.tar.gz, where it was `keys/keys`, and a `--data-dir` holds it under
+  data_reader/data/Crumbs/Crumbs.tar.gz, where it was `keys/keys`, and data of your own holds it under
   the same name. Its datasets are `crumbs-hints` (`Crumbs Hints`) and `crumbs-hint-definitions`
   (`Crumbs Hint Definitions`), written by import_crumbs_hints. No library changes
 - The data reader takes its links from the datasets import_datasets writes, where the stage 1 reader
@@ -436,7 +502,7 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   sources, so the datasets are imported and the leaves written again too, and the workspace is written
   anew. A file the workspace gets with what it held keeps its time: the same data compiles nothing
   again, and moved book text only the arrays that hold it, as before
-- A run that writes the workspace anew keeps the earlier one beside it (`<build_dir>/workspace_before`)
+- A run that writes the workspace anew keeps the earlier one beside it (`workspace_before`)
   until the new one is whole, and the next run puts it back when it finds it. So a run that is stopped,
   or whose data reader fails, leaves the workspace as it was: `-r` goes on from it and compiles
   nothing again, and `-r -f` compiles only what changed. A build that starts fresh and is stopped
@@ -444,12 +510,12 @@ other entry is the library's. Each release is tagged vX.Y.Z.
 - The tests of the data reader have the one label `reader` and names that begin with `reader_`, where
   the labels were `reader0` and `reader1`: `reader_words_<name>` for the words the reader keeps
   (`reader0_<name>`), `reader_links` for the `reader1` test of that name, and the others without the
-  digit. They read a base where they named tasks and a dictionary mode: the bases of data_reader/bases,
+  digit. They read a base where they named tasks and a dictionary mode: the bases of data_reader/data/lists,
   and bases of test/fixtures/reader/bases that list one source. Their fixtures are test/fixtures/reader and
   test/fixtures/reader_links, and `UPDATE_EXPECTED=1 ctest -R reader_` rewrites the expected files
-- completable: built against a matchmaker that builds a base, the file that lists the datasets and the
-  books a library is built from (`--base=<file>`, which a build from nothing needs), and that installs
-  every library under the same names
+- completable: built against a matchmaker that builds a base from a list, the file that names the
+  datasets and the books a library is built from (`--bake=<list>`), and that installs every library
+  under the same names
 - diggable: the pictures of the Crumbs book lie outside this repository, in matchmaker-datasets under
   `crumbs/images/`. `-Ddiggable_images=<folder>` installs the files of that folder as diggable's
   pictures, and without it diggable is built and installed with no picture
@@ -462,8 +528,7 @@ other entry is the library's. Each release is tagged vX.Y.Z.
 - completable and diggable open their matchmaker library at run time, always, and build with no
   matchmaker installed. `-l <library>` opens one at start: completable then starts at its completion
   tab, and without it at its matchmaker tab, where a library is chosen. diggable takes `-l` beside
-  FLTK's own options. The tests that need a library load the one `-Dtest_library` names, by default
-  `matchmaker/install`'s when it is there
+  FLTK's own options. The tests that need a library load the one `-Dtest_library` names
 - completable and diggable are built by one CMake project, `program/CMakeLists.txt`, at C++20 (diggable
   was C++17) and the repository's version, with the shell, the terminal windows and the window as
   three libraries. `-Dncurses=OFF` leaves out the terminal windows and `-Dfltk=OFF` the window, in
@@ -491,9 +556,10 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   `-O3`, and a debug build (`-d`) is as it was
 - Long options are spelled with hyphens in build_and_install.py, build_toolchain.py,
   data_reader/scripts/build_and_install.py and generate_code.py, each with one spelling.
-  build_and_install.py's `--build-dir`, `--install-dir`, `--data-dir`, `--skip-tests` and
-  `--time-compiles` were `--build_dir`, `--install_dir`, `--data_dir`, `--skip_tests` and
-  `--time_compiles`, and generate_code.py's `--workspace-root` was `--workspace_root`
+  build_and_install.py's `--skip-tests` and `--time-compiles` were `--skip_tests` and
+  `--time_compiles`, the data reader's script has `--build-dir`, `--install-dir` and `--matchable-dir`
+  where the two scripts before it had `--build_dir`, `--install_dir` and `--matchable_dir`, and
+  generate_code.py's `--workspace-root` was `--workspace_root`
 - build_and_install.py and build_toolchain.py lie in `scripts/` at the top of the repository, where they
   lay in `matchmaker/scripts/`, and are run from there. A build directory made before compiles
   everything once on its next `-r`, since its commands name the library's folder by another path
@@ -503,11 +569,21 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   build_and_install.py builds the program into the root. Gone with it are its `-b` and `-i`, its `-c`,
   which named the system's clang, and the `sudo` it installed with into a folder it couldn't write. Its
   `-d` is an option of build_and_install.py
-- `-q`, `--dictionary` and `--books` in build_and_install.py: a base says which datasets add words and
-  which books are read. The base `q` of data_reader/bases builds what `-q` built, a copy of `all` with
-  `moby-word-single` and `moby-word-compound` marked `annotate_only=1` what `--dictionary=reduced` did,
-  and a base of your own any other choice. With `-q` go the `_q` it put on the build directory and on the
-  installed names (`lib/matchmaker_q`, `include/matchmaker_q`) and the cmake option `q`
+- `-b` (`--build_dir`) and `-i` (`--install_dir`) in build_and_install.py: a base is built and
+  installed in its root, in `<root>/bases/<list>`, and `--bake=<list>` names the list. A list of your
+  own lies in `<root>/data/lists` under the name `--bake` takes
+- The `sudo` a library's install fell back on in a folder it couldn't write: a base is installed into
+  its root, which the script stops at when it can't write there
+- `--data_dir` in build_and_install.py: a build reads the data of its root, which `--fill=<folder>`
+  fills. The data reader's own script has the option, as `--data-dir`
+- data_reader/stage_0/scripts/build_and_install.py and data_reader/stage_1/scripts/build_and_install.py:
+  the one data reader is built by data_reader/scripts/build_and_install.py, and `-s` (`--stage_0_dir`)
+  of the second went with the stage 0 library
+- `-q`, `--dictionary` and `--books` in build_and_install.py: a list says which datasets add words and
+  which books are read. `--bake=q` builds what `-q` built, a copy of `all` with `moby-word-single` and
+  `moby-word-compound` marked `annotate_only=1` what `--dictionary=reduced` did, and a list of your
+  own any other choice. With `-q` go the `_q` it put on the build directory and on the installed
+  names (`lib/matchmaker_q`, `include/matchmaker_q`) and the cmake option `q`
 - `-a` (`--atomic_libs`) in build_and_install.py, the `_atomic` it put on the build directory and the
   cmake option `ATOMIC_LIBS`: a library for each leaf, which hadn't built since a build took its
   matchable from the install directory

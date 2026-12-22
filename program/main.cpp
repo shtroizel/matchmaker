@@ -7,6 +7,8 @@
 #include <unistd.h>
 
 #include "Setting.h"
+#include "bake_options.h"
+#include "fill.h"
 #include "completable_shell.h"
 #include "matchable/matchable.h"
 #include "matchmaker.h"
@@ -35,6 +37,7 @@ struct Options
 };
 
 static Options options;
+static driver::BakeOptions bake_options;
 
 
 // the program's options in the order of its usage, each with the name of the value that follows it, if it
@@ -69,12 +72,15 @@ MATCHABLE_VARIANT_PROPERTY_VALUE(Option, _mns__mns_shell_mns_only, usage, "the s
 MATCHABLE_VARIANT_PROPERTY_VALUE(Option, _mns_h, usage, "print this message")
 
 
-// takes one of the program's options at argv[i], leaving the rest to FLTK
+// takes one of the program's options at argv[i], or one of a bake's, leaving the rest to FLTK
 static int take_option(int argc, char ** argv, int & i)
 {
     Option::Type const option = Option::from_string(argv[i]);
+    if (option.is_nil())
+        return driver::take_bake_option(argc, argv, i, bake_options);
+
     int const taken = option.as_value_name().empty() ? 1 : 2;
-    if (option.is_nil() || i + taken > argc)
+    if (i + taken > argc)
         return 0;
 
     std::string const value{argv[i + taken - 1]};
@@ -93,7 +99,8 @@ static int take_option(int argc, char ** argv, int & i)
 }
 
 
-static void print_usage(std::ostream & out)
+// with a refusal the usage leaves the options of a library's build to -h, so the refusal stays in sight
+static void print_usage(std::ostream & out, bool whole)
 {
     out << "usage: matchmaker [options] [borders_disabled]\n"
         << "    with no option it starts the interface open at its last exit, when that can run,\n"
@@ -124,7 +131,12 @@ static void print_usage(std::ostream & out)
 #ifdef MM_FLTK
         << "    F4, :go books   the window\n"
 #endif
-        << std::flush;
+        ;
+    if (whole)
+        driver::print_bake_usage(out);
+    else
+        out << "-h lists the options that fill the root's data and build a library\n";
+    out << std::flush;
 #ifdef MM_FLTK
     out << "FLTK's options, for the window:\n" << Fl::help << std::endl;
 #endif
@@ -148,14 +160,33 @@ int main(int argc, char ** argv)
             std::cerr << "invalid argument: " << argv[i] << std::endl;
         else
             std::cerr << "--tui-only and --shell-only together: choose one" << std::endl;
-        print_usage(std::cerr);
+        print_usage(std::cerr, false);
+        return 1;
+    }
+    if (!bake_options.problem.empty())
+    {
+        std::cerr << bake_options.problem << std::endl;
         return 1;
     }
     if (options.help)
     {
-        print_usage(std::cout);
+        print_usage(std::cout, true);
         return 0;
     }
+    std::string const bake_problem = driver::check(bake_options);
+    if (!bake_problem.empty())
+    {
+        std::cerr << bake_problem << std::endl;
+        return 1;
+    }
+    if (!bake_options.fill.empty())
+    {
+        int const filled = driver::fill(bake_options.fill);
+        if (filled != 0 || !bake_options.asked)
+            return filled;
+    }
+    if (bake_options.asked)
+        return driver::bake(bake_options.bake);
 
 #ifdef MM_FLTK
     prepare_window();

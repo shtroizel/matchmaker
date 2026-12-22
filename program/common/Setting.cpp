@@ -1,10 +1,10 @@
 #include "Setting.h"
 
 #include <filesystem>
-#include <system_error>
 #include <tuple>
 
 #include "matchable/MatchableMaker.h"
+#include "root.h"
 
 
 
@@ -12,11 +12,8 @@ namespace
 {
     std::string settings_file()
     {
-        std::error_code ec;
-        std::filesystem::path const bin = std::filesystem::read_symlink("/proc/self/exe", ec).parent_path();
-        if (ec || bin.filename() != "bin")
-            return {};
-        return (bin.parent_path() / "settings").string();
+        std::filesystem::path const root = program_root();
+        return root.empty() ? std::string{} : (root / "settings").string();
     }
 }
 

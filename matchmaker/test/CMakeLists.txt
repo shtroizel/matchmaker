@@ -254,12 +254,12 @@ set(READER_EXPECTED ${FIXTURES}/reader/expected)
 set(READER_DATASETS ${FIXTURES}/importers/expected)
 
 
-# base_<name>: the bases of data_reader/bases, read against the fixture's datasets: each one's name, and
-# its entries in listed order with what each names and its marks
+# base_<name>: the bases of data_reader/data/lists, read against the fixture's datasets: each one's name,
+# and its entries in listed order with what each names and its marks
 # (test/fixtures/bases/expected/<name>). base_reduced is all with two of its word lists marked
 # annotate_only, base_small declares the one mark it uses and lists no book, and base_unmarked declares
 # none
-set(BASES ${MATCHMAKER_ROOT}/data_reader/bases)
+set(BASES ${MATCHMAKER_ROOT}/data_reader/data/lists)
 set(BASE_FIXTURES ${FIXTURES}/bases)
 set(READER_BASES ${FIXTURES}/reader/bases)
 add_executable(base_check base_check.cpp)
@@ -340,8 +340,8 @@ set_tests_properties(base_refuses_stops PROPERTIES LABELS reader WILL_FAIL TRUE)
 
 # reader_words_<name>: the words the data reader keeps from the fixture data and its datasets for the
 # entries of a base, with their properties (test/fixtures/reader/expected/<name>): for the bases of
-# data_reader/bases, and for bases of test/fixtures/reader/bases, which list one source each or, reduced,
-# what all lists with two word lists that annotate
+# data_reader/data/lists, and for bases of test/fixtures/reader/bases, which list one source each or,
+# reduced, what all lists with two word lists that annotate
 function(add_reader_words_test name base)
     add_test(
         NAME reader_words_${name}
@@ -569,7 +569,7 @@ set_tests_properties(reader_round_trip_grown PROPERTIES
 
 
 # full_data: the words the data reader keeps from all of data_reader/data and the datasets import_full
-# and bake_full write from it, by each base of data_reader/bases and by the tests' base reduced;
+# and bake_full write from it, by each base of data_reader/data/lists and by the tests' base reduced;
 # reader_full.py checks how the three relate and prints counts compared with expected/full
 set(FULL_DATA ${CMAKE_CURRENT_BINARY_DIR}/full_data)
 set(IMPORT_FULL ${CMAKE_CURRENT_BINARY_DIR}/import_full)
@@ -915,10 +915,28 @@ set_tests_properties(import_full_round_trips PROPERTIES LABELS full_data FIXTURE
 
 
 
-# the build scripts take each long option that has a value in its --name=value form, and
-# build_and_install.py refuses options it doesn't have
+# the build scripts take each long option that has a value in its --name=value form. build_and_install.py
+# reads its own options and hands every other argument to the program it builds, which reads them when it
+# bakes a library and refuses what it doesn't have. The tests of those start the program that
+# options_root_program builds into OPTIONS_ROOT, further down, and keep the names they had when the script
+# read every option
 get_filename_component(REPOSITORY ${MATCHMAKER_ROOT}/.. ABSOLUTE)
 set(BUILD_AND_INSTALL ${REPOSITORY}/scripts/build_and_install.py)
+set(OPTIONS_ROOT ${CMAKE_CURRENT_BINARY_DIR}/options_root)
+set(BAKING_PROGRAM ${OPTIONS_ROOT}/bin/matchmaker)
+# add_program_test(<name> <argument>...): starts that program with the arguments
+function(add_program_test name)
+    add_test(NAME ${name} COMMAND ${BAKING_PROGRAM} ${ARGN})
+    set_tests_properties(${name} PROPERTIES LABELS options FIXTURES_REQUIRED options_root TIMEOUT 60)
+endfunction()
+# add_program_refuses_test(<name> <argument>...): the program names the first argument, which is none of
+# its options, in its first line
+function(add_program_refuses_test name argument)
+    add_program_test(options_refuse_${name} ${argument} ${ARGN} -h)
+    set_tests_properties(options_refuse_${name} PROPERTIES
+        PASS_REGULAR_EXPRESSION "^invalid argument: ${argument}\n"
+    )
+endfunction()
 include(ProcessorCount)
 ProcessorCount(processor_count)
 if (processor_count EQUAL 0)
@@ -934,146 +952,155 @@ set(SHELL_PROGRAM
 set(REFUSED_ROOT ${CMAKE_CURRENT_BINARY_DIR}/refused_root)
 add_test(
     NAME options_long_values
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --jobs=2 --build-dir=b --install-dir=i --debug
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --jobs=2 --debug
             --time-compiles=t --linker=lld --leaf-budget=10 --array-budget=100 --array-form=text
-            --system-compiler --base=${BASES}/q --root=r --skip-tests --data-dir=d --export -h
+            --system-compiler --bake=q --root=r --skip-tests --fill=f --export -h
 )
-# options_base_relative: --base takes the path of a base's file, here one from the current directory
+# options_long_values_program: the program takes each long option of a bake
+add_program_test(options_long_values_program --jobs=2 --debug
+    --time-compiles=t --linker=lld --leaf-budget=10 --array-budget=100 --array-form=text
+    --system-compiler --bake=q --fill=${FIXTURES} --tests=t --export --incremental --fresh-data -h
+)
+# options_usage_bake: the program's usage lists a bake's options
+add_program_test(options_usage_bake -h)
+set_tests_properties(options_usage_bake PROPERTIES
+    PASS_REGULAR_EXPRESSION
+        "--fill=<folder>.*--bake=<list>.*-r, --incremental.*--tests=<dir>.*--time-compiles=<file>"
+)
+# options_usage_moved: the usage of -r says what comes first in a root that was moved
+add_program_test(options_usage_moved -h)
+set_tests_properties(options_usage_moved PROPERTIES
+    PASS_REGULAR_EXPRESSION "-r, --incremental.*in a root that was moved.*-f, --fresh-data"
+)
+# options_refuse_briefly: a refusal names the argument and leaves a bake's options to -h
+add_program_refuses_test(briefly --no-such-option)
+set_tests_properties(options_refuse_briefly PROPERTIES FAIL_REGULAR_EXPRESSION "--leaf-budget")
+# options_bake_refuses_path: --bake takes the name of a list of the root's data, and a path is none.
+# The script, which looks at the name before it builds anything, says the same
+add_program_test(options_bake_refuses_path --bake=lists/q -h)
 add_test(
-    NAME options_base_relative
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --base=small -h
-    WORKING_DIRECTORY ${BASE_FIXTURES}/accepted
+    NAME options_bake_refuses_path_script
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -S --root=${REFUSED_ROOT} --bake=lists/q
 )
-set_tests_properties(options_base_relative PROPERTIES LABELS options)
+set_tests_properties(options_bake_refuses_path_script PROPERTIES LABELS options)
+set_tests_properties(options_bake_refuses_path options_bake_refuses_path_script PROPERTIES
+    PASS_REGULAR_EXPRESSION
+        "^--bake takes the name of a list, a file of <root>/data/lists: lists/q is no name\n"
+)
 add_test(
     NAME options_long_values_reader
     COMMAND ${Python3_EXECUTABLE} ${MATCHMAKER_ROOT}/data_reader/scripts/build_and_install.py
-            --build-dir=b --install-dir=i --matchable-dir=m --jobs=2 --incremental -h
+            --build-dir=b --install-dir=i --matchable-dir=m --jobs=2 --incremental --data-dir=d -h
 )
-# options_incremental_names: build_and_install.py takes the long names of -r and -f
-add_test(
-    NAME options_incremental_names
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --incremental --fresh-data -h
-)
-set_tests_properties(options_incremental_names PROPERTIES LABELS options)
-add_test(NAME options_refuse_m COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -m -h)
-add_test(
-    NAME options_time_compiles_needs_file
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --time-compiles
-)
+# options_incremental_names: the program takes the long names of -r and -f
+add_program_test(options_incremental_names --incremental --fresh-data -h)
+add_program_refuses_test(m -m)
+add_program_test(options_time_compiles_needs_file --time-compiles)
 set_tests_properties(options_time_compiles_needs_file PROPERTIES
-    LABELS options
-    PASS_REGULAR_EXPRESSION "^option --time-compiles requires argument"
+    PASS_REGULAR_EXPRESSION "^invalid argument: --time-compiles\n"
 )
-
-add_test(
-    NAME options_linker_needs_name
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --linker
-)
+add_program_test(options_linker_needs_name --linker)
 set_tests_properties(options_linker_needs_name PROPERTIES
-    LABELS options
-    PASS_REGULAR_EXPRESSION "^option --linker requires argument"
+    PASS_REGULAR_EXPRESSION "^invalid argument: --linker\n"
 )
-add_test(
-    NAME options_leaf_budget_needs_number
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --leaf-budget=ten -h
-)
+add_program_test(options_leaf_budget_needs_number --leaf-budget=ten -h)
 set_tests_properties(options_leaf_budget_needs_number PROPERTIES
-    LABELS options
     PASS_REGULAR_EXPRESSION "^--leaf-budget must be a whole number of at least 1"
 )
-
-add_test(
-    NAME options_array_budget_needs_number
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --array-budget=0 -h
-)
+add_program_test(options_array_budget_needs_number --array-budget=0 -h)
 set_tests_properties(options_array_budget_needs_number PROPERTIES
-    LABELS options
     PASS_REGULAR_EXPRESSION "^--array-budget must be a whole number of at least 1"
 )
-add_test(
-    NAME options_array_form_needs_form
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --array-form=asm -h
-)
+add_program_test(options_array_form_needs_form --array-form=asm -h)
 set_tests_properties(options_array_form_needs_form PROPERTIES
-    LABELS options
     PASS_REGULAR_EXPRESSION "^--array-form must be binary or text"
 )
-
-add_test(NAME options_refuse_c COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -c -h)
-set_tests_properties(options_refuse_c PROPERTIES
-    LABELS options
-    PASS_REGULAR_EXPRESSION "^option -c not recognized"
+# options_refuse_<option>: the option that kept the leaves, the options a base replaced, the one that
+# built a library per leaf, the earlier long names of -r and -f, and the one that named a toolchain
+# outside the root
+add_program_refuses_test(retain_leaves --retain_leaves)
+add_program_refuses_test(q -q)
+add_program_refuses_test(toolchain --toolchain=t)
+add_program_refuses_test(long_q --q)
+add_program_refuses_test(dictionary --dictionary=all)
+add_program_refuses_test(books --books=all)
+add_program_refuses_test(a -a)
+add_program_refuses_test(atomic_libs --atomic_libs)
+add_program_refuses_test(retain --retain)
+add_program_refuses_test(force_stage_1 --force_stage_1)
+add_program_test(options_bake_needs_name --bake)
+set_tests_properties(options_bake_needs_name PROPERTIES
+    PASS_REGULAR_EXPRESSION "^invalid argument: --bake\n"
 )
-add_test(NAME options_refuse_l COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -l -h)
-set_tests_properties(options_refuse_l PROPERTIES
-    LABELS options
-    PASS_REGULAR_EXPRESSION "^option -l not recognized"
-)
+# options_bake_refuses_no_list: the script looks for the list before it builds anything, in the root's
+# data and in the data a fill brings, and names the lists that come with matchmaker. The program's own
+# refusal, after a fill, is fill_no_list
 add_test(
-    NAME options_refuse_retain_leaves
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --retain_leaves -h
+    NAME options_bake_refuses_no_list
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -S --root=${REFUSED_ROOT} --bake=quick
 )
-set_tests_properties(options_refuse_retain_leaves PROPERTIES
-    LABELS options
-    PASS_REGULAR_EXPRESSION "^option --retain_leaves not recognized"
-)
-# options_refuse_<option>: the options a base replaced, the one that built a library per leaf, the
-# earlier long names of -r and -f, and the one that named a toolchain outside the root
-function(add_option_gone_test name option)
-    add_test(NAME options_refuse_${name} COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} ${ARGN} -h)
-    set_tests_properties(options_refuse_${name} PROPERTIES
-        LABELS options
-        PASS_REGULAR_EXPRESSION "^option ${option} not recognized"
-    )
-endfunction()
-add_option_gone_test(q -q -q)
-add_option_gone_test(toolchain --toolchain --toolchain=t)
-add_option_gone_test(long_q --q --q)
-add_option_gone_test(dictionary --dictionary --dictionary=all)
-add_option_gone_test(books --books --books=all)
-add_option_gone_test(a -a -a)
-add_option_gone_test(atomic_libs --atomic_libs --atomic_libs)
-add_option_gone_test(retain --retain --retain)
-add_option_gone_test(force_stage_1 --force_stage_1 --force_stage_1)
-add_test(NAME options_base_needs_name COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --base)
-set_tests_properties(options_base_needs_name PROPERTIES
-    LABELS options
-    PASS_REGULAR_EXPRESSION "^option --base requires argument"
-)
-# options_base_refuses_name: a base's name is no path to its file, and the script names the bases that
-# come with matchmaker by theirs
-add_test(
-    NAME options_base_refuses_name
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --base=q -h
-    WORKING_DIRECTORY ${FIXTURES}
-)
-set_tests_properties(options_base_refuses_name PROPERTIES
+set_tests_properties(options_bake_refuses_no_list PROPERTIES
     LABELS options
     PASS_REGULAR_EXPRESSION
-        "^--base must name a base's file: no file at q\n.*data_reader/bases/all\n.*data_reader/bases/q\n"
+        "^no list quick in ${REFUSED_ROOT}/data/lists or in [^\n]*/data_reader/data/lists\n.*: all, q\n"
 )
+# options_bake_refuses_no_list_filled: the data a fill brings is that of the last --fill among the
+# arguments the script hands over, and the script looks for the list there
 add_test(
-    NAME options_base_refuses_no_file
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --base=${BASES}/quick -h
+    NAME options_bake_refuses_no_list_filled
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -S --root=${REFUSED_ROOT} --bake=quick
+            --fill=${CMAKE_CURRENT_BINARY_DIR} --fill=${FIXTURES}
 )
-set_tests_properties(options_base_refuses_no_file PROPERTIES
+set_tests_properties(options_bake_refuses_no_list_filled PROPERTIES
     LABELS options
-    PASS_REGULAR_EXPRESSION "^--base must name a base's file: no file at ${BASES}/quick"
+    PASS_REGULAR_EXPRESSION "^no list quick in ${REFUSED_ROOT}/data/lists or in ${FIXTURES}/lists\n"
 )
+# options_incremental_needs_bake_<option>: -r and -f go on with the build of the base --bake names, and
+# the script and the program refuse them without it. A program that took one would build, so each test
+# has a minute
 foreach(option r f)
     add_test(
-        NAME options_base_refuses_${option}
-        COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --base=${BASES}/q -${option} -S
-                -b ${CMAKE_CURRENT_BINARY_DIR}/options_base_refuses --root=${REFUSED_ROOT}
+        NAME options_incremental_needs_bake_${option}_script
+        COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -S --root=${REFUSED_ROOT} -${option}
     )
-    # a script that took the base would build it, so the test has a minute
-    set_tests_properties(options_base_refuses_${option} PROPERTIES
+    set_tests_properties(options_incremental_needs_bake_${option}_script PROPERTIES
         LABELS options
-        PASS_REGULAR_EXPRESSION "^--base is for a build from nothing"
-        TIMEOUT 60
+        PASS_REGULAR_EXPRESSION "^-${option} is for building a library: --bake=<list> asks for one\n"
     )
 endforeach()
+add_program_test(options_incremental_needs_bake_r -r -S)
+set_tests_properties(options_incremental_needs_bake_r PROPERTIES
+    PASS_REGULAR_EXPRESSION "^--incremental is for building a library: --bake=<list> asks for one\n"
+)
+add_program_test(options_incremental_needs_bake_f -f -S)
+set_tests_properties(options_incremental_needs_bake_f PROPERTIES
+    PASS_REGULAR_EXPRESSION "^--fresh-data is for building a library: --bake=<list> asks for one\n"
+)
+# options_jobs_needs_number: the script reads -j for the toolchain and the program, and the program reads
+# it again for a bake
+add_program_test(options_jobs_needs_number_program --jobs=many -h)
+set_tests_properties(options_jobs_needs_number_program PROPERTIES
+    PASS_REGULAR_EXPRESSION "^--jobs must be a whole number of at least 1"
+)
+# what the program says of a bake's options before it builds anything: one that asks for no library, a
+# program the system compiler built asked to bake with a toolchain, and a bake with no data
+add_program_test(options_bake_needs_asking --export)
+set_tests_properties(options_bake_needs_asking PROPERTIES
+    PASS_REGULAR_EXPRESSION "^--export is for building a library: --bake=<list> asks for one\n"
+)
+add_program_test(options_bake_needs_toolchain --bake=q)
+set_tests_properties(options_bake_needs_toolchain PROPERTIES
+    PASS_REGULAR_EXPRESSION "^this program was built by the system's compiler"
+)
+# options_refuse_data_dir: the data's folder is the root's, and a fill's origin is named with --fill
+add_program_refuses_test(data_dir --data-dir=d)
+# options_refuse_<option>: the options a root's bases replaced, which named a base's file, its build
+# directory and its install directory
+add_program_refuses_test(base --base=q)
+add_program_refuses_test(build_dir --build-dir=b)
+add_program_refuses_test(b -b)
+add_program_refuses_test(install_dir --install-dir=i)
+add_program_refuses_test(i -i)
 add_test(
     NAME options_jobs_needs_number
     COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --jobs=many --root=${REFUSED_ROOT}
@@ -1095,6 +1122,18 @@ set_tests_properties(options_usage_root PROPERTIES
     LABELS options
     PASS_REGULAR_EXPRESSION "--root=<folder>.*/shtroizel.*<root>/bin/matchmaker.*-D<name>=<value>"
 )
+# and that a root can be moved
+add_test(NAME options_usage_root_moved COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -h)
+set_tests_properties(options_usage_root_moved PROPERTIES
+    LABELS options
+    PASS_REGULAR_EXPRESSION "--root=<folder>.*a root can be moved.*-D<name>=<value>"
+)
+# version: the program and the library name one version, which is above the changelog's last release
+# while the changelog lists something removed since (version_check.py)
+add_test(
+    NAME version
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/version_check.py ${REPOSITORY}
+)
 
 # root_<scenario>: the root build_and_install.py builds into, which its first line names and says why:
 # the user's for a main worktree, for a release and for a submodule, one of its own for a linked
@@ -1110,10 +1149,11 @@ foreach(scenario main release submodule linked named relative empty locked read_
 endforeach()
 
 # options_root: a root that holds the program, built by the system compiler, for the tests of what the
-# script says once the program is built. options_root_program builds it, with no library asked for, and
-# the script says where the program is. options_root_starts starts that program, and
-# options_root_defines finds no terminal windows among its options, the -D having reached its cmake
-set(OPTIONS_ROOT ${CMAKE_CURRENT_BINARY_DIR}/options_root)
+# script says once the program is built and of the options the program reads. options_root_program
+# builds it, with no library asked for, and the script says where the program is. options_root_starts
+# starts that program, and options_root_defines finds no terminal windows among its options, the -D having
+# reached its cmake. options_unread: the script names the arguments it leaves unread when no library is
+# asked for
 add_test(
     NAME options_root_program
     COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -S -j ${MINI_BUILD_JOBS} --root=${OPTIONS_ROOT}
@@ -1132,39 +1172,87 @@ set_tests_properties(options_root_defines PROPERTIES
 set_tests_properties(options_root_starts options_root_defines PROPERTIES
     LABELS root FIXTURES_REQUIRED options_root TIMEOUT 60
 )
+add_test(
+    NAME options_unread
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -S -j ${MINI_BUILD_JOBS} --root=${OPTIONS_ROOT}
+            --export --leaf-budget=7
+)
+set_tests_properties(options_unread PROPERTIES
+    LABELS options FIXTURES_REQUIRED options_root RESOURCE_LOCK options_root TIMEOUT 1800
+    PASS_REGULAR_EXPRESSION
+        "\nno library is asked for.*: --export --leaf-budget=7\n.*\nthe program is built: "
+)
 
-# two_stage_refuses_<options>: build_and_install.py stops when -r would continue a build made in two
-# stages, which kept a second folder beside its build directory, and says to start fresh
-function(add_two_stage_refuses_test name build_dir_name)
+# handover_<scenario>: the script names the arguments it hands to the program before it makes the
+# toolchain whole, the tests of its tree among them unless -s (handover_check.py)
+foreach(scenario tests skipped)
     add_test(
-        NAME two_stage_refuses_${name}
-        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/two_stage_check.py ${BUILD_AND_INSTALL}
-                ${CMAKE_CURRENT_BINARY_DIR}/two_stage_refuses_${name} ${build_dir_name} ${ARGN}
+        NAME handover_${scenario}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/handover_check.py ${BUILD_AND_INSTALL}
+                ${CMAKE_CURRENT_BINARY_DIR}/handover_${scenario} ${scenario}
     )
-    set_tests_properties(two_stage_refuses_${name} PROPERTIES LABELS options)
-endfunction()
-add_two_stage_refuses_test(r build -r)
-add_two_stage_refuses_test(r_f build -r -f)
+    set_tests_properties(handover_${scenario} PROPERTIES LABELS options SKIP_RETURN_CODE 77 TIMEOUT 120)
+endforeach()
 
-# no_base_refuses_<option>_<scenario>: build_and_install.py -r, and -f, stops at a build directory that
-# keeps no base, one made before a build kept its base or one that isn't there, and says to build from
-# nothing
+# fill_<scenario>: the program fills its root's data from the folder --fill names, a file where its bytes
+# differ and a list where the root has none of that name, and a bake reads the root's data alone: the
+# list it is asked for from there, and with -r the one its build directory keeps (fill_check.py).
+# options_bake_needs_data is the scenario of a bake in a root with no data
+foreach(scenario whole again changed own_kept list_kept last_one refuses_missing refuses_file no_root
+                 then_bakes no_list kept_list)
+    add_test(
+        NAME fill_${scenario}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/fill_check.py ${BAKING_PROGRAM}
+                ${CMAKE_CURRENT_BINARY_DIR}/fill_${scenario} ${scenario} ${BASES}/q
+    )
+endforeach()
+add_test(
+    NAME options_bake_needs_data
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/fill_check.py ${BAKING_PROGRAM}
+            ${CMAKE_CURRENT_BINARY_DIR}/options_bake_needs_data bake_needs_data ${BASES}/q
+)
+set_tests_properties(
+    fill_whole fill_again fill_changed fill_own_kept fill_list_kept fill_last_one fill_refuses_missing
+    fill_refuses_file fill_no_root fill_then_bakes fill_no_list fill_kept_list options_bake_needs_data
+    PROPERTIES LABELS options FIXTURES_REQUIRED options_root TIMEOUT 120
+)
+
+# tests_before_<scenario>: the program builds and runs the tests it is given before it builds a library
+# from nothing, each but those labeled mini_build, and builds nothing of the library when one fails
+# (tests_before_check.py)
+foreach(scenario passing failing)
+    add_test(
+        NAME tests_before_${scenario}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests_before_check.py ${BAKING_PROGRAM}
+                ${CMAKE_CURRENT_BINARY_DIR}/tests_before_${scenario} ${FIXTURES}/tests_before/${scenario}
+                ${BASES}/q ${READER_DATA} ${scenario}
+    )
+    set_tests_properties(tests_before_${scenario} PROPERTIES
+        LABELS options FIXTURES_REQUIRED options_root TIMEOUT 300
+    )
+endforeach()
+
+# no_base_refuses_<option>_<scenario>: the program with --bake=<list> and -r, or -f, stops at a build
+# directory that keeps no list, one that holds a workspace alone or one that isn't there, and says that
+# --bake=<list> alone builds from nothing
 foreach(option r f)
     foreach(scenario there missing)
         add_test(
             NAME no_base_refuses_${option}_${scenario}
             COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/no_base_check.py
-                    ${BUILD_AND_INSTALL}
+                    ${BAKING_PROGRAM}
                     ${CMAKE_CURRENT_BINARY_DIR}/no_base_refuses_${option}_${scenario} ${scenario}
                     -${option}
         )
-        set_tests_properties(no_base_refuses_${option}_${scenario} PROPERTIES LABELS options)
+        set_tests_properties(no_base_refuses_${option}_${scenario} PROPERTIES
+            LABELS options FIXTURES_REQUIRED options_root
+        )
     endforeach()
 endforeach()
 
-# program_alone_<scenario>: build_and_install.py without -r, -f and --base builds the program and stops:
-# it says where the program is, that --base builds a library, and names the bases of
-# data_reader/bases, and a build directory that is there stays as it was
+# program_alone_<scenario>: build_and_install.py without --bake builds the program and stops: it says
+# where the program is, that --bake=<list> builds a library, and names the lists of
+# data_reader/data/lists, and a base's folder that is there stays as it was
 foreach(scenario there missing)
     add_test(
         NAME program_alone_${scenario}
@@ -1183,8 +1271,7 @@ foreach(scenario there missing)
     add_test(
         NAME fresh_start_${scenario}
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/fresh_start_check.py
-                ${BUILD_AND_INSTALL} ${OPTIONS_ROOT} ${CMAKE_CURRENT_BINARY_DIR}/fresh_start_${scenario}
-                ${scenario}
+                ${BUILD_AND_INSTALL} ${OPTIONS_ROOT} ${scenario}
     )
     set_tests_properties(fresh_start_${scenario} PROPERTIES
         LABELS options FIXTURES_REQUIRED options_root RESOURCE_LOCK options_root
@@ -1232,9 +1319,9 @@ set_tests_properties(toolchain_root_needs_folder PROPERTIES
 )
 
 # options_refuse_<script>_<option>: a long option is spelled with hyphens, and each script that takes long
-# options refuses the spelling with an underscore that an option of its had. generator_long_values: the
-# generating script takes its long options with their values, as the others' long_values tests check of
-# theirs
+# options refuses the spelling with an underscore that an option of its had; of build_and_install.py's,
+# the program refuses each. generator_long_values: the generating script takes its long options with
+# their values, as the others' long_values tests check of theirs
 function(add_underscore_gone_tests script_name script)
     foreach(option ${ARGN})
         string(REGEX REPLACE "=.*" "" name ${option})
@@ -1248,10 +1335,11 @@ function(add_underscore_gone_tests script_name script)
         )
     endforeach()
 endfunction()
-add_underscore_gone_tests(build ${BUILD_AND_INSTALL}
-    build_dir=b install_dir=i fresh_data skip_tests data_dir=d time_compiles=t leaf_budget=10
-    array_budget=100 array_form=text system_compiler
-)
+foreach(option build_dir=b install_dir=i fresh_data skip_tests data_dir=d time_compiles=t leaf_budget=10
+        array_budget=100 array_form=text system_compiler)
+    string(REGEX REPLACE "=.*" "" name ${option})
+    add_program_refuses_test(build_${name} --${option})
+endforeach()
 add_underscore_gone_tests(reader ${MATCHMAKER_ROOT}/data_reader/scripts/build_and_install.py
     build_dir=b install_dir=i matchable_dir=m
 )
@@ -1352,20 +1440,9 @@ add_test(
             ${CMAKE_CURRENT_BINARY_DIR}/time_compile
 )
 set_tests_properties(time_compile PROPERTIES LABELS time_compiles)
-add_test(
-    NAME options_refuse_memory_usage_limit
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} --memory_usage_limit -h
-)
+add_program_refuses_test(memory_usage_limit --memory_usage_limit)
 set_tests_properties(options_long_values options_long_values_reader
     PROPERTIES LABELS options
-)
-set_tests_properties(options_refuse_m PROPERTIES
-    LABELS options
-    PASS_REGULAR_EXPRESSION "^option -m not recognized"
-)
-set_tests_properties(options_refuse_memory_usage_limit PROPERTIES
-    LABELS options
-    PASS_REGULAR_EXPRESSION "^option --memory_usage_limit not recognized"
 )
 
 
@@ -1408,10 +1485,13 @@ set_tests_properties(order_word_matches_folded PROPERTIES LABELS order)
 
 
 # mini_build: the whole matchmaker build (build_and_install.py, without these tests) from the fixture
-# data, about 4 minutes; mini_library checks the library it installs and compares a dump of it with
-# expected/mini_library; mini_build_compiles checks the --time-compiles log it writes; mini_folders that
-# the build kept to its build directory and its install directory; mini_base that it keeps its base,
-# all, in its build directory and beside its library
+# data, about 4 minutes, of the list all into its root, where it has to install into the slot the base's
+# file newest didn't name (slot_check.py); mini_library checks the library it installs and compares a
+# dump of it with expected/mini_library; mini_build_compiles checks the --time-compiles log it writes;
+# mini_folders that the build kept to its root, and what the root, its bases, the base's folder and the
+# newest slot hold; mini_about what the slot's file about holds; mini_base that it keeps its list, all,
+# in its build directory and beside its library; mini_no_tree that the build read the engine's source
+# the program wrote into its build directory, and no source of the repository
 set(MINI_BUILD ${CMAKE_CURRENT_BINARY_DIR}/mini_build)
 # the pinned toolchain builds every mini build: the one MM_TOOLCHAIN names, else the one of this tree's
 # default root, which mini_toolchain_ready builds there first when it isn't there yet. A build reads its
@@ -1435,6 +1515,14 @@ set_tests_properties(mini_toolchain_ready PROPERTIES
     LABELS mini_build FIXTURES_SETUP mini_toolchain_built TIMEOUT 43200
 )
 set(MINI_ROOTS ${MINI_BUILD}/root)
+# a base lies in its root's folder bases/<list>, which holds its build directory, build, and the slots A
+# and B; the file newest there names the slot baked last. IN_NEWEST runs a command with each
+# <base's folder>/NEWEST in its arguments naming that slot (newest_slot.py), and SLOT_CHECK runs a bake and
+# checks where it installed (slot_check.py). A mini root holds the lists it bakes as its own, which
+# mini_lists, at the end of this file, puts there (root_lists.py)
+set(MINI_BASE ${MINI_BUILD}/root/bases/all)
+set(IN_NEWEST ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/newest_slot.py)
+set(SLOT_CHECK ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/slot_check.py)
 # a small budget, so the fixture words fill several leaves and routing between them is exercised
 set(MINI_LEAF_BUDGET 10)
 # so few ints per compiled file of the generated arrays that the fixture's are cut as finely as they can
@@ -1442,21 +1530,34 @@ set(MINI_LEAF_BUDGET 10)
 set(MINI_ARRAY_BUDGET 3)
 set(MINI_BUILD_COMPILES ${CMAKE_CURRENT_BINARY_DIR}/mini_build_compiles)
 add_test(NAME mini_build_compiles_clear COMMAND ${CMAKE_COMMAND} -E rm -f ${MINI_BUILD_COMPILES})
-set_tests_properties(mini_build_compiles_clear PROPERTIES LABELS mini_build FIXTURES_SETUP mini_build_start)
+# mini_left_over: the root's data holds two names that begin with a dot before the build, as a fill that
+# was stopped leaves them, and mini_root_data finds neither in what the build read
+add_test(
+    NAME mini_left_over
+    COMMAND ${CMAKE_COMMAND} -DDATA=${MINI_BUILD}/root/data -P ${CMAKE_CURRENT_SOURCE_DIR}/left_over.cmake
+)
+# mini_slots_clear: mini_build bakes a base that has no slot yet, whatever an earlier run of the suite
+# left, so it has to install into A
+add_test(
+    NAME mini_slots_clear
+    COMMAND ${CMAKE_COMMAND} -E rm -rf ${MINI_BASE}/newest ${MINI_BASE}/A ${MINI_BASE}/B
+)
+set_tests_properties(mini_build_compiles_clear mini_left_over mini_slots_clear PROPERTIES
+    LABELS mini_build FIXTURES_SETUP mini_build_start
+)
 add_test(
     NAME mini_build
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -j ${MINI_BUILD_JOBS}
-            --base=${BASES}/all
-            --data-dir=${READER_DATA} --leaf-budget=${MINI_LEAF_BUDGET}
+    COMMAND ${SLOT_CHECK} ${MINI_BASE} ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s
+            -j ${MINI_BUILD_JOBS} --bake=all
+            --fill=${READER_DATA} --leaf-budget=${MINI_LEAF_BUDGET}
             --array-budget=${MINI_ARRAY_BUDGET}
-            -b ${MINI_BUILD}/build -i ${MINI_BUILD}/install
             --root=${MINI_BUILD}/root ${SHELL_PROGRAM}
             --time-compiles=${MINI_BUILD_COMPILES}
 )
 # the link pool is sized from the leaf headers
 set_tests_properties(mini_build PROPERTIES
     LABELS mini_build
-    FIXTURES_REQUIRED "mini_build_start;mini_toolchain"
+    FIXTURES_REQUIRED "mini_build_start;mini_toolchain;mini_lists"
     FIXTURES_SETUP mini_library
     FAIL_REGULAR_EXPRESSION "the largest needs about 0 MiB"
     TIMEOUT 3600
@@ -1464,39 +1565,60 @@ set_tests_properties(mini_build PROPERTIES
 add_test(
     NAME mini_build_compiles
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_build_compiles_check.py
-            ${MINI_BUILD_COMPILES} ${MINI_BUILD}/build
+            ${MINI_BUILD_COMPILES} ${MINI_BASE}/build
 )
 add_test(
     NAME mini_folders
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_folders_check.py ${MINI_BUILD}
-            build install root
+    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_folders_check.py
+            ${MINI_BUILD} root -- ${MINI_BUILD}/root bases bin build data toolchain --
+            ${MINI_BUILD}/root/bases all -- ${MINI_BASE} build newest A B? --
+            ${MINI_BASE}/NEWEST about include lib -- ${MINI_BASE}/NEWEST/include matchable matchmaker --
+            ${MINI_BASE}/NEWEST/lib matchable matchmaker
+)
+add_test(
+    NAME mini_about
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_about_check.py ${MINI_BASE}
+            ${REPOSITORY} ${TOOLCHAIN_NAME}
 )
 add_test(
     NAME mini_base
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_base_check.py ${MINI_BUILD}/build
-            ${MINI_BUILD}/install/lib/matchmaker ${BASES}/all
+    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_base_check.py
+            ${MINI_BASE}/build ${MINI_BASE}/NEWEST/lib/matchmaker ${BASES}/all
 )
-set_tests_properties(mini_build_compiles mini_folders mini_base PROPERTIES
-    LABELS mini_build FIXTURES_REQUIRED mini_library
+add_test(
+    NAME mini_no_tree
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_no_tree_check.py ${MINI_BASE}/build
+            ${REPOSITORY}
 )
-set_tests_properties(mini_base PROPERTIES RESOURCE_LOCK mini_install)
+add_test(
+    NAME mini_root_data
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_root_data_check.py ${MINI_BUILD}/root
+            ${READER_DATA} ${MINI_BASE}/build
+)
+set_tests_properties(
+    mini_build_compiles mini_folders mini_about mini_base mini_no_tree mini_root_data
+    PROPERTIES LABELS mini_build FIXTURES_REQUIRED mini_library
+)
+set_tests_properties(mini_folders mini_about mini_base mini_no_tree mini_root_data PROPERTIES
+    RESOURCE_LOCK mini_install
+)
 
 add_executable(mini_library_check mini_library_check.cpp)
 target_compile_options(mini_library_check PRIVATE -Wall -Werror -Wextra)
 target_link_libraries(mini_library_check ${CMAKE_DL_LIBS})
 add_test(
     NAME mini_library
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
             ${READER_EXPECTED}/mini_library
-            $<TARGET_FILE:mini_library_check> ${MINI_BUILD}/install/lib/matchmaker/libmatchmaker.so
+            $<TARGET_FILE:mini_library_check> ${MINI_BASE}/NEWEST/lib/matchmaker/libmatchmaker.so
 )
 set_tests_properties(mini_library PROPERTIES LABELS mini_build FIXTURES_REQUIRED mini_library)
 add_test(
     NAME mini_library_by_spelling
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
             ${READER_EXPECTED}/mini_library_by_spelling
             $<TARGET_FILE:mini_library_check> --by-spelling
-            ${MINI_BUILD}/install/lib/matchmaker/libmatchmaker.so
+            ${MINI_BASE}/NEWEST/lib/matchmaker/libmatchmaker.so
 )
 set_tests_properties(mini_library_by_spelling PROPERTIES LABELS mini_build FIXTURES_REQUIRED mini_library)
 # mini_library_one_check: --check=locations runs the locations check alone; mini_library_unknown_check: a
@@ -1506,7 +1628,8 @@ set(MINI_OTHER_CHECKS
 )
 add_test(
     NAME mini_library_one_check
-    COMMAND mini_library_check --check=locations ${MINI_BUILD}/install/lib/matchmaker/libmatchmaker.so
+    COMMAND ${IN_NEWEST} $<TARGET_FILE:mini_library_check> --check=locations
+            ${MINI_BASE}/NEWEST/lib/matchmaker/libmatchmaker.so
 )
 set_tests_properties(mini_library_one_check PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_library RESOURCE_LOCK mini_install
@@ -1515,7 +1638,7 @@ set_tests_properties(mini_library_one_check PROPERTIES
 )
 add_test(
     NAME mini_library_unknown_check
-    COMMAND mini_library_check --check=spelling ${MINI_BUILD}/install/lib/matchmaker/libmatchmaker.so
+    COMMAND mini_library_check --check=spelling ${MINI_BASE}/A/lib/matchmaker/libmatchmaker.so
 )
 set_tests_properties(mini_library_unknown_check PROPERTIES
     LABELS options
@@ -1527,10 +1650,10 @@ set_tests_properties(mini_library_unknown_check PROPERTIES
 # exports, and the ones fixtures/api lists
 add_test(
     NAME mini_api
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py ${FIXTURES}/api
+    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py ${FIXTURES}/api
             ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_api_check.py
-            ${MINI_BUILD}/install/include/matchmaker/matchmaker.h
-            ${MINI_BUILD}/install/lib/matchmaker/libmatchmaker.so
+            ${MINI_BASE}/NEWEST/include/matchmaker/matchmaker.h
+            ${MINI_BASE}/NEWEST/lib/matchmaker/libmatchmaker.so
 )
 set_tests_properties(mini_api PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_library RESOURCE_LOCK mini_install
@@ -1545,12 +1668,12 @@ set(MINI_ARRAY_UNITS
 add_test(
     NAME mini_array_units
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_array_units_check.py
-            ${MINI_BUILD}/build ${MINI_ARRAY_BUDGET} ${MINI_ARRAY_UNITS}
+            ${MINI_BASE}/build ${MINI_ARRAY_BUDGET} ${MINI_ARRAY_UNITS}
 )
 add_test(
     NAME mini_array_form
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_array_form_check.py
-            ${MINI_BUILD}/build ${MINI_BUILD}/install/lib/matchmaker binary
+    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_array_form_check.py
+            ${MINI_BASE}/build ${MINI_BASE}/NEWEST/lib/matchmaker binary
 )
 set_tests_properties(mini_array_units mini_array_form PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_library RESOURCE_LOCK mini_install
@@ -1560,7 +1683,7 @@ set_tests_properties(mini_array_units mini_array_form PROPERTIES
 add_test(
     NAME mini_leaf_headers
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_leaf_headers_check.py
-            ${MINI_BUILD}/build
+            ${MINI_BASE}/build
 )
 set_tests_properties(mini_leaf_headers PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_library RESOURCE_LOCK mini_install
@@ -1571,7 +1694,7 @@ set_tests_properties(mini_leaf_headers PROPERTIES
 add_test(
     NAME mini_datasets
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_datasets_check.py
-            ${MINI_BUILD}/build ${FIXTURES}/importers/expected
+            ${MINI_BASE}/build ${FIXTURES}/importers/expected
 )
 set_tests_properties(mini_datasets PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_library RESOURCE_LOCK mini_install
@@ -1580,8 +1703,8 @@ set_tests_properties(mini_datasets PROPERTIES
 # mini_toolchain: the pinned toolchain built everything mini_build installed
 add_test(
     NAME mini_toolchain
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/toolchain_check.py ${MINI_TOOLCHAIN_DIR}
-            ${MINI_BUILD}/install/lib/matchmaker
+    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/toolchain_check.py
+            ${MINI_TOOLCHAIN_DIR} ${MINI_BASE}/NEWEST/lib/matchmaker
 )
 set_tests_properties(mini_toolchain PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_library RESOURCE_LOCK mini_install
@@ -1596,8 +1719,8 @@ add_test(
 )
 add_test(
     NAME mini_program_library
-    COMMAND ${MINI_BUILD}/root/bin/matchmaker -l ${MINI_BUILD}/install/lib/matchmaker/libmatchmaker.so
-            -n -c :len
+    COMMAND ${IN_NEWEST} ${MINI_BUILD}/root/bin/matchmaker
+            -l ${MINI_BASE}/NEWEST/lib/matchmaker/libmatchmaker.so -n -c :len
 )
 set_tests_properties(mini_program_library PROPERTIES
     PASS_REGULAR_EXPRESSION "letter terms begin at index"
@@ -1618,10 +1741,24 @@ set_tests_properties(root_compiler_switch PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_toolchain TIMEOUT 3600
 )
 
+# root_moved: a root that is moved goes on where it now lies: its program starts on its base and bakes
+# from nothing there, and the script builds the program again (root_moved_check.py). The root gets its
+# list by a fill, so this is also the one bake of a list that a fill brought
+add_test(
+    NAME root_moved
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/root_moved_check.py ${BUILD_AND_INSTALL}
+            ${CMAKE_CURRENT_BINARY_DIR}/root_moved ${MINI_TOOLCHAIN_DIR} ${TOOLCHAIN_NAME} ${BASES}/all
+            ${READER_DATA} ${MINI_BUILD_JOBS} -s ${SHELL_PROGRAM} --
+            --leaf-budget=${MINI_LEAF_BUDGET} --array-budget=${MINI_ARRAY_BUDGET}
+)
+set_tests_properties(root_moved PROPERTIES
+    LABELS mini_build FIXTURES_REQUIRED mini_toolchain TIMEOUT 3600
+)
+
 # mini_levels: mini_build compiled its leaves at -O1 and the rest of its libraries at -O3
 add_test(
     NAME mini_levels
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_levels_check.py ${MINI_BUILD}/build
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_levels_check.py ${MINI_BASE}/build
             -O1 -O3
 )
 set_tests_properties(mini_levels PROPERTIES
@@ -1635,7 +1772,11 @@ if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_executable(mini_close_check mini_close_check.cpp)
     target_compile_options(mini_close_check PRIVATE -Wall -Werror -Wextra)
     target_link_libraries(mini_close_check ${CMAKE_DL_LIBS})
-    add_test(NAME mini_close COMMAND mini_close_check ${MINI_BUILD}/install/lib/matchmaker/libmatchmaker.so)
+    add_test(
+        NAME mini_close
+        COMMAND ${IN_NEWEST} $<TARGET_FILE:mini_close_check>
+                ${MINI_BASE}/NEWEST/lib/matchmaker/libmatchmaker.so
+    )
     set_tests_properties(mini_close PROPERTIES
         LABELS mini_build FIXTURES_REQUIRED mini_library RESOURCE_LOCK mini_install
     )
@@ -1649,10 +1790,9 @@ add_test(NAME mini_rerun_compiles_clear COMMAND ${CMAKE_COMMAND} -E rm -f ${MINI
 set_tests_properties(mini_rerun_compiles_clear PROPERTIES LABELS mini_build FIXTURES_SETUP mini_rerun_start)
 add_test(
     NAME mini_rerun
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -r -f
-            -j ${MINI_BUILD_JOBS} --data-dir=${READER_DATA}
+    COMMAND ${SLOT_CHECK} ${MINI_BASE} ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s --bake=all -r -f
+            -j ${MINI_BUILD_JOBS} --fill=${READER_DATA}
             --leaf-budget=${MINI_LEAF_BUDGET} --array-budget=${MINI_ARRAY_BUDGET}
-            -b ${MINI_BUILD}/build -i ${MINI_BUILD}/install
             --root=${MINI_BUILD}/root ${SHELL_PROGRAM}
             --time-compiles=${MINI_RERUN_COMPILES}
 )
@@ -1665,14 +1805,14 @@ set_tests_properties(mini_rerun PROPERTIES
 add_test(
     NAME mini_rerun_compiles
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_rerun_check.py
-            ${MINI_RERUN_COMPILES} ${MINI_BUILD}/build
+            ${MINI_RERUN_COMPILES} ${MINI_BASE}/build
 )
 set_tests_properties(mini_rerun_compiles PROPERTIES LABELS mini_build FIXTURES_REQUIRED mini_rerun)
 add_test(
     NAME mini_rerun_library
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
             ${READER_EXPECTED}/mini_library
-            $<TARGET_FILE:mini_library_check> ${MINI_BUILD}/install/lib/matchmaker/libmatchmaker.so
+            $<TARGET_FILE:mini_library_check> ${MINI_BASE}/NEWEST/lib/matchmaker/libmatchmaker.so
 )
 set_tests_properties(mini_rerun_library PROPERTIES LABELS mini_build FIXTURES_REQUIRED mini_rerun)
 set_tests_properties(mini_library mini_library_by_spelling mini_rerun mini_rerun_library
@@ -1689,13 +1829,13 @@ set(MINI_STOPPED_CHECK ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_st
     ${BUILD_AND_INSTALL}
 )
 set(MINI_STOPPED_OPTIONS
-    -s -j ${MINI_BUILD_JOBS} --data-dir=${READER_DATA}
+    -s -j ${MINI_BUILD_JOBS} --bake=all --fill=${READER_DATA}
     --leaf-budget=${MINI_LEAF_BUDGET} --array-budget=${MINI_ARRAY_BUDGET}
 )
 add_test(
     NAME mini_stopped
-    COMMAND ${MINI_STOPPED_CHECK} ${MINI_BUILD}/build ${CMAKE_CURRENT_BINARY_DIR}/mini_stopped rerun
-            ${MINI_STOPPED_OPTIONS} -b ${MINI_BUILD}/build -i ${MINI_BUILD}/install
+    COMMAND ${MINI_STOPPED_CHECK} ${MINI_BASE} ${CMAKE_CURRENT_BINARY_DIR}/mini_stopped rerun
+            ${MINI_STOPPED_OPTIONS}
             --root=${MINI_BUILD}/root ${SHELL_PROGRAM}
 )
 set_tests_properties(mini_stopped PROPERTIES
@@ -1708,23 +1848,24 @@ set_tests_properties(mini_stopped PROPERTIES
 )
 add_test(
     NAME mini_stopped_library
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
             ${READER_EXPECTED}/mini_library
-            $<TARGET_FILE:mini_library_check> ${MINI_BUILD}/install/lib/matchmaker/libmatchmaker.so
+            $<TARGET_FILE:mini_library_check> ${MINI_BASE}/NEWEST/lib/matchmaker/libmatchmaker.so
 )
 set_tests_properties(mini_stopped_library PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_stopped RESOURCE_LOCK mini_install
 )
 set(MINI_STOPPED_FRESH ${CMAKE_CURRENT_BINARY_DIR}/mini_stopped_fresh)
+set(MINI_STOPPED_FRESH_BASE ${MINI_STOPPED_FRESH}/root/bases/all)
 list(APPEND MINI_ROOTS ${MINI_STOPPED_FRESH}/root)
 add_test(
     NAME mini_stopped_fresh
-    COMMAND ${MINI_STOPPED_CHECK} ${MINI_STOPPED_FRESH}/build ${MINI_STOPPED_FRESH}/logs fresh
-            ${MINI_STOPPED_OPTIONS} -b ${MINI_STOPPED_FRESH}/build -i ${MINI_STOPPED_FRESH}/install
+    COMMAND ${MINI_STOPPED_CHECK} ${MINI_STOPPED_FRESH_BASE} ${MINI_STOPPED_FRESH}/logs fresh
+            ${MINI_STOPPED_OPTIONS}
             --root=${MINI_STOPPED_FRESH}/root ${SHELL_PROGRAM}
 )
 set_tests_properties(mini_stopped_fresh PROPERTIES
-    LABELS mini_build FIXTURES_REQUIRED mini_toolchain TIMEOUT 3600
+    LABELS mini_build FIXTURES_REQUIRED "mini_toolchain;mini_lists" TIMEOUT 3600
 )
 
 # mini_moved: the data reader again (-r -f) on the same build, with the text of two posts trading places.
@@ -1747,10 +1888,9 @@ set_tests_properties(mini_moved_data mini_moved_compiles_clear PROPERTIES
 )
 add_test(
     NAME mini_moved
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -r -f
-            -j ${MINI_BUILD_JOBS} --data-dir=${MINI_MOVED_DATA}
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s --bake=all -r -f
+            -j ${MINI_BUILD_JOBS} --fill=${MINI_MOVED_DATA}
             --leaf-budget=${MINI_LEAF_BUDGET} --array-budget=${MINI_ARRAY_BUDGET}
-            -b ${MINI_BUILD}/build -i ${MINI_BUILD}/install
             --root=${MINI_BUILD}/root ${SHELL_PROGRAM}
             --time-compiles=${MINI_MOVED_COMPILES}
 )
@@ -1765,23 +1905,22 @@ set_property(TEST mini_moved APPEND PROPERTY DEPENDS mini_stopped mini_stopped_l
 add_test(
     NAME mini_moved_compiles
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_rerun_check.py
-            ${MINI_MOVED_COMPILES} ${MINI_BUILD}/build moved_text
+            ${MINI_MOVED_COMPILES} ${MINI_BASE}/build moved_text
 )
 add_test(
     NAME mini_moved_library
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
             ${READER_EXPECTED}/mini_library_moved_text
-            $<TARGET_FILE:mini_library_check> ${MINI_BUILD}/install/lib/matchmaker/libmatchmaker.so
+            $<TARGET_FILE:mini_library_check> ${MINI_BASE}/NEWEST/lib/matchmaker/libmatchmaker.so
 )
 set_tests_properties(mini_moved_compiles mini_moved_library PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_moved
 )
 add_test(
     NAME mini_moved_back
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -r -f
-            -j ${MINI_BUILD_JOBS} --data-dir=${READER_DATA}
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s --bake=all -r -f
+            -j ${MINI_BUILD_JOBS} --fill=${READER_DATA}
             --leaf-budget=${MINI_LEAF_BUDGET} --array-budget=${MINI_ARRAY_BUDGET}
-            -b ${MINI_BUILD}/build -i ${MINI_BUILD}/install
             --root=${MINI_BUILD}/root ${SHELL_PROGRAM}
             --time-compiles=${MINI_MOVED_COMPILES}
 )
@@ -1790,9 +1929,9 @@ set_tests_properties(mini_moved_back PROPERTIES
 )
 add_test(
     NAME mini_moved_back_library
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
             ${READER_EXPECTED}/mini_library
-            $<TARGET_FILE:mini_library_check> ${MINI_BUILD}/install/lib/matchmaker/libmatchmaker.so
+            $<TARGET_FILE:mini_library_check> ${MINI_BASE}/NEWEST/lib/matchmaker/libmatchmaker.so
 )
 set_tests_properties(mini_moved_back_library PROPERTIES LABELS mini_build FIXTURES_REQUIRED mini_moved_back)
 set_tests_properties(mini_moved mini_moved_library mini_moved_back mini_moved_back_library
@@ -1804,6 +1943,7 @@ set_tests_properties(mini_moved mini_moved_library mini_moved_back mini_moved_ba
 # link on the terms where they now are. It times its compiles as mini_removed does, so the two compile
 # with the same commands
 set(MINI_ADDED ${CMAKE_CURRENT_BINARY_DIR}/mini_added)
+set(MINI_ADDED_BASE ${MINI_ADDED}/root/bases/all)
 list(APPEND MINI_ROOTS ${MINI_ADDED}/root)
 set(MINI_ADDED_DATA ${CMAKE_CURRENT_BINARY_DIR}/mini_added_data)
 set(MINI_ADDED_COMPILES ${CMAKE_CURRENT_BINARY_DIR}/mini_added_compiles)
@@ -1819,31 +1959,31 @@ set_tests_properties(mini_added_data mini_added_compiles_clear PROPERTIES
 add_test(
     NAME mini_added
     COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s
-            -j ${MINI_BUILD_JOBS} --data-dir=${MINI_ADDED_DATA}
+            -j ${MINI_BUILD_JOBS} --fill=${MINI_ADDED_DATA}
             --leaf-budget=${MINI_LEAF_BUDGET} --array-budget=${MINI_ARRAY_BUDGET}
-            --base=${BASES}/all -b ${MINI_ADDED}/build -i ${MINI_ADDED}/install
+            --bake=all
             --root=${MINI_ADDED}/root ${SHELL_PROGRAM}
             --time-compiles=${MINI_ADDED_COMPILES}
 )
 set_tests_properties(mini_added PROPERTIES
     LABELS mini_build
-    FIXTURES_REQUIRED "mini_toolchain;mini_added_start"
+    FIXTURES_REQUIRED "mini_toolchain;mini_lists;mini_added_start"
     FIXTURES_SETUP mini_added
     TIMEOUT 3600
 )
 add_test(
     NAME mini_added_leaves
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_added_check.py
-            ${MINI_BUILD}/build ${MINI_ADDED}/build aardvark
+            ${MINI_BASE}/build ${MINI_ADDED_BASE}/build aardvark
 )
 set_tests_properties(mini_added_leaves PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED "mini_library;mini_added" RESOURCE_LOCK mini_install
 )
 add_test(
     NAME mini_added_library
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
             ${READER_EXPECTED}/mini_library_added_word
-            $<TARGET_FILE:mini_library_check> ${MINI_ADDED}/install/lib/matchmaker/libmatchmaker.so
+            $<TARGET_FILE:mini_library_check> ${MINI_ADDED_BASE}/NEWEST/lib/matchmaker/libmatchmaker.so
 )
 set_tests_properties(mini_added_library PROPERTIES LABELS mini_build FIXTURES_REQUIRED mini_added)
 
@@ -1858,10 +1998,9 @@ set_tests_properties(mini_removed_compiles_clear PROPERTIES
 )
 add_test(
     NAME mini_removed
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -f
-            -j ${MINI_BUILD_JOBS} --data-dir=${READER_DATA}
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s --bake=all -f
+            -j ${MINI_BUILD_JOBS} --fill=${READER_DATA}
             --leaf-budget=${MINI_LEAF_BUDGET} --array-budget=${MINI_ARRAY_BUDGET}
-            -b ${MINI_ADDED}/build -i ${MINI_ADDED}/install
             --root=${MINI_ADDED}/root ${SHELL_PROGRAM}
             --time-compiles=${MINI_REMOVED_COMPILES}
 )
@@ -1875,13 +2014,13 @@ set_tests_properties(mini_removed PROPERTIES
 add_test(
     NAME mini_removed_compiles
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_rerun_check.py
-            ${MINI_REMOVED_COMPILES} ${MINI_ADDED}/build removed_word
+            ${MINI_REMOVED_COMPILES} ${MINI_ADDED_BASE}/build removed_word
 )
 add_test(
     NAME mini_removed_library
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
             ${READER_EXPECTED}/mini_library
-            $<TARGET_FILE:mini_library_check> ${MINI_ADDED}/install/lib/matchmaker/libmatchmaker.so
+            $<TARGET_FILE:mini_library_check> ${MINI_ADDED_BASE}/NEWEST/lib/matchmaker/libmatchmaker.so
 )
 set_tests_properties(mini_removed_compiles mini_removed_library PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_removed
@@ -1899,10 +2038,9 @@ add_test(NAME mini_recut_compiles_clear COMMAND ${CMAKE_COMMAND} -E rm -f ${MINI
 set_tests_properties(mini_recut_compiles_clear PROPERTIES LABELS mini_build FIXTURES_SETUP mini_recut_start)
 add_test(
     NAME mini_recut
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -f
-            -j ${MINI_BUILD_JOBS} --data-dir=${READER_DATA}
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s --bake=all -f
+            -j ${MINI_BUILD_JOBS} --fill=${READER_DATA}
             --leaf-budget=${MINI_LEAF_BUDGET} --array-budget=${MINI_RECUT_BUDGET}
-            -b ${MINI_BUILD}/build -i ${MINI_BUILD}/install
             --root=${MINI_BUILD}/root ${SHELL_PROGRAM}
             --time-compiles=${MINI_RECUT_COMPILES}
 )
@@ -1921,20 +2059,20 @@ set_property(TEST mini_recut APPEND PROPERTY DEPENDS
 add_test(
     NAME mini_recut_units
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_array_units_check.py
-            ${MINI_BUILD}/build ${MINI_RECUT_BUDGET}
+            ${MINI_BASE}/build ${MINI_RECUT_BUDGET}
             as_longest=1 from_longest=1 used_in_book=1 locations=1 chapters=3
             synonyms=1 antonyms=1 embedded=1 ordinal_summations=3
 )
 add_test(
     NAME mini_recut_compiles
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_rerun_check.py
-            ${MINI_RECUT_COMPILES} ${MINI_BUILD}/build recut
+            ${MINI_RECUT_COMPILES} ${MINI_BASE}/build recut
 )
 add_test(
     NAME mini_recut_library
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
             ${READER_EXPECTED}/mini_library
-            $<TARGET_FILE:mini_library_check> ${MINI_BUILD}/install/lib/matchmaker/libmatchmaker.so
+            $<TARGET_FILE:mini_library_check> ${MINI_BASE}/NEWEST/lib/matchmaker/libmatchmaker.so
 )
 set_tests_properties(mini_recut_units mini_recut_compiles mini_recut_library PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_recut
@@ -1952,10 +2090,9 @@ add_test(NAME mini_text_compiles_clear COMMAND ${CMAKE_COMMAND} -E rm -f ${MINI_
 set_tests_properties(mini_text_compiles_clear PROPERTIES LABELS mini_build FIXTURES_SETUP mini_text_start)
 add_test(
     NAME mini_text
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -f
-            -j ${MINI_BUILD_JOBS} --data-dir=${READER_DATA}
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s --bake=all -f
+            -j ${MINI_BUILD_JOBS} --fill=${READER_DATA}
             --leaf-budget=${MINI_LEAF_BUDGET} --array-budget=${MINI_ARRAY_BUDGET} --array-form=text
-            -b ${MINI_BUILD}/build -i ${MINI_BUILD}/install
             --root=${MINI_BUILD}/root ${SHELL_PROGRAM}
             --time-compiles=${MINI_TEXT_COMPILES}
 )
@@ -1970,29 +2107,29 @@ set_property(TEST mini_text APPEND PROPERTY DEPENDS
 )
 add_test(
     NAME mini_text_form
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_array_form_check.py
-            ${MINI_BUILD}/build ${MINI_BUILD}/install/lib/matchmaker text
+    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_array_form_check.py
+            ${MINI_BASE}/build ${MINI_BASE}/NEWEST/lib/matchmaker text
 )
 add_test(
     NAME mini_text_units
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_array_units_check.py
-            ${MINI_BUILD}/build ${MINI_ARRAY_BUDGET} ${MINI_ARRAY_UNITS}
+            ${MINI_BASE}/build ${MINI_ARRAY_BUDGET} ${MINI_ARRAY_UNITS}
 )
 add_test(
     NAME mini_text_compiles
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_rerun_check.py
-            ${MINI_TEXT_COMPILES} ${MINI_BUILD}/build form
+            ${MINI_TEXT_COMPILES} ${MINI_BASE}/build form
 )
 add_test(
     NAME mini_text_library
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
             ${READER_EXPECTED}/mini_library
-            $<TARGET_FILE:mini_library_check> ${MINI_BUILD}/install/lib/matchmaker/libmatchmaker.so
+            $<TARGET_FILE:mini_library_check> ${MINI_BASE}/NEWEST/lib/matchmaker/libmatchmaker.so
 )
 add_test(
     NAME mini_text_base
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_base_check.py ${MINI_BUILD}/build
-            ${MINI_BUILD}/install/lib/matchmaker ${BASES}/all
+    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_base_check.py
+            ${MINI_BASE}/build ${MINI_BASE}/NEWEST/lib/matchmaker ${BASES}/all
 )
 set_tests_properties(mini_text_form mini_text_units mini_text_compiles mini_text_library mini_text_base
     PROPERTIES LABELS mini_build FIXTURES_REQUIRED mini_text
@@ -2004,47 +2141,55 @@ set_tests_properties(mini_text mini_text_form mini_text_units mini_text_library 
 # mini_q: the same build of the base q, which installs under the names every build has; mini_q_library
 # checks the library it installs and compares a dump of it with expected/mini_library_q, mini_q_datasets
 # finds the datasets mini_datasets finds, and mini_q_base the base q in the build directory and beside
-# the library. mini_q_two_stage_folder makes the second folder a build in two stages kept beside this
-# build directory, which a build that starts fresh removes: mini_q_folders finds the build directory and
-# the install directory alone
+# the library. mini_q_folders finds the root alone, the one base in it and what its folder holds.
+# mini_q_data packs the fixture data the way matchmaker/data_reader/data is
+# packed (packed_data.cmake), and the build reads that: the library and the datasets are those of the
+# fixture data as it lies unpacked
 set(MINI_Q ${CMAKE_CURRENT_BINARY_DIR}/mini_q)
+set(MINI_Q_BASE ${MINI_Q}/root/bases/q)
 list(APPEND MINI_ROOTS ${MINI_Q}/root)
+set(MINI_Q_DATA ${CMAKE_CURRENT_BINARY_DIR}/mini_q_data)
 add_test(
-    NAME mini_q_two_stage_folder
-    COMMAND ${CMAKE_COMMAND} -E make_directory ${MINI_Q}/build_stage_0/workspace
+    NAME mini_q_data
+    COMMAND ${CMAKE_COMMAND} -DDATA=${READER_DATA} -DOUT=${MINI_Q_DATA}
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/packed_data.cmake
 )
-set_tests_properties(mini_q_two_stage_folder PROPERTIES LABELS mini_build FIXTURES_SETUP mini_q_start)
+set_tests_properties(mini_q_data PROPERTIES
+    LABELS mini_build FIXTURES_SETUP mini_q_start
+)
 add_test(
     NAME mini_q
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s --base=${BASES}/q
-            -j ${MINI_BUILD_JOBS} --data-dir=${READER_DATA}
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s --bake=q
+            -j ${MINI_BUILD_JOBS} --fill=${MINI_Q_DATA}
             --leaf-budget=${MINI_LEAF_BUDGET}
-            -b ${MINI_Q}/build -i ${MINI_Q}/install
             --root=${MINI_Q}/root ${SHELL_PROGRAM}
 )
 set_tests_properties(mini_q PROPERTIES
-    LABELS mini_build FIXTURES_REQUIRED "mini_toolchain;mini_q_start" FIXTURES_SETUP mini_q TIMEOUT 3600
+    LABELS mini_build
+    FIXTURES_REQUIRED "mini_toolchain;mini_lists;mini_q_start"
+    FIXTURES_SETUP mini_q
+    TIMEOUT 3600
 )
 add_test(
     NAME mini_q_library
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
             ${READER_EXPECTED}/mini_library_q
-            $<TARGET_FILE:mini_library_check> ${MINI_Q}/install/lib/matchmaker/libmatchmaker.so
+            $<TARGET_FILE:mini_library_check> ${MINI_Q_BASE}/NEWEST/lib/matchmaker/libmatchmaker.so
 )
 add_test(
     NAME mini_q_datasets
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_datasets_check.py
-            ${MINI_Q}/build ${FIXTURES}/importers/expected
+            ${MINI_Q_BASE}/build ${FIXTURES}/importers/expected
 )
 add_test(
     NAME mini_q_folders
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_folders_check.py ${MINI_Q}
-            build install root
+            root -- ${MINI_Q}/root/bases q -- ${MINI_Q_BASE} build newest A B?
 )
 add_test(
     NAME mini_q_base
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_base_check.py ${MINI_Q}/build
-            ${MINI_Q}/install/lib/matchmaker ${BASES}/q
+    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_base_check.py
+            ${MINI_Q_BASE}/build ${MINI_Q_BASE}/NEWEST/lib/matchmaker ${BASES}/q
 )
 set_tests_properties(mini_q_library mini_q_datasets mini_q_folders mini_q_base PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_q
@@ -2054,24 +2199,27 @@ set_tests_properties(mini_q_library mini_q_datasets mini_q_folders mini_q_base P
 # mini_no_book_library checks the library it installs, which has every word of the dictionaries and no
 # book, and compares a dump of it with expected/mini_library_no_book
 set(MINI_NO_BOOK ${CMAKE_CURRENT_BINARY_DIR}/mini_no_book)
+set(MINI_NO_BOOK_BASE ${MINI_NO_BOOK}/root/bases/no_book)
 list(APPEND MINI_ROOTS ${MINI_NO_BOOK}/root)
 add_test(
     NAME mini_no_book
     COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s
-            --base=${READER_BASES}/no_book
-            -j ${MINI_BUILD_JOBS} --data-dir=${READER_DATA}
+            --bake=no_book
+            -j ${MINI_BUILD_JOBS} --fill=${READER_DATA}
             --leaf-budget=${MINI_LEAF_BUDGET}
-            -b ${MINI_NO_BOOK}/build -i ${MINI_NO_BOOK}/install
             --root=${MINI_NO_BOOK}/root ${SHELL_PROGRAM}
 )
 set_tests_properties(mini_no_book PROPERTIES
-    LABELS mini_build FIXTURES_REQUIRED mini_toolchain FIXTURES_SETUP mini_no_book TIMEOUT 3600
+    LABELS mini_build
+    FIXTURES_REQUIRED "mini_toolchain;mini_lists"
+    FIXTURES_SETUP mini_no_book
+    TIMEOUT 3600
 )
 add_test(
     NAME mini_no_book_library
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
             ${READER_EXPECTED}/mini_library_no_book
-            $<TARGET_FILE:mini_library_check> ${MINI_NO_BOOK}/install/lib/matchmaker/libmatchmaker.so
+            $<TARGET_FILE:mini_library_check> ${MINI_NO_BOOK_BASE}/NEWEST/lib/matchmaker/libmatchmaker.so
 )
 set_tests_properties(mini_no_book_library PROPERTIES LABELS mini_build FIXTURES_REQUIRED mini_no_book)
 
@@ -2083,25 +2231,27 @@ set_tests_properties(mini_no_book_library PROPERTIES LABELS mini_build FIXTURES_
 # reader again (-f) with --array-form=text after those, and mini_system_text_form and
 # mini_system_text_library check its arrays and its library
 set(MINI_SYSTEM ${CMAKE_CURRENT_BINARY_DIR}/mini_system)
+set(MINI_SYSTEM_BASE ${MINI_SYSTEM}/root/bases/all)
 add_test(
     NAME mini_system
     COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -S
-            --base=${BASES}/all
-            -j ${MINI_BUILD_JOBS} --data-dir=${READER_DATA} --leaf-budget=${MINI_LEAF_BUDGET}
-            -b ${MINI_SYSTEM}/build -i ${MINI_SYSTEM}/install
+            --bake=all
+            -j ${MINI_BUILD_JOBS} --fill=${READER_DATA} --leaf-budget=${MINI_LEAF_BUDGET}
             --root=${MINI_SYSTEM}/root ${SHELL_PROGRAM}
 )
-set_tests_properties(mini_system PROPERTIES LABELS mini_build FIXTURES_SETUP mini_system TIMEOUT 3600)
+set_tests_properties(mini_system PROPERTIES
+    LABELS mini_build FIXTURES_REQUIRED mini_lists FIXTURES_SETUP mini_system TIMEOUT 3600
+)
 add_test(
     NAME mini_system_library
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
             ${READER_EXPECTED}/mini_library
-            $<TARGET_FILE:mini_library_check> ${MINI_SYSTEM}/install/lib/matchmaker/libmatchmaker.so
+            $<TARGET_FILE:mini_library_check> ${MINI_SYSTEM_BASE}/NEWEST/lib/matchmaker/libmatchmaker.so
 )
 add_test(
     NAME mini_system_compiler
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/toolchain_check.py ${MINI_TOOLCHAIN_DIR}
-            ${MINI_SYSTEM}/install/lib/matchmaker
+    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/toolchain_check.py
+            ${MINI_TOOLCHAIN_DIR} ${MINI_SYSTEM_BASE}/NEWEST/lib/matchmaker
 )
 add_test(
     NAME mini_system_program_compiler
@@ -2110,15 +2260,20 @@ add_test(
 )
 add_test(
     NAME mini_system_form
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_array_form_check.py
-            ${MINI_SYSTEM}/build ${MINI_SYSTEM}/install/lib/matchmaker binary
+    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_array_form_check.py
+            ${MINI_SYSTEM_BASE}/build ${MINI_SYSTEM_BASE}/NEWEST/lib/matchmaker binary
 )
 add_test(
     NAME mini_system_levels
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_levels_check.py ${MINI_SYSTEM}/build
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_levels_check.py ${MINI_SYSTEM_BASE}/build
             -O1 -O3
 )
-set_tests_properties(mini_system_library mini_system_form mini_system_levels PROPERTIES
+add_test(
+    NAME mini_system_about
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_about_check.py ${MINI_SYSTEM_BASE}
+            ${REPOSITORY} system
+)
+set_tests_properties(mini_system_library mini_system_form mini_system_levels mini_system_about PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_system
 )
 set_tests_properties(mini_system_levels PROPERTIES SKIP_RETURN_CODE 77)
@@ -2127,9 +2282,9 @@ set_tests_properties(mini_system_compiler mini_system_program_compiler PROPERTIE
 )
 add_test(
     NAME mini_system_text
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -f -S
-            -j ${MINI_BUILD_JOBS} --data-dir=${READER_DATA} --leaf-budget=${MINI_LEAF_BUDGET}
-            --array-form=text -b ${MINI_SYSTEM}/build -i ${MINI_SYSTEM}/install
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s --bake=all -f -S
+            -j ${MINI_BUILD_JOBS} --fill=${READER_DATA} --leaf-budget=${MINI_LEAF_BUDGET}
+            --array-form=text
             --root=${MINI_SYSTEM}/root ${SHELL_PROGRAM}
 )
 set_tests_properties(mini_system_text PROPERTIES
@@ -2141,27 +2296,29 @@ set_tests_properties(mini_system_text PROPERTIES
 )
 add_test(
     NAME mini_system_text_form
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_array_form_check.py
-            ${MINI_SYSTEM}/build ${MINI_SYSTEM}/install/lib/matchmaker text
+    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_array_form_check.py
+            ${MINI_SYSTEM_BASE}/build ${MINI_SYSTEM_BASE}/NEWEST/lib/matchmaker text
 )
 add_test(
     NAME mini_system_text_library
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
+    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
             ${READER_EXPECTED}/mini_library
-            $<TARGET_FILE:mini_library_check> ${MINI_SYSTEM}/install/lib/matchmaker/libmatchmaker.so
+            $<TARGET_FILE:mini_library_check> ${MINI_SYSTEM_BASE}/NEWEST/lib/matchmaker/libmatchmaker.so
 )
 set_tests_properties(mini_system_text_form mini_system_text_library PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_system_text
 )
 set_tests_properties(mini_system_library mini_system_compiler mini_system_program_compiler
-    mini_system_form mini_system_levels mini_system_text mini_system_text_form mini_system_text_library
+    mini_system_form mini_system_levels mini_system_about mini_system_text mini_system_text_form
+    mini_system_text_library
     PROPERTIES RESOURCE_LOCK mini_system_install
 )
 # mini_system_close: mini_close on mini_system's library, before mini_system_text builds it again
 if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_test(
         NAME mini_system_close
-        COMMAND mini_close_check ${MINI_SYSTEM}/install/lib/matchmaker/libmatchmaker.so
+        COMMAND ${IN_NEWEST} $<TARGET_FILE:mini_close_check>
+                ${MINI_SYSTEM_BASE}/NEWEST/lib/matchmaker/libmatchmaker.so
     )
     set_tests_properties(mini_system_close PROPERTIES
         LABELS mini_build FIXTURES_REQUIRED mini_system RESOURCE_LOCK mini_system_install
@@ -2174,26 +2331,38 @@ endif()
 # loads, unloads and swaps them
 if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set(MINI_EXPORT ${CMAKE_CURRENT_BINARY_DIR}/mini_export)
+set(MINI_EXPORT_BASE ${MINI_EXPORT}/root/bases/all)
     list(APPEND MINI_ROOTS ${MINI_EXPORT}/root)
     add_test(
         NAME mini_export
         COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -e
-                --base=${BASES}/all
-                -j ${MINI_BUILD_JOBS} --data-dir=${READER_DATA}
-                --leaf-budget=${MINI_LEAF_BUDGET} -b ${MINI_EXPORT}/build -i ${MINI_EXPORT}/install
+                --bake=all
+                -j ${MINI_BUILD_JOBS} --fill=${READER_DATA}
+                --leaf-budget=${MINI_LEAF_BUDGET}
                 --root=${MINI_EXPORT}/root ${SHELL_PROGRAM}
     )
     set_tests_properties(mini_export PROPERTIES
-        LABELS mini_build FIXTURES_REQUIRED mini_toolchain FIXTURES_SETUP mini_export TIMEOUT 3600
+        LABELS mini_build
+        FIXTURES_REQUIRED "mini_toolchain;mini_lists"
+        FIXTURES_SETUP mini_export
+        TIMEOUT 3600
     )
     add_test(
         NAME mini_export_units
-        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_export_check.py
-                ${MINI_TOOLCHAIN_DIR} ${MINI_EXPORT}/install ${MINI_EXPORT}/units
+        COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_export_check.py
+                ${MINI_TOOLCHAIN_DIR} ${MINI_EXPORT_BASE}/NEWEST ${MINI_EXPORT}/units
     )
     set_tests_properties(mini_export_units PROPERTIES LABELS mini_build FIXTURES_REQUIRED mini_export)
 endif()
 
+# mini_lists: each mini root holds the lists that come with matchmaker and the fixture's as its own,
+# before its first bake
+add_test(
+    NAME mini_lists
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/root_lists.py ${BASES} ${READER_BASES} --
+            ${MINI_ROOTS} ${MINI_SYSTEM}/root
+)
+set_tests_properties(mini_lists PROPERTIES LABELS mini_build FIXTURES_SETUP mini_lists)
 add_test(
     NAME mini_toolchain_linked
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/toolchain_link.py ${MINI_TOOLCHAIN_DIR}

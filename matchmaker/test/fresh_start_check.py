@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-# fresh_start_check.py <build_and_install.py> <root> <work dir> <there | missing>
-# Checks what build_and_install.py says when it builds a library from nothing. With a build directory that
-# is there, it says that it starts from nothing and removes the directory, and that -r goes on with it,
-# before it builds anything of the library, and the directory's files are gone. With no build directory
-# it has nothing to remove and says no such line. It builds the base all of data_reader/bases, named
-# from that directory as it runs there, and its build directory has to keep that base. The run builds
-# into <root>, which holds the program already, and is stopped where it starts to build matchable
+# fresh_start_check.py <build_and_install.py> <root> <there | missing>
+# Checks what build_and_install.py says when it builds a library from nothing, here the list all with
+# --bake=all. With a build directory that is there, <root>/bases/all/build, it says that it starts from
+# nothing and removes the directory, and that -r goes on with it, before it builds anything of the
+# library, and the directory's files are gone. With no build directory it has nothing to remove and says
+# no such line. The root's data comes from the fill of data_reader/data the script asks for, and the
+# build directory has to keep the list all of that folder's lists. The run builds into <root>, which
+# holds the program already, and is stopped where it starts to build matchable
 # (build_and_install_run.py).
 
 import os
@@ -14,21 +15,19 @@ import sys
 
 import build_and_install_run
 
-script, root, work, scenario = sys.argv[1:5]
-shutil.rmtree(work, ignore_errors=True)
-os.makedirs(work)
-build = os.path.join(work, 'build')
+script, root, scenario = sys.argv[1:4]
+build = os.path.join(root, 'bases', 'all', 'build')
+shutil.rmtree(os.path.dirname(build), ignore_errors=True)
 earlier = os.path.join(build, 'workspace', 'leaf_list')
 bases = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(script))), 'matchmaker',
-                     'data_reader', 'bases')
+                     'data_reader', 'data', 'lists')
 if scenario == 'there':
     os.makedirs(os.path.dirname(earlier))
     with open(earlier, 'w') as f:
         f.write('l00 a\n')
 
 said, reached, _ = build_and_install_run.run(
-    script, ['--root=' + root, '--base=all', '-b', build, '-i', os.path.join(work, 'install')], cwd=bases,
-    stop_at='matchable')
+    script, ['--root=' + root, '--bake=all'], stop_at='matchable')
 
 expected = 'starting from nothing, removing ' + build + '/; -r goes on with it'
 failures = []
@@ -41,13 +40,15 @@ if scenario == 'there':
         failures.append('the earlier build directory was not removed: ' + earlier + ' is there')
 elif any('starting from nothing' in line for line in said):
     failures.append('the script says that it removes a build directory that is not there')
+if any('build and run the matchmaker tests' in line for line in said):
+    failures.append('the run, which has -s, builds the tests')
 kept = os.path.join(build, 'base')
 if not os.path.isfile(kept):
     failures.append('the build directory keeps no base')
 else:
     with open(kept, 'rb') as f, open(os.path.join(bases, 'all'), 'rb') as given:
         if f.read() != given.read():
-            failures.append(kept + ' is not the base the build was given')
+            failures.append(kept + ' is not the list all of ' + bases)
 
 for failure in failures:
     print(failure)

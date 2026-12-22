@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16.3)
 
-project(matchmaker VERSION 4.1.0)
+project(matchmaker VERSION 4.2.0)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
@@ -26,17 +26,76 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../matchable/include)
 find_package(Threads REQUIRED)
 
 
-# the shell, and the code every layer shares
+# the code the shell and the driver share
 add_library(
-    shell STATIC
+    common STATIC
     common/CompletionStack.cpp
     common/matchmaker.cpp
+    common/root.cpp
     common/Setting.cpp
-    shell/completable_shell.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../matchable/src/MatchableMaker.cpp
 )
-target_include_directories(shell PUBLIC common shell)
-target_link_libraries(shell PUBLIC Threads::Threads ${CMAKE_DL_LIBS})
+target_include_directories(common PUBLIC common)
+target_link_libraries(common PUBLIC Threads::Threads ${CMAKE_DL_LIBS})
+
+
+# the shell
+add_library(shell STATIC shell/completable_shell.cpp)
+target_include_directories(shell PUBLIC shell)
+target_link_libraries(shell PUBLIC common)
+
+
+# the driver, which links no interface, carries the engine's source and bakes a library from it. It bakes
+# with the toolchain that built it, which it finds again by its name in the root's toolchain folder
+include(driver/engine_source.cmake)
+get_filename_component(repository ${CMAKE_CURRENT_SOURCE_DIR}/.. ABSOLUTE)
+set(importers_src ${repository}/matchmaker/data_reader/importers/src)
+add_library(
+    driver STATIC
+    driver/about.cpp
+    driver/bake.cpp
+    driver/bake_options.cpp
+    driver/engine_source.cpp
+    driver/files.cpp
+    driver/fill.cpp
+    driver/slots.cpp
+    ${importers_src}/sha256.cpp
+    ${engine_source_carried}
+)
+target_include_directories(driver PUBLIC driver PRIVATE ${importers_src})
+target_link_libraries(driver PUBLIC common)
+# a slot's file about names the engine this program carries: its version, and the commit the tree is at
+# when the program is configured, with a + after it when the tree holds changes then. A tree that is no
+# clone names no commit
+file(STRINGS ${repository}/matchmaker/workspace_common/CMakeLists.txt engine_project
+    REGEX "^project\\(matchmaker VERSION "
+)
+string(REGEX REPLACE ".*VERSION ([0-9.]+).*" "\\1" engine_version "${engine_project}")
+set(engine_commit "")
+find_package(Git QUIET)
+if(Git_FOUND AND EXISTS ${repository}/.git)
+    execute_process(
+        COMMAND ${GIT_EXECUTABLE} -C ${repository} rev-parse HEAD
+        OUTPUT_VARIABLE engine_commit OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET
+    )
+    execute_process(
+        COMMAND ${GIT_EXECUTABLE} -C ${repository} status --porcelain
+        OUTPUT_VARIABLE engine_changes ERROR_QUIET
+    )
+    if(engine_commit AND engine_changes)
+        string(APPEND engine_commit "+")
+    endif()
+endif()
+set_property(
+    SOURCE driver/about.cpp APPEND PROPERTY COMPILE_DEFINITIONS
+    MM_ENGINE_VERSION="${engine_version}" MM_ENGINE_COMMIT="${engine_commit}"
+)
+if(MM_TOOLCHAIN)
+    get_filename_component(toolchain_name "${MM_TOOLCHAIN}" NAME)
+    set_property(
+        SOURCE driver/bake.cpp APPEND PROPERTY COMPILE_DEFINITIONS MM_TOOLCHAIN_NAME="${toolchain_name}"
+    )
+endif()
 
 
 # the terminal windows
@@ -153,7 +212,7 @@ endif()
 
 # the program: the shell, with the terminal windows and the window each when built
 add_executable(matchmaker main.cpp)
-target_link_libraries(matchmaker shell)
+target_link_libraries(matchmaker shell driver)
 if(ncurses)
     target_compile_definitions(matchmaker PRIVATE MM_NCURSES)
     target_link_libraries(matchmaker tui)
@@ -167,11 +226,8 @@ install(TARGETS matchmaker DESTINATION bin)
 
 enable_testing()
 
-set(installed_library ${CMAKE_CURRENT_SOURCE_DIR}/../matchmaker/install/lib/matchmaker/libmatchmaker.so)
-if(NOT EXISTS ${installed_library})
-    set(installed_library "")
-endif()
-set(test_library "${installed_library}" CACHE FILEPATH "the libmatchmaker.so the tests load")
+# a library is installed into a slot of its base, in a root, so the tests are told which one to load
+set(test_library "" CACHE FILEPATH "the libmatchmaker.so the tests load")
 set(library_args -l ${test_library})
 string(REPLACE ";" " " library_args_sh "${library_args}")
 
@@ -282,6 +338,29 @@ foreach(drawing ncurses fltk)
 endforeach()
 
 find_package(Python3 COMPONENTS Interpreter)
+
+# the driver by itself: the engine's source it carries, and how it writes that source into a folder
+add_executable(driver_check test/driver_check.cpp)
+target_link_libraries(driver_check driver)
+foreach(scenario whole again changed refuses removed)
+    add_test(
+        NAME engine_source_${scenario}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test/engine_source_check.py
+            $<TARGET_FILE:driver_check> ${CMAKE_CURRENT_SOURCE_DIR}/..
+            ${CMAKE_CURRENT_BINARY_DIR}/engine_source_${scenario} ${scenario}
+    )
+    set_tests_properties(engine_source_${scenario} PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
+endforeach()
+
+# a build takes the engine's source in anew: a file changed, removed or added in the repository is so in
+# what the next build's driver writes
+add_test(
+    NAME engine_source_follows
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test/engine_source_follows_check.py
+        ${CMAKE_COMMAND} ${CMAKE_GENERATOR} $<TARGET_FILE:driver_check> ${CMAKE_CURRENT_SOURCE_DIR}/..
+        ${CMAKE_CURRENT_BINARY_DIR}/engine_source_follows
+)
+set_tests_properties(engine_source_follows PROPERTIES TIMEOUT 600)
 
 # each test that needs a display starts one of its own, one test at a time
 set(on_display ${CMAKE_CURRENT_SOURCE_DIR}/test/on_display.sh)

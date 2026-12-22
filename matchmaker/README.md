@@ -55,39 +55,88 @@ builds link with the toolchain's lld (with -S, gold when it is installed); build
 scripts/build_and_install.py -h
 ```
 the script builds the program first, into a root (the README at the top of the repository says which),
-and then the library, as the examples below ask for it
+and the program then builds the library, as the examples below ask for it. The script reads the options
+its usage lists and hands every other argument to the program: `<root>/bin/matchmaker -h` lists the
+options of a library's build. Before it builds anything, the script names the arguments it hands over
+
+the program builds a library from the source it carries, which it writes read-only into the folder
+`source` of the base's build directory, so a compiler's message names a file there. A change goes into
+the repository's file: the script's next run builds the program with it, and the program then builds
+the library from it
 
 ### example: entire dictionary
 ```
-scripts/build_and_install.py --base=matchmaker/data_reader/bases/all
-```
-
-### example: entire dictionary w/ custom build & install locations
-```
-scripts/build_and_install.py --base=matchmaker/data_reader/bases/all -b build_2020-12-08 \
-    -i ../install_2020-12-08
+scripts/build_and_install.py --bake=all
 ```
 
 ### example: "quick" build
 ```
-scripts/build_and_install.py --base=matchmaker/data_reader/bases/q -b build_q -i ../install_q
+scripts/build_and_install.py --bake=q
+```
+
+### example: another root
+```
+scripts/build_and_install.py --root=~/roots/2026-12-21 --bake=all
 ```
 
 ### the three ways to build
 ```
-scripts/build_and_install.py --base=<file>  # from nothing: removes the build directory, builds everything
-scripts/build_and_install.py -r             # incremental: goes on with the build directory
-scripts/build_and_install.py -f             # incremental, and reads the data again
+scripts/build_and_install.py --bake=<list>     # from nothing: removes the build directory first
+scripts/build_and_install.py --bake=<list> -r  # incremental: goes on with the build directory
+scripts/build_and_install.py --bake=<list> -f  # incremental, and reads the data again
 ```
 `-r` (`--incremental`) compiles what is out of date. `-f` (`--fresh-data`) also runs the importers, the
 bake and the data reader again and compiles what they wrote anew, which is how a change to the data or to
 the data reader gets into the library.
 
+### where a base lies
+`--bake=<list>` builds the base of that list in its root, in `<root>/bases/<list>`:
+* `build` is its build directory, which keeps the list it builds as `build/base`
+* `A` and `B` are its slots, each an install whole: `include` and `lib`, the list beside the library
+  as `lib/matchmaker/base`, and the file `about`
+* `newest` is a file of one line that names the slot baked last
+
+Every bake, with `-r` and `-f` too, installs into the slot `newest` doesn't name and names it there once
+the slot is whole. So the base a program has open is never written, a bake that is stopped leaves
+`newest` and its slot as they were, and the slot before stays the way back: write its letter into
+`newest`.
+
+`about` is matchable text that says what the base in a slot is: the list, each dataset with the SHA-256
+of the dataset as it was baked, and as attributes the engine's version and commit (`engine_version`,
+`engine_commit`, with a `+` after the commit when the tree held changes), the toolchain that built the
+base (`toolchain`, `system` for the system compiler) and the time of the bake as UTC (`baked`).
+
+### moving a root
+A root can be moved. The program finds its root from where it lies, and no file that a run reads names
+the root's place, so what the root holds goes on where it now lies:
+* the program starts on each base as before: `-l` with the library of a slot
+* `--bake=<list>` alone bakes from nothing, as it does anywhere, and makes the base's build directory
+  anew
+* `--bake=<list> -r` and `-f` stop at CMake until then, since CMake's cache keeps the place a build
+  directory was made in
+* the script builds the program again: it removes `<root>/build`, which was made in the other place
+
+### the root's data
+A build reads the data of its root, `<root>/data`, and no other. The script hands the program
+`--fill=<repository>/matchmaker/data_reader/data` with each library's build, and the program fills the
+root's data from that folder first:
+* a file comes in where the root has none of its name, or one with other bytes, so a change of the
+  tree's data reaches the root at the next build
+* a list, a file of the folder `lists`, comes in only where the root has none of its name: a list
+  changed in the root stays as it is, and the program names it when the tree's differs
+* everything else the root holds stays, a dataset of your own at the top of `<root>/data` among it
+* a name that begins with a dot is no data: a fill leaves it behind, and a build reads none
+
+`<root>/bin/matchmaker --fill=<folder>` fills from any folder that holds data this way, another root's
+`data` among them. A file that the tree's data no longer has stays in a root filled before, until it is
+removed there.
+
 ### datasets and forks
 A dataset is a file of matchable text with a `contributions` matchable: a word per line with its parts of
 speech, flags, synonyms and antonyms. The importers write most datasets from the sources of
 `data_reader/data`. A file at the top of `data_reader/data` is a dataset written by hand, as `shtroizel`
-is, and the build bakes it beside the ones the importers write.
+is, and the build bakes it beside the ones the importers write. So is a file at the top of `<root>/data`,
+which a fill leaves there.
 
 A fork is a dataset written as changes to another, its parent. It names the parent and the SHA-256 of the
 parent's dataset, gives words and values in its `contributions` and takes them away in its `corrections`,
@@ -112,16 +161,17 @@ P°p
 * the baked fork holds the parent's words in order less the ones removed, then the fork's new words
 
 `moby-word-compound-fixed` is the first fork: it removes six entries that the source of
-`moby-word-compound` holds damaged, and the bases list it in place of its parent.
+`moby-word-compound` holds damaged, and the lists name it in place of its parent.
 
-### bases
-A base lists the datasets and the books a library is built from, and `--base` gives a build from nothing
-the path of its file. `data_reader/bases` holds two:
+### lists
+A list names the datasets and the books a library, its base, is built from, and `--bake` takes its name:
+the name of its file in the root's data, `<root>/data/lists`. `data_reader/data/lists` holds two, which
+a fill brings into the root:
 * `all`: every dataset adds its words, and the Fallows thesaurus adds its links to them
 * `q`: the Crumbs book and its hints supply the words and every dictionary annotates them, a small
   library that builds quickly
 
-A base is a file of matchable text with an entry per line, the name of a dataset or of a book (`crumbs`
+A list is a file of matchable text with an entry per line, the name of a dataset or of a book (`crumbs`
 is the Crumbs book), in the order the entries are read in:
 ```
 # matchable text 1
@@ -140,15 +190,17 @@ moby-thesaurus  annotate_only=1
 * the words of a dataset marked `wall=1` take links from it alone
 * the entries that add words are read first, in listed order, and then the ones that only annotate; a
   word's synonyms and antonyms come in the order of the datasets that give them
-* a base lists each entry once, as a dataset lists each word once: the data reader stops at a line that
+* a list names each entry once, as a dataset lists each word once: the data reader stops at a line that
   names one again and says the line's number
-* a base lists a fork in place of its parent: the build stops at a base that lists a dataset beside a
+* a list names a fork in place of its parent: the build stops at a list that names a dataset beside a
   fork of it, whose corrections it would undo, and names both
 
-A base of your own starts as a copy of one of these. A build from nothing needs `--base`, and without it
-the script stops and names the bases of `data_reader/bases`. The build directory keeps its base, so `-r`
-and `-f` go on with it, and the base is installed beside the library as `lib/matchmaker/base`. Every build
-installs under the same names, so give each base its own `-b` and `-i`.
+A list of your own starts as a copy of one of these under another name in `<root>/data/lists`, where a
+fill leaves it as it is, and `--bake=<that name>` builds its base beside the others. A name that the
+script finds neither in the root's data nor in the data a fill brings stops it before it builds
+anything, and it names the lists that come with matchmaker. The build directory keeps its list, so `-r`
+and `-f` go on with that one, whatever the root's data holds under the name by then, and the program
+says so when the two differ.
 
 ### the pinned toolchain
 matchmaker is built by one pinned compiler: the clang, lld and libc++ of LLVM 23.1.6. The first build
@@ -161,13 +213,13 @@ scripts/build_toolchain.py --tarball=<LLVM source release>  # from a release alr
 ln -s ~/shtroizel/toolchain <another root>/toolchain        # share it with another root
 ```
 a toolchain that is there is taken as it is, and so is a link to one. The toolchain builds the program,
-matchable, the data reader and the libraries. libc++ is linked into each library, so the install needs no
+matchable, the data reader and the libraries. libc++ is linked into each library, so a base needs no
 C++ runtime beside it and loads into programs built with any compiler. The tests build with the system
 compiler. `scripts/build_and_install.py -S` builds with the system compiler in place of the toolchain
 
 ### example: loading units of words at run time
 ```
-scripts/build_and_install.py --base=matchmaker/data_reader/bases/all -e
+scripts/build_and_install.py --bake=all -e
 ```
 `-e` exports every symbol and installs a header per leaf holding only its type, under
 `include/matchmaker/leaf_types/`, with `leaf_list` there naming each leaf and its first word in term
