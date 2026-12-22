@@ -69,7 +69,9 @@ MATCHABLE_VARIANT_PROPERTY_VALUE(
     "* the leaf table is written again when it is out of date\n"
     "* builds the list the build directory keeps, whatever the root's data holds under that name now\n"
     "* installs into the other slot, as every bake does\n"
-    "* a build directory that keeps no list is built from nothing: --bake=<list> alone"
+    "* a build directory that keeps no list is built from nothing: --bake=<list> alone\n"
+    "* in a root that was moved, --bake=<list> alone comes first: cmake refuses a build directory made "
+    "in another place"
 )
 MATCHABLE_VARIANT_PROPERTY_VALUE(BakeOption, _mns__mns_fresh_mns_data, letter, "-f")
 MATCHABLE_VARIANT_PROPERTY_VALUE(

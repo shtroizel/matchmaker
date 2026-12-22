@@ -161,7 +161,7 @@ P°p
 * the baked fork holds the parent's words in order less the ones removed, then the fork's new words
 
 `moby-word-compound-fixed` is the first fork: it removes six entries that the source of
-`moby-word-compound` holds damaged, and the bases list it in place of its parent.
+`moby-word-compound` holds damaged, and the lists name it in place of its parent.
 
 ### lists
 A list names the datasets and the books a library, its base, is built from, and `--bake` takes its name:

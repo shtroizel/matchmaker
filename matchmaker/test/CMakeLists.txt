@@ -967,6 +967,11 @@ set_tests_properties(options_usage_bake PROPERTIES
     PASS_REGULAR_EXPRESSION
         "--fill=<folder>.*--bake=<list>.*-r, --incremental.*--tests=<dir>.*--time-compiles=<file>"
 )
+# options_usage_moved: the usage of -r says what comes first in a root that was moved
+add_program_test(options_usage_moved -h)
+set_tests_properties(options_usage_moved PROPERTIES
+    PASS_REGULAR_EXPRESSION "-r, --incremental.*in a root that was moved.*-f, --fresh-data"
+)
 # options_refuse_briefly: a refusal names the argument and leaves a bake's options to -h
 add_program_refuses_test(briefly --no-such-option)
 set_tests_properties(options_refuse_briefly PROPERTIES FAIL_REGULAR_EXPRESSION "--leaf-budget")
@@ -1116,6 +1121,18 @@ add_test(NAME options_usage_root COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTA
 set_tests_properties(options_usage_root PROPERTIES
     LABELS options
     PASS_REGULAR_EXPRESSION "--root=<folder>.*/shtroizel.*<root>/bin/matchmaker.*-D<name>=<value>"
+)
+# and that a root can be moved
+add_test(NAME options_usage_root_moved COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -h)
+set_tests_properties(options_usage_root_moved PROPERTIES
+    LABELS options
+    PASS_REGULAR_EXPRESSION "--root=<folder>.*a root can be moved.*-D<name>=<value>"
+)
+# version: the program and the library name one version, which is above the changelog's last release
+# while the changelog lists something removed since (version_check.py)
+add_test(
+    NAME version
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/version_check.py ${REPOSITORY}
 )
 
 # root_<scenario>: the root build_and_install.py builds into, which its first line names and says why:
