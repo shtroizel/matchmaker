@@ -126,6 +126,25 @@ namespace
     }
 
 
+    // where a workspace keeps the budgets its data was read with, each a line of its name and its
+    // value: a bake that goes on with -r reads no data, whatever budgets it names
+    std::string kept_budgets(std::string const & workspace)
+    {
+        return workspace + "budgets";
+    }
+
+
+    // the lines of a small file, none when it can't be read
+    std::vector<std::string> lines_of(std::string const & file)
+    {
+        std::vector<std::string> lines;
+        std::ifstream in{file};
+        for (std::string line; std::getline(in, line);)
+            lines.push_back(line);
+        return lines;
+    }
+
+
     // the lists a root's data holds, by their names
     std::string names_in(fs::path const & lists)
     {
@@ -455,6 +474,13 @@ namespace
                           << "\n  run command was: " << joined(read_data) << std::endl;
                 return 1;
             }
+            std::ofstream budgets{kept_budgets(workspace)};
+            budgets << "leaf_budget " << bake.leaf_budget << "\narray_budget " << bake.array_budget << "\n";
+            if (!budgets.flush())
+            {
+                std::cout << kept_budgets(workspace) << " can't be written" << std::endl;
+                return 1;
+            }
             std::cout << "\n\nmatchables are ready!" << std::endl;
         }
 
@@ -514,9 +540,24 @@ namespace
             std::cout << "install failed" << std::endl;
             return 1;
         }
+        // the configure wrote the compiler's kind and version, and stopped at an array form the
+        // workspace wasn't written in
+        std::vector<std::pair<std::string, std::string>> said{
+            {"toolchain", bake.system_compiler ? "system" : MM_TOOLCHAIN_NAME},
+        };
+        std::vector<std::string> const compiler = lines_of(build + "compiler");
+        if (compiler.size() == 2)
+        {
+            said.push_back({"compiler", compiler[0]});
+            said.push_back({"compiler_version", compiler[1]});
+        }
+        said.push_back({"debug", bake.debug ? "1" : "0"});
+        said.push_back({"export", bake.export_all ? "1" : "0"});
+        for (std::string const & budget : lines_of(kept_budgets(workspace)))
+            said.push_back({budget.substr(0, budget.find(' ')), budget.substr(budget.find(' ') + 1)});
+        said.push_back({"array_form", bake.array_form});
         std::string const about_problem = driver::write_about(
-            fs::path{into} / "about", kept_base(build), workspace + "datasets",
-            bake.system_compiler ? "system" : MM_TOOLCHAIN_NAME
+            fs::path{into} / "about", kept_base(build), workspace + "datasets", said
         );
         if (!about_problem.empty())
         {

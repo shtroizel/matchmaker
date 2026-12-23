@@ -62,8 +62,11 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   mini_stopped, mini_folders, fill_no_list)
 - A slot's file `about`, matchable text that says what the base in it is: the list, each dataset with
   the SHA-256 of the dataset as it was baked, and as attributes the engine's version and commit, the
-  toolchain that built the base, or `system`, and the time of the bake as UTC (mini_about,
-  mini_system_about)
+  toolchain that built the base, or `system`, the compiler's kind and version, the bake's settings
+  that make the base what it is (debug, export, the two budgets, the array form) and the time of the
+  bake as UTC. The budgets are the ones the data was read with, which a build's workspace keeps in
+  its file `budgets`, so a bake that goes on with `-r` and names others says the ones in force
+  (mini_about, mini_system_about, mini_system_goes_on_about, mini_export_about)
 - A root can be moved. No file that a run reads names the root's place: the program starts on its
   bases where the root now lies and bakes from nothing there. `-r` and `-f` stop at CMake, whose cache
   keeps the place a build directory was made in, until a bake from nothing has made the base's build

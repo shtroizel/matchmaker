@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
-# mini_about_check.py <base's folder> <repository> <toolchain's name | system>
+# mini_about_check.py <base's folder> <repository> <toolchain's name | system> [<setting>=<value>]...
 # Checks the file about of a base's newest slot (slots.py), which a bake writes as matchable text. It has
 # to hold the list the base's build directory keeps, each entry in its order with its marks, and for
 # each entry that is a dataset the SHA-256 of the dataset as the build's workspace holds it; an entry
 # that is a book has none. Its attributes, in this order, are the list's own, then engine_version, the
 # version of the engine in <repository>, engine_commit, the commit <repository> is at, with a + after it
 # when the tree held changes, and left out for a tree that is no clone, then toolchain, the name of the
-# toolchain that built the base or system, and baked, the time of the bake as UTC, which lies between the
-# time the build directory was given its list and now.
+# toolchain that built the base or system, then compiler and compiler_version, the kind and the version
+# of the compiler the build directory's cmake files name, as that compiler says them, then the bake's
+# settings, debug, export, leaf_budget, array_budget and array_form, and baked, the time of the bake as
+# UTC, which lies between the time the build directory was given its list and now. Each setting given
+# has to have the value given: the budgets are the ones the data was read with, which a bake that goes
+# on with -r and names others leaves as they are.
 
 import calendar
+import glob
 import hashlib
 import os
 import re
@@ -20,6 +25,8 @@ import time
 import slots
 
 base, repository, toolchain = sys.argv[1:4]
+settings = dict(setting.split('=', 1) for setting in sys.argv[4:])
+SETTINGS = ['debug', 'export', 'leaf_budget', 'array_budget', 'array_form']
 build = os.path.join(base, 'build')
 failures = []
 
@@ -45,6 +52,20 @@ def text(path):
 def sha256(path):
     with open(path, 'rb') as f:
         return hashlib.sha256(f.read()).hexdigest()
+
+
+# the kind and the version of the compiler a build directory's cmake files name, as cmake calls them,
+# read from what the compiler says of itself
+def compiler_of(build):
+    found = sorted(glob.glob(os.path.join(build, 'CMakeFiles', '*', 'CMakeCXXCompiler.cmake')),
+                   key=os.path.getmtime)
+    with open(found[-1]) as f:
+        path = re.search(r'^set\(CMAKE_CXX_COMPILER "(.+)"\)$', f.read(), re.M).group(1)
+    says = subprocess.run([path, '--version'], stdout=subprocess.PIPE).stdout.decode().splitlines()[0]
+    clang = re.search(r'clang version (\d+(?:\.\d+)+)', says)
+    if clang:
+        return 'Clang', clang.group(1)
+    return 'GNU', re.findall(r'\d+(?:\.\d+)+', says)[-1]
 
 
 slot = slots.newest(base)
@@ -80,7 +101,8 @@ head = subprocess.run(['git', '-C', repository, 'rev-parse', 'HEAD'], stdout=sub
                       stderr=subprocess.DEVNULL)
 commit = head.stdout.decode().strip() if head.returncode == 0 else None
 names = [name for name, _ in listed_attributes] + ['engine_version']
-names += (['engine_commit'] if commit else []) + ['toolchain', 'baked']
+names += (['engine_commit'] if commit else []) + ['toolchain', 'compiler', 'compiler_version']
+names += SETTINGS + ['baked']
 if [name for name, _ in attributes] != names:
     failures.append('the attributes of about are %s, not %s'
                     % (' '.join(name for name, _ in attributes), ' '.join(names)))
@@ -95,6 +117,16 @@ else:
         failures.append('engine_commit is %s, and the tree is at %s' % (given['engine_commit'], commit))
     if given['toolchain'] != toolchain:
         failures.append('toolchain is %s, not %s' % (given['toolchain'], toolchain))
+    compiler = compiler_of(build)
+    if (given['compiler'], given['compiler_version']) != compiler:
+        failures.append('compiler and compiler_version are %s %s, and the build\'s compiler is %s %s'
+                        % ((given['compiler'], given['compiler_version']) + compiler))
+    for name in SETTINGS:
+        if name in settings and given[name] != settings[name]:
+            failures.append('%s is %s, not %s' % (name, given[name], settings[name]))
+    if not given['leaf_budget'].isdigit() or not given['array_budget'].isdigit():
+        failures.append('a budget is no whole number: leaf_budget %s, array_budget %s'
+                        % (given['leaf_budget'], given['array_budget']))
     try:
         baked = calendar.timegm(time.strptime(given['baked'], '%Y-%m-%dT%H:%M:%SZ'))
     except ValueError:

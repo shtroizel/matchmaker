@@ -2,6 +2,9 @@ cmake_minimum_required(VERSION 3.16.3)
 
 project(matchmaker VERSION 4.2.0)
 
+# a bake names the compiler in its slot's file about
+file(WRITE ${CMAKE_BINARY_DIR}/compiler "${CMAKE_CXX_COMPILER_ID}\n${CMAKE_CXX_COMPILER_VERSION}\n")
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
 

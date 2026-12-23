@@ -105,7 +105,11 @@ holds what its bake installed.
 `about` is matchable text that says what the base in a slot is: the list, each dataset with the SHA-256
 of the dataset as it was baked, and as attributes the engine's version and commit (`engine_version`,
 `engine_commit`, with a `+` after the commit when the tree held changes), the toolchain that built the
-base (`toolchain`, `system` for the system compiler) and the time of the bake as UTC (`baked`).
+base (`toolchain`, `system` for the system compiler), the compiler's kind and version (`compiler`,
+`compiler_version`, as CMake names them: `GNU` and `11.4.0`), the settings that make the base what it
+is (`debug`, `export`, `leaf_budget`, `array_budget`, `array_form`) and the time of the bake as UTC
+(`baked`). The budgets are the ones the data was read with, which the build's workspace keeps in its
+file `budgets`: a bake that goes on with `-r` reads no data, so budgets given with it change nothing.
 
 ### moving a root
 A root can be moved. The program finds its root from where it lies, and no file that a run reads names

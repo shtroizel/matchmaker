@@ -22,7 +22,7 @@ std::string driver::write_about(
     std::filesystem::path const & about,
     std::filesystem::path const & kept_list,
     std::filesystem::path const & datasets,
-    std::string const & toolchain
+    std::vector<std::pair<std::string, std::string>> const & said
 )
 {
     matchable::MatchableMaker maker;
@@ -53,7 +53,7 @@ std::string driver::write_about(
     maker.attributes.push_back({"engine_version", MM_ENGINE_VERSION});
     if (!std::string{MM_ENGINE_COMMIT}.empty())
         maker.attributes.push_back({"engine_commit", MM_ENGINE_COMMIT});
-    maker.attributes.push_back({"toolchain", toolchain});
+    maker.attributes.insert(maker.attributes.end(), said.begin(), said.end());
     std::time_t const now = std::time(nullptr);
     std::tm utc{};
     gmtime_r(&now, &utc);

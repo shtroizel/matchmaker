@@ -1614,7 +1614,7 @@ add_test(
 add_test(
     NAME mini_about
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_about_check.py ${MINI_BASE}
-            ${REPOSITORY} ${TOOLCHAIN_NAME}
+            ${REPOSITORY} ${TOOLCHAIN_NAME} debug=0 export=0 leaf_budget=${MINI_LEAF_BUDGET}
 )
 add_test(
     NAME mini_base
@@ -2317,7 +2317,29 @@ add_test(
 add_test(
     NAME mini_system_about
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_about_check.py ${MINI_SYSTEM_BASE}
-            ${REPOSITORY} system
+            ${REPOSITORY} system debug=0 export=0 leaf_budget=${MINI_LEAF_BUDGET} array_budget=1000000
+            array_form=binary
+)
+# mini_system_goes_on: a bake that goes on with -r reads no data, so the budgets it names change
+# nothing, and mini_system_goes_on_about finds the budgets the data was read with in the slot it wrote
+add_test(
+    NAME mini_system_goes_on
+    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -s -S --bake=all -r -j ${MINI_BUILD_JOBS}
+            --fill=${READER_DATA} --leaf-budget=99 --array-budget=4096
+            --root=${MINI_SYSTEM}/root ${SHELL_PROGRAM}
+)
+set_tests_properties(mini_system_goes_on PROPERTIES
+    LABELS mini_build FIXTURES_REQUIRED mini_system FIXTURES_SETUP mini_system_went_on TIMEOUT 3600
+    DEPENDS "mini_system_library;mini_system_compiler;mini_system_form;mini_system_levels;mini_system_about"
+)
+add_test(
+    NAME mini_system_goes_on_about
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_about_check.py ${MINI_SYSTEM_BASE}
+            ${REPOSITORY} system debug=0 export=0 leaf_budget=${MINI_LEAF_BUDGET} array_budget=1000000
+            array_form=binary
+)
+set_tests_properties(mini_system_goes_on_about PROPERTIES
+    LABELS mini_build FIXTURES_REQUIRED "mini_system;mini_system_went_on"
 )
 set_tests_properties(mini_system_library mini_system_form mini_system_levels mini_system_about PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_system
@@ -2337,7 +2359,7 @@ set_tests_properties(mini_system_text PROPERTIES
     LABELS mini_build
     FIXTURES_REQUIRED mini_system
     FIXTURES_SETUP mini_system_text
-    DEPENDS "mini_system_library;mini_system_compiler;mini_system_form;mini_system_levels"
+    DEPENDS "mini_system_library;mini_system_compiler;mini_system_form;mini_system_levels;mini_system_about;mini_system_goes_on_about"
     TIMEOUT 3600
 )
 add_test(
@@ -2351,12 +2373,19 @@ add_test(
             ${READER_EXPECTED}/mini_library
             $<TARGET_FILE:mini_library_check> ${MINI_SYSTEM_BASE}/NEWEST/lib/matchmaker/libmatchmaker.so
 )
-set_tests_properties(mini_system_text_form mini_system_text_library PROPERTIES
+add_test(
+    NAME mini_system_text_about
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_about_check.py ${MINI_SYSTEM_BASE}
+            ${REPOSITORY} system debug=0 export=0 leaf_budget=${MINI_LEAF_BUDGET} array_budget=1000000
+            array_form=text
+)
+set_tests_properties(mini_system_text_form mini_system_text_library mini_system_text_about PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_system_text
 )
 set_tests_properties(mini_system_library mini_system_compiler mini_system_program_compiler
-    mini_system_form mini_system_levels mini_system_about mini_system_text mini_system_text_form
-    mini_system_text_library
+    mini_system_form mini_system_levels mini_system_about mini_system_goes_on mini_system_goes_on_about
+    mini_system_text mini_system_text_form
+    mini_system_text_library mini_system_text_about
     PROPERTIES RESOURCE_LOCK mini_system_install
 )
 # mini_system_close: mini_close on mini_system's library, before mini_system_text builds it again
@@ -2373,6 +2402,7 @@ if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
 endif()
 
 # mini_export: the same build with -e, which exports every symbol and installs a type header per leaf;
+# mini_export_about finds that setting in the slot's file about;
 # mini_export_units builds two units of words against that install with the toolchain that built it, and
 # loads, unloads and swaps them
 if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
@@ -2398,7 +2428,15 @@ set(MINI_EXPORT_BASE ${MINI_EXPORT}/root/bases/all)
         COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_export_check.py
                 ${MINI_TOOLCHAIN_DIR} ${MINI_EXPORT_BASE}/NEWEST ${MINI_EXPORT}/units
     )
-    set_tests_properties(mini_export_units PROPERTIES LABELS mini_build FIXTURES_REQUIRED mini_export)
+    add_test(
+        NAME mini_export_about
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_about_check.py ${MINI_EXPORT_BASE}
+                ${REPOSITORY} ${TOOLCHAIN_NAME} debug=0 export=1 leaf_budget=${MINI_LEAF_BUDGET}
+                array_budget=1000000 array_form=binary
+    )
+    set_tests_properties(mini_export_units mini_export_about PROPERTIES
+        LABELS mini_build FIXTURES_REQUIRED mini_export
+    )
 endif()
 
 # mini_lists: each mini root holds the lists that come with matchmaker and the fixture's as its own,
