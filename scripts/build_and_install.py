@@ -30,6 +30,8 @@ def usage():
     print('    * <root>/bin/matchmaker -h lists the options of a library\'s build')
     print('    * the script names the arguments it hands over before it builds anything, so a mistyped')
     print('      one shows before a toolchain is built')
+    print('    * without --bake=<list> the script starts no program and stops at such an argument')
+    print('      before it builds anything')
     print('    * each option is an argument of its own: -r -f. A letter keeps its value at once or as')
     print('      the next argument, -j14 or -j 14, and the script stops at any other argument of one')
     print('      hyphen and several letters before it builds anything')
@@ -259,12 +261,17 @@ def value_among(arguments, option):
 
 # What is wrong with the library asked for, as far as the script can tell before it builds anything, or
 # None. The program says the same once it is built: -r and -f need the list's name, a name is no path,
-# and a build from nothing needs the list, which the root's data holds or the fill brings
+# and a build from nothing needs the list, which the root's data holds or the fill brings. With no
+# library asked for the program isn't started, so nothing would read an argument meant for it
 def library_problem(unread, where):
     goes_on = [argument for argument in unread if argument in GOES_ON]
     name = value_among(unread, '--bake')
     if name is None:
-        return goes_on[0] + ' is for building a library: --bake=<list> asks for one' if goes_on else None
+        if goes_on:
+            return goes_on[0] + ' is for building a library: --bake=<list> asks for one'
+        if unread:
+            return 'no library is asked for (--bake=<list>), so nothing reads: ' + shlex.join(unread)
+        return None
     if name == '' or name[0] == '.' or '/' in name:
         return '--bake takes the name of a list, a file of <root>/data/lists: ' + name + ' is no name'
     if goes_on:
@@ -351,9 +358,6 @@ def main():
     if library_asked:
         print('the program reads these once it is built:')
         print('    ' + shlex.join(handed), flush=True)
-    elif unread:
-        print('no library is asked for (--bake=<list>), so these stay unread: ' + shlex.join(unread),
-              flush=True)
 
     if system_compiler:
         print('building with the system compiler')

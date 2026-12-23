@@ -344,7 +344,9 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   `-D`, and hands every other argument to the program it builds, which builds the library. It names
   the arguments it hands over, on one line a shell can read back, before it makes the toolchain whole,
   and it looks for the list of `--bake` first (handover tests). Without `--bake` it builds the program
-  alone and names the arguments it left unread (options_unread). Without `-s` it hands the tests of
+  alone and starts none, so it stops at an argument it doesn't read itself, a mistyped `--bak=q` or
+  `--fill=<folder>`, with one line and the exit status 2 before it builds anything (unread tests).
+  Without `-s` it hands the tests of
   its tree to the program as `--tests`. The program refuses an argument it
   doesn't have with `invalid argument: <argument>` and the exit status 1, where the script printed
   getopt's line and its usage. Each option is an argument of its own, for the script and for the

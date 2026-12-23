@@ -1163,8 +1163,7 @@ endforeach()
 # script says once the program is built and of the options the program reads. options_root_program
 # builds it, with no library asked for, and the script says where the program is. options_root_starts
 # starts that program, and options_root_defines finds no terminal windows among its options, the -D having
-# reached its cmake. options_unread: the script names the arguments it leaves unread when no library is
-# asked for
+# reached its cmake
 add_test(
     NAME options_root_program
     COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -S -j ${MINI_BUILD_JOBS} --root=${OPTIONS_ROOT}
@@ -1183,15 +1182,22 @@ set_tests_properties(options_root_defines PROPERTIES
 set_tests_properties(options_root_starts options_root_defines PROPERTIES
     LABELS root FIXTURES_REQUIRED options_root TIMEOUT 60
 )
-add_test(
-    NAME options_unread
-    COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -S -j ${MINI_BUILD_JOBS} --root=${OPTIONS_ROOT}
-            --export --leaf-budget=7
-)
-set_tests_properties(options_unread PROPERTIES
-    LABELS options FIXTURES_REQUIRED options_root RESOURCE_LOCK options_root TIMEOUT 1800
-    PASS_REGULAR_EXPRESSION
-        "\nno library is asked for.*: --export --leaf-budget=7\n.*\nthe program is built: "
+
+# unread_<scenario>: with no library asked for the script starts no program, and it refuses an argument
+# it doesn't read itself before it builds anything (unread_check.py)
+foreach(scenario mistyped several fill alone)
+    add_test(
+        NAME unread_${scenario}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/unread_check.py ${BUILD_AND_INSTALL}
+                ${CMAKE_CURRENT_BINARY_DIR}/unread_${scenario} ${scenario}
+    )
+    set_tests_properties(unread_${scenario} PROPERTIES LABELS options TIMEOUT 120)
+endforeach()
+# options_usage_unread: the usage says so
+add_test(NAME options_usage_unread COMMAND ${Python3_EXECUTABLE} ${BUILD_AND_INSTALL} -h)
+set_tests_properties(options_usage_unread PROPERTIES
+    LABELS options
+    PASS_REGULAR_EXPRESSION "without --bake=<list> the script starts no program and stops at such an"
 )
 
 # handover_<scenario>: the script names the arguments it hands to the program before it makes the
