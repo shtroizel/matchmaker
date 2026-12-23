@@ -120,9 +120,9 @@ namespace
 
 
     // where a build directory keeps the list its base is built from
-    std::string kept_base(std::string const & build)
+    std::string kept_list(std::string const & build)
     {
-        return build + "base";
+        return build + "list";
     }
 
 
@@ -296,9 +296,9 @@ namespace
         std::string const jobs = bake.jobs.empty() ? std::to_string(processors) : bake.jobs;
         std::string linker = bake.linker;
 
-        if (bake.incremental && !fs::is_regular_file(kept_base(build)))
+        if (bake.incremental && !fs::is_regular_file(kept_list(build)))
         {
-            std::cout << build << " keeps no list, the file base that says what its library is built "
+            std::cout << build << " keeps no list, the file list that says what its library is built "
                       << "from, so it\nholds no build for -r or -f to go on with: --bake=" << bake.list
                       << " alone builds from nothing" << std::endl;
             return 1;
@@ -325,7 +325,7 @@ namespace
             return 1;
         }
         if (bake.incremental && fs::is_regular_file(listed_in_root) &&
-                !same_bytes(listed_in_root, kept_base(build)))
+                !same_bytes(listed_in_root, kept_list(build)))
             std::cout << listed_in_root.string() << " differs from the list this build keeps, which -r "
                       << "and -f go on with:\n--bake=" << bake.list << " alone builds from the list as "
                       << "it is now" << std::endl;
@@ -367,10 +367,10 @@ namespace
             fs::create_directories(build);
             if (!bake.incremental)
             {
-                std::ofstream kept{kept_base(build), std::ios::binary};
+                std::ofstream kept{kept_list(build), std::ios::binary};
                 kept << listed;
                 if (!kept.flush())
-                    throw fs::filesystem_error{"the list", kept_base(build), not_written};
+                    throw fs::filesystem_error{"the list", kept_list(build), not_written};
             }
         }
         catch (fs::filesystem_error const &)
@@ -454,7 +454,7 @@ namespace
 
             // each dataset written by hand is baked beside them, a fork after its parent, for the base
             std::cout << "\n\nbaking datasets...\n" << std::endl;
-            Command const bake_datasets{reader + "/bin/bake_datasets", data, datasets, kept_base(build)};
+            Command const bake_datasets{reader + "/bin/bake_datasets", data, datasets, kept_list(build)};
             if (!run(bake_datasets))
             {
                 std::cout << "\nbake_datasets failed\n  run command was: " << joined(bake_datasets)
@@ -465,7 +465,7 @@ namespace
             // the data reader writes the leaves and the generated arrays into the workspace
             std::cout << "\n\nreading data...\n" << std::endl;
             Command const read_data{
-                reader + "/bin/data_reader", data, datasets, kept_base(build), workspace, jobs,
+                reader + "/bin/data_reader", data, datasets, kept_list(build), workspace, jobs,
                 bake.leaf_budget, bake.array_budget, bake.array_form,
             };
             if (!run(read_data))
@@ -557,7 +557,7 @@ namespace
             said.push_back({budget.substr(0, budget.find(' ')), budget.substr(budget.find(' ') + 1)});
         said.push_back({"array_form", bake.array_form});
         std::string const about_problem = driver::write_about(
-            fs::path{into} / "about", kept_base(build), workspace + "datasets", said
+            fs::path{into} / "about", kept_list(build), workspace + "datasets", said
         );
         if (!about_problem.empty())
         {

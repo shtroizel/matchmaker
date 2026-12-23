@@ -1,7 +1,7 @@
 # matchable text 1
 # the Crumbs book and its hints add their words, and every dictionary annotates them: a small library
-attribute base q
-matchable base
+attribute list q
+matchable list
   names strings
   property int8_t annotate_only
   property int8_t wall

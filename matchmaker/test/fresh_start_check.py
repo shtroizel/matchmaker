@@ -19,7 +19,7 @@ script, root, scenario = sys.argv[1:4]
 build = os.path.join(root, 'bases', 'all', 'build')
 shutil.rmtree(os.path.dirname(build), ignore_errors=True)
 earlier = os.path.join(build, 'workspace', 'leaf_list')
-bases = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(script))), 'matchmaker',
+lists = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(script))), 'matchmaker',
                      'data_reader', 'data', 'lists')
 if scenario == 'there':
     os.makedirs(os.path.dirname(earlier))
@@ -42,13 +42,13 @@ elif any('starting from nothing' in line for line in said):
     failures.append('the script says that it removes a build directory that is not there')
 if any('build and run the matchmaker tests' in line for line in said):
     failures.append('the run, which has -s, builds the tests')
-kept = os.path.join(build, 'base')
+kept = os.path.join(build, 'list')
 if not os.path.isfile(kept):
-    failures.append('the build directory keeps no base')
+    failures.append('the build directory keeps no list')
 else:
-    with open(kept, 'rb') as f, open(os.path.join(bases, 'all'), 'rb') as given:
+    with open(kept, 'rb') as f, open(os.path.join(lists, 'all'), 'rb') as given:
         if f.read() != given.read():
-            failures.append(kept + ' is not the list all of ' + bases)
+            failures.append(kept + ' is not the list all of ' + lists)
 
 for failure in failures:
     print(failure)

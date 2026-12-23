@@ -1,0 +1,7 @@
+# matchable text 1
+attribute list mark_list
+matchable list
+  names strings
+  property int8_t annotate_only
+  property int8_t wall
+crumbs-hints  wall[]=1

@@ -1,7 +1,7 @@
 # matchable text 1
 # every dataset adds its words, and Fallows adds its links to them
-attribute base all
-matchable base
+attribute list all
+matchable list
   names strings
   property int8_t annotate_only
   property int8_t wall

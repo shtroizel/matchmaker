@@ -75,36 +75,35 @@ other entry is the library's. Each release is tagged vX.Y.Z.
 - version test: the program and the library name one version, and it is above the last release listed
   here while this file lists something removed since
 - Lists. A list names the datasets and the books a library, its base, is built from: a file of matchable
-  text, as a dataset is, with one `base` matchable whose names are strings, an entry per line, the name
+  text, as a dataset is, with one `list` matchable whose names are strings, an entry per line, the name
   of a dataset
-  or of a book (`crumbs`, the Crumbs book), in the order the entries are read in, and a `base` attribute
+  or of a book (`crumbs`, the Crumbs book), in the order the entries are read in, and a `list` attribute
   for its name. A dataset marked `annotate_only=1` adds no word and gives its parts of speech, flags and
   links to the words the other entries supply; the words of a dataset marked `wall=1` take links from it
   alone. data_reader/data/lists holds `all` (every dataset adds its words, and Fallows annotates them)
   and `q` (the Crumbs book and its hints add their words, and every dictionary annotates them). A list
   names each entry once: the data reader stops at a line that names one again and says the line's number.
-  The file calls itself `base`, and the engine's code and the tests named below say base for the file
-- A build directory keeps the list it builds, as its file `base`: `-r` and `-f` go on with that list,
-  and it is installed beside the library as `lib/matchmaker/base`
+- A build directory keeps the list it builds, as its file `list`: `-r` and `-f` go on with that list,
+  and it is installed beside the library as `lib/matchmaker/list`
 - `-r` (`--incremental`) in data_reader/scripts/build_and_install.py: go on with the reader's build
   directory and compile what is out of date. build_and_install.py passes it when it goes on with a
   build, so `-f` builds the data reader from what changed in its sources
 - A build from nothing says which build directory it is about to remove, and that `-r` goes on with it
-- A library can have no book: a base that lists none builds, and its library answers every call
+- A library can have no book: a list that names none builds, and its library answers every call
   (reader_writes_no_book, mini_no_book and mini_no_book_library)
-- base tests: the two bases of data_reader/data/lists against the fixture data and its datasets, a base
-  that marks two word lists of `all` to annotate, a base that declares one mark or none, and a refusal
-  for each reason a file is no base the reader can take: other than the one matchable, names that are no
-  strings, a property that is no mark, no `base` attribute, no entry, a mark that is no 0 or 1, a name
+- list tests: the two lists of data_reader/data/lists against the fixture data and its datasets, a list
+  that marks two word lists of `all` to annotate, a list that declares one mark or none, and a refusal
+  for each reason a file is no list the reader can take: other than the one matchable, names that are no
+  strings, a property that is no mark, no `list` attribute, no entry, a mark that is no 0 or 1, a name
   that is neither a dataset's nor a book's (a folder of the data directory among them) or is both's, a
-  mark on a book, and an entry listed twice. reader_refuses_base: data_reader stops at such a file before
+  mark on a book, and an entry listed twice. reader_refuses_list: data_reader stops at such a file before
   it writes anything
 - options tests for `--bake` (a path, no name, a list neither the root nor the fill holds, `-r` and
   `-f` without it), for the long names of `-r` and `-f`, and for each option that is gone;
   program_alone tests: build_and_install.py without `--bake` builds the program alone and leaves a
-  base's folder as it was; no_base_refuses tests: `-r` and `-f` stop at a build directory that keeps
-  no list; fresh_start tests for the line a build from nothing says and the list it keeps; mini_base,
-  mini_text_base and mini_q_base: a mini build keeps its list in its build directory and beside its
+  base's folder as it was; no_list_refuses tests: `-r` and `-f` stop at a build directory that keeps
+  no list; fresh_start tests for the line a build from nothing says and the list it keeps; mini_list,
+  mini_text_list and mini_q_list: a mini build keeps its list in its build directory and beside its
   library, through every run that goes on with it
 - scripts/build_toolchain.py builds the pinned toolchain, LLVM 23.1.6 (clang, lld, the LLVM libraries,
   libc++, libc++abi and libunwind), once per root into `<root>/toolchain/`, under a name made of its
@@ -282,30 +281,30 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   test/fixtures/importers/expected holds it; bake_refuses tests for each refusal, bake_order for a fork
   of a fork baked after its parent (test/fixtures/bake), bake_usage, and bake_full over all of
   data_reader/data
-- bake_datasets takes the base a build is for, and build_and_install.py passes it. Before it bakes, it
-  stops at a base that lists a dataset beside a fork of it, up the whole line of parents, since the
+- bake_datasets takes the list a build is for, and build_and_install.py passes it. Before it bakes, it
+  stops at a list that names a dataset beside a fork of it, up the whole line of parents, since the
   dataset would undo the fork's corrections (`'moby-word-acronyms' is listed beside 'a-fork', which
-  descends from it`), and at a file that is no base it can read. bake_refuses_base tests for each, and
-  bake_fixture, bake_order and bake_full bake for a base
+  descends from it`), and at a file that is no list it can read. bake_refuses_list tests for each, and
+  bake_fixture, bake_order and bake_full bake for a list
 - The first fork, data_reader/data/moby-word-compound-fixed: moby-word-compound less the six entries
   COMPOUND.TXT holds damaged, read in Mac Roman (`P°P`, `P°p`, `ambit pîiousness`, `no one¿nobody`,
-  `play dÿ`, `villain dé`). The bases all and q list it in place of its parent, and so do the tests'
-  bases that list what all does. The library is the same byte for byte, since the data reader passes
+  `play dÿ`, `villain dé`). The lists all and q name it in place of its parent, and so do the tests'
+  lists that name what all does. The library is the same byte for byte, since the data reader passes
   over a word with a byte outside 32 to 126. The tests' data holds a copy that names the tests'
   moby-word-compound and corrects nothing, baked as bake_moby-word-compound-fixed expects it, and
   bake_full holds what the bake says of all of data_reader/data: the fork has six words fewer than its
   parent. The README says what a dataset and a fork are
 - reader_links test: the data reader's linking and its reflections on the datasets of
-  test/fixtures/reader_links/datasets, by the base beside them, with a dictionary that is no library. It
+  test/fixtures/reader_links/datasets, by the list beside them, with a dictionary that is no library. It
   holds which word each word of a dataset means, the wall around the hint words, the order of a term's
-  links and the reflections. reader_links_wall_last: a base that lists the walled dataset last gives the
+  links and the reflections. reader_links_wall_last: a list that names the walled dataset last gives the
   same lists
 - reader_writes and reader_writes_q tests: data_reader on the fixture data and its datasets, run as a
   build of the base all and as a build of the base q run it. They hold how many tasks it runs and the
   SHA-256 of every file it writes: each leaf header, the leaf list, the book vocabulary and each file
   of the generated arrays, in the text form. The expected listings
   are of what the stage 0 and the stage 1 data reader wrote, and a task's line that doesn't end with
-  SUCCESS fails them. reader_defaults: given its two directories, its base and its workspace alone, it
+  SUCCESS fails them. reader_defaults: given its two directories, its list and its workspace alone, it
   writes what the arguments that state its defaults give. reader_refuses tests:
   it prints its usage for an argument it can't take. reader_stops: it stops at a task that fails and
   runs no task after it. The test suite builds data_reader
@@ -361,7 +360,7 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   name. mini_q builds from the fixture data packed as `data_reader/data` is (mini_q_data)
 - A bake builds matchable into its build directory, in `matchable_install`, where the data reader and
   the libraries find it whichever slot the run installs into, and installs it into the slot with them
-- The bases of the tree lie in `data_reader/data/lists`, where a fill finds them with the data
+- The lists of the tree lie in `data_reader/data/lists`, where a fill finds them with the data
   (`data_reader/bases` before)
 - Every build installs under the same names, `lib/matchmaker` and `include/matchmaker`, whatever its
   list: a build with `-q` installed as `matchmaker_q`. A base lies in its root under its list's name,
@@ -369,12 +368,12 @@ other entry is the library's. Each release is tagged vX.Y.Z.
 - `-r` and `-f` stop, before anything is built, at a build directory that keeps no list, one made before
   a build kept its list or one that isn't there, and say to build from nothing. `-r` on a build
   directory that wasn't there built from nothing
-- The data reader reads what a base lists, where its tasks named each source and its arguments chose
-  which of them add words. It has one task, `reading`, that runs for each dataset the base lists
+- The data reader reads what a list names, where its tasks named each source and its arguments chose
+  which of them add words. It has one task, `reading`, that runs for each dataset the list names
   (`reading moby-word-single`), and one, `linking`, for each dataset with links; a book's tasks run where
-  the base lists the book. The entries that add words are read first, in listed order, then the ones
+  the list names the book. The entries that add words are read first, in listed order, then the ones
   that only annotate. A dataset is loaded once. Every walled dataset's words stand behind the wall before
-  any link is added, so a base may list a walled dataset anywhere. Each library is as it was
+  any link is added, so a list may name a walled dataset anywhere. Each library is as it was
 - The line of each of the data reader's tasks ends with SUCCESS when the task ends well, however little
   it had to read
 - Builds use the pinned toolchain for matchable, the data reader and the libraries unless `-S` is given,
@@ -465,11 +464,11 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   from the data
 - The two words the reader added by hand while saving are the dataset `shtroizel`, written by
   hand and kept beside the sources as data_reader/data/shtroizel; a fill brings it into a root. Each
-  base of data_reader/data/lists lists it, so every library has its words, as before
+  list of data_reader/data/lists names it, so every library has its words, as before
 - The data reader reads the datasets directory alone: build_and_install.py runs bake_datasets after
   import_datasets, which bakes `shtroizel` there as it is, and a name in both folders is the bake's
-  refusal (bake_refuses_imported_name, in place of base_refuses_two_directories). base::load() and
-  base_check take the datasets directory alone. Every library is as it was. full_data_unpack copies each
+  refusal (bake_refuses_imported_name, in place of list_refuses_two_directories). list::load() and
+  list_check take the datasets directory alone. Every library is as it was. full_data_unpack copies each
   dataset written by hand
 - The task `reading Keys` of the stage 0 reader is `reading crumbs-hints` and
   `reading crumbs-hint-definitions`
@@ -500,9 +499,9 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   books' text and writes the generated arrays. The tasks after saving take each term's alphabetic index
   from the reader's word table (data_reader/src/terms.h), where the stage 1 reader asked a stage 0
   library that had to be compiled first: the reader needs no library, and a build of another base no
-  reader of its own. Its arguments are the data directory, the datasets directory, the base and the
+  reader of its own. Its arguments are the data directory, the datasets directory, the list and the
   workspace, and then, each optional, the thread count, the leaf budget, the array budget and the array
-  form. It reads the base first and stops at a file that is no base. A run empties the folders of the leaf
+  form. It reads the list first and stops at a file that is no list. A run empties the folders of the leaf
   headers, the book vocabulary and the arrays before it writes them. It builds from
   data_reader/CMakeLists.txt with data_reader/scripts/build_and_install.py; the projects and build
   scripts of data_reader/stage_0 and data_reader/stage_1 are gone, and their sources are in
@@ -520,8 +519,8 @@ other entry is the library's. Each release is tagged vX.Y.Z.
 - The tests of the data reader have the one label `reader` and names that begin with `reader_`, where
   the labels were `reader0` and `reader1`: `reader_words_<name>` for the words the reader keeps
   (`reader0_<name>`), `reader_links` for the `reader1` test of that name, and the others without the
-  digit. They read a base where they named tasks and a dictionary mode: the bases of data_reader/data/lists,
-  and bases of test/fixtures/reader/bases that list one source. Their fixtures are test/fixtures/reader and
+  digit. They read a list where they named tasks and a dictionary mode: the lists of data_reader/data/lists,
+  and lists of test/fixtures/reader/lists that list one source. Their fixtures are test/fixtures/reader and
   test/fixtures/reader_links, and `UPDATE_EXPECTED=1 ctest -R reader_` rewrites the expected files
 - completable: built against a matchmaker that builds a base from a list, the file that names the
   datasets and the books a library is built from (`--bake=<list>`), and that installs every library

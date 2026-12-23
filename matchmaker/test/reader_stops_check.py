@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# reader_stops_check.py <data reader> <data dir> <datasets dir> <base> <work dir>
+# reader_stops_check.py <data reader> <data dir> <datasets dir> <list> <work dir>
 # Checks that the data reader stops at a task that fails. Its workspace is a folder whose path holds a
 # quote, which the assembler can't include a file from, so the first task that writes an array in the
 # binary form, the reader's default, can't: the reader has to say so, run no task after it and end with
@@ -10,12 +10,12 @@ import shutil
 import subprocess
 import sys
 
-reader, data, datasets, base, work = sys.argv[1:6]
+reader, data, datasets, list_file, work = sys.argv[1:6]
 shutil.rmtree(work, ignore_errors=True)
 workspace = os.path.join(work, 'a "quoted" workspace')
 os.makedirs(workspace)
 
-run = subprocess.run([reader, data, datasets, base, workspace], stdout=subprocess.PIPE,
+run = subprocess.run([reader, data, datasets, list_file, workspace], stdout=subprocess.PIPE,
                      stderr=subprocess.STDOUT)
 said = run.stdout.decode('latin-1')
 tasks = [line[len('       ------> '):] for line in said.splitlines() if line.startswith('       ------> ')]

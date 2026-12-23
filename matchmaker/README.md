@@ -91,9 +91,9 @@ the data reader gets into the library.
 
 ### where a base lies
 `--bake=<list>` builds the base of that list in its root, in `<root>/bases/<list>`:
-* `build` is its build directory, which keeps the list it builds as `build/base`
+* `build` is its build directory, which keeps the list it builds as `build/list`
 * `A` and `B` are its slots, each an install whole: `include` and `lib`, the list beside the library
-  as `lib/matchmaker/base`, and the file `about`
+  as `lib/matchmaker/list`, and the file `about`
 * `newest` is a file of one line that names the slot baked last
 
 Every bake, with `-r` and `-f` too, installs into the slot `newest` doesn't name and names it there once
@@ -180,8 +180,8 @@ A list is a file of matchable text with an entry per line, the name of a dataset
 is the Crumbs book), in the order the entries are read in:
 ```
 # matchable text 1
-attribute base q
-matchable base
+attribute list q
+matchable list
   names strings
   property int8_t annotate_only
   property int8_t wall

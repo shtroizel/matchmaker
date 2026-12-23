@@ -8,7 +8,7 @@
 #include <matchmaker/data_reader_common.h>
 
 #include <array_cuts.h>
-#include <base.h>
+#include <list.h>
 #include <SerialTask.h>
 #include <WordData.h>
 #include <ArrayData.h>
@@ -25,7 +25,7 @@ namespace
                   << "    [1]  data directory: the books\n"
                   << "    [2]  datasets directory: the datasets import_datasets and bake_datasets wrote"
                   << " from the data directory\n"
-                  << "    [3]  base: the file that lists the datasets and the books to read, the books"
+                  << "    [3]  list: the file that lists the datasets and the books to read, the books"
                   << " being of:";
         for (auto v : Buch::variants_by_index())
             std::cout << " " << v;
@@ -66,7 +66,7 @@ namespace
 
 
 
-    // the tasks declared after saving matchables: those of the base's books and of no book, linking
+    // the tasks declared after saving matchables: those of the list's books and of no book, linking
     // once for each dataset with links
     void run_tasks_after_saving()
     {
@@ -75,7 +75,7 @@ namespace
         {
             Buch::Type const book = SerialTask::book_of(task);
             if (saved && task == SerialTask::linking::grab())
-                base::link(run);
+                list::link(run);
             else if (saved && (book.is_nil() || selected_books().is_set(book)))
                 run(task);
             saved = saved || task == SerialTask::saving_spc_matchables::grab();
@@ -120,16 +120,16 @@ int main(int argc, char ** argv)
     ArrayData::nil.as_mutable_array_form() = array_form;
 
     std::string refusal;
-    if (!base::load(argv[3], argv[2], base::name(), base::entries(), refusal))
+    if (!list::load(argv[3], argv[2], list::name(), list::entries(), refusal))
     {
         std::cout << argv[3] << ": " << refusal << std::endl;
         return 1;
     }
-    std::cout << "base: " << base::name() << std::endl;
+    std::cout << "list: " << list::name() << std::endl;
     std::cout << "leaf budget: " << WordData::leaf_budget() << std::endl;
 
     std::cout << "books:";
-    for (auto const & entry : base::entries())
+    for (auto const & entry : list::entries())
     {
         if (entry.book.is_nil())
             continue;
@@ -151,7 +151,7 @@ int main(int argc, char ** argv)
             !write_value("unit_shift", array_cuts::unit_shift(array_budget)))
         return 1;
 
-    base::read(run);
+    list::read(run);
     run(SerialTask::saving_spc_matchables::grab());
 
     // every word is known from here on, each by its alphabetic index

@@ -6,7 +6,7 @@
 
 #include <terms.h>
 
-#include <base.h>
+#include <list.h>
 #include <dataset.h>
 
 #include "ArrayData.h"
@@ -44,15 +44,15 @@ namespace
 
 bool link_dataset(SerialTask::Type task)
 {
-    // the wall stands before any link is added, so the base may list a walled dataset anywhere
+    // the wall stands before any link is added, so the list may name a walled dataset anywhere
     std::vector<bool> & behind_wall = ArrayData::nil.as_mutable_walled();
-    for (auto const & entry : base::entries())
+    for (auto const & entry : list::entries())
         if (entry.wall)
             for (int const index : meant_by_words(entry.kept))
                 if (index >= 0)
                     behind_wall[index] = true;
 
-    base::Entry const & entry = base::entry(task.as_dataset());
+    list::Entry const & entry = list::entry(task.as_dataset());
     auto const & words = entry.kept.words();
     std::vector<int> const meant = meant_by_words(entry.kept);
     task.set_goal(words.size());

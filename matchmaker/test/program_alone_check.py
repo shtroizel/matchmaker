@@ -21,7 +21,7 @@ earlier = os.path.join(bases, 'earlier')
 shutil.rmtree(earlier, ignore_errors=True)
 if scenario == 'there':
     os.makedirs(os.path.join(earlier, 'build', 'workspace'))
-    for kept in ('base', os.path.join('workspace', 'leaf_list')):
+    for kept in ('list', os.path.join('workspace', 'leaf_list')):
         with open(os.path.join(earlier, 'build', kept), 'w') as f:
             f.write('of an earlier build\n')
 lists = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(script))), 'matchmaker',

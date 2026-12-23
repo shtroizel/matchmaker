@@ -55,7 +55,7 @@ MATCHABLE_VARIANT_PROPERTY_VALUE(
     "doesn't hold the base as it was baked last, so that one stays as it is\n"
     "* what that slot held is removed first, so a slot holds what its bake installed\n"
     "* the file newest of that folder names the slot once it is whole\n"
-    "* a slot holds include and lib, with the list beside the library as lib/matchmaker/base, and the "
+    "* a slot holds include and lib, with the list beside the library as lib/matchmaker/list, and the "
     "file about: the list with the SHA-256 of each dataset, the engine's version and commit, the "
     "toolchain and the time of the bake\n"
     "* the engine's source this program carries is written into the build directory's folder source, "

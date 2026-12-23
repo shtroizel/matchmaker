@@ -11,7 +11,7 @@ cmake_minimum_required(VERSION 3.16.3)
 #                each compile through
 #     link       workspace_common's linker choice, link pool estimate and library size check
 #     order      order.py's sort rules on fixtures/order, and its today rule against matchable's
-#     reader     the data reader, on small fixture data and the datasets written from it: the bases it
+#     reader     the data reader, on small fixture data and the datasets written from it: the lists it
 #                reads, the words it keeps, the leaf headers it saves, its rules for cutting the
 #                generated arrays into compiled files and for splitting a term into the terms embedded
 #                in it, the links it takes from datasets, and every file data_reader writes
@@ -254,53 +254,53 @@ set(READER_EXPECTED ${FIXTURES}/reader/expected)
 set(READER_DATASETS ${FIXTURES}/importers/expected)
 
 
-# base_<name>: the bases of data_reader/data/lists, read against the fixture's datasets: each one's name,
+# list_<name>: the lists of data_reader/data/lists, read against the fixture's datasets: each one's name,
 # and its entries in listed order with what each names and its marks
-# (test/fixtures/bases/expected/<name>). base_reduced is all with two of its word lists marked
-# annotate_only, base_small declares the one mark it uses and lists no book, and base_unmarked declares
+# (test/fixtures/lists/expected/<name>). list_reduced is all with two of its word lists marked
+# annotate_only, list_small declares the one mark it uses and names no book, and list_unmarked declares
 # none
-set(BASES ${MATCHMAKER_ROOT}/data_reader/data/lists)
-set(BASE_FIXTURES ${FIXTURES}/bases)
-set(READER_BASES ${FIXTURES}/reader/bases)
-add_executable(base_check base_check.cpp)
-target_link_libraries(base_check reader)
-function(add_base_test name file)
+set(LISTS ${MATCHMAKER_ROOT}/data_reader/data/lists)
+set(LIST_FIXTURES ${FIXTURES}/lists)
+set(READER_LISTS ${FIXTURES}/reader/lists)
+add_executable(list_check list_check.cpp)
+target_link_libraries(list_check reader)
+function(add_list_test name file)
     add_test(
-        NAME base_${name}
+        NAME list_${name}
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
-                ${BASE_FIXTURES}/expected/${name}
-                $<TARGET_FILE:base_check> ${file} ${READER_DATASETS}
+                ${LIST_FIXTURES}/expected/${name}
+                $<TARGET_FILE:list_check> ${file} ${READER_DATASETS}
     )
-    set_tests_properties(base_${name} PROPERTIES LABELS reader)
+    set_tests_properties(list_${name} PROPERTIES LABELS reader)
 endfunction()
 foreach(name all q)
-    add_base_test(${name} ${BASES}/${name})
+    add_list_test(${name} ${LISTS}/${name})
 endforeach()
-add_base_test(reduced ${READER_BASES}/reduced)
+add_list_test(reduced ${READER_LISTS}/reduced)
 foreach(name small unmarked)
-    add_base_test(${name} ${BASE_FIXTURES}/accepted/${name})
+    add_list_test(${name} ${LIST_FIXTURES}/accepted/${name})
 endforeach()
 
-# base_refuses_<name>: a file that is no base is refused with the reason: one that is no matchable text of
-# a base, a name that is neither a dataset's nor a book's, or both's, and a mark a book can't take.
+# list_refuses_<name>: a file that is no list is refused with the reason: one that is no matchable text of
+# a list, a name that is neither a dataset's nor a book's, or both's, and a mark a book can't take.
 # folder_entry lists Crumbs, the book's folder in the data directory, which is no dataset, and not the name
-# a base lists the book by
-function(add_base_refusal_test name expected file datasets)
-    add_test(NAME base_refuses_${name} COMMAND base_check ${file} ${datasets})
-    set_tests_properties(base_refuses_${name} PROPERTIES
+# a list names the book by
+function(add_list_refusal_test name expected file datasets)
+    add_test(NAME list_refuses_${name} COMMAND list_check ${file} ${datasets})
+    set_tests_properties(list_refuses_${name} PROPERTIES
         LABELS reader PASS_REGULAR_EXPRESSION ": ${expected}"
     )
 endfunction()
 foreach(refusal
     "version|is matchable text of a version this reader doesn't know"
     "undeclared_mark|has a syntax error: line 7: a value of a property the matchable doesn't declare"
-    "two_matchables|holds other than one matchable named base"
-    "other_matchable|holds other than one matchable named base"
+    "two_matchables|holds other than one matchable named list"
+    "other_matchable|holds other than one matchable named list"
     "plain_names|the names of its entries are not strings"
-    "other_property|its properties are not marks of a base: int8_t annotate_only and int8_t wall"
-    "other_type|its properties are not marks of a base: int8_t annotate_only and int8_t wall"
-    "no_attribute|has no base attribute"
-    "empty_attribute|has no base attribute"
+    "other_property|its properties are not marks of a list: int8_t annotate_only and int8_t wall"
+    "other_type|its properties are not marks of a list: int8_t annotate_only and int8_t wall"
+    "no_attribute|has no list attribute"
+    "empty_attribute|has no list attribute"
     "no_entries|lists no dataset and no book"
     "unknown_entry|'moby-word-plurals' names no dataset and no book"
     "path_entry|'\\.\\./expected/fallows' names no dataset and no book"
@@ -313,61 +313,61 @@ foreach(refusal
     string(REPLACE "|" ";" refusal "${refusal}")
     list(GET refusal 0 name)
     list(GET refusal 1 expected)
-    add_base_refusal_test(${name} "${expected}" ${BASE_FIXTURES}/refused/${name} ${READER_DATASETS})
+    add_list_refusal_test(${name} "${expected}" ${LIST_FIXTURES}/refused/${name} ${READER_DATASETS})
 endforeach()
-add_base_refusal_test(no_file "cannot be read" ${BASE_FIXTURES}/refused/no_file ${READER_DATASETS})
-add_base_refusal_test(dataset_and_book "'crumbs' names a dataset and a book"
-    ${BASE_FIXTURES}/refused/dataset_and_book ${BASE_FIXTURES}/named_as_a_book
+add_list_refusal_test(no_file "cannot be read" ${LIST_FIXTURES}/refused/no_file ${READER_DATASETS})
+add_list_refusal_test(dataset_and_book "'crumbs' names a dataset and a book"
+    ${LIST_FIXTURES}/refused/dataset_and_book ${LIST_FIXTURES}/named_as_a_book
 )
-# base_refuses_entry_twice: a base lists each entry once, and a line that names one again is refused by
+# list_refuses_entry_twice: a list names each entry once, and a line that names one again is refused by
 # its number
 add_test(
-    NAME base_refuses_entry_twice
-    COMMAND base_check ${BASE_FIXTURES}/refused/entry_twice ${READER_DATASETS}
+    NAME list_refuses_entry_twice
+    COMMAND list_check ${LIST_FIXTURES}/refused/entry_twice ${READER_DATASETS}
 )
-set_tests_properties(base_refuses_entry_twice PROPERTIES
+set_tests_properties(list_refuses_entry_twice PROPERTIES
     LABELS reader
     PASS_REGULAR_EXPRESSION
         "entry_twice: has a syntax error: line 10: the variant fallows, which the matchable already has"
 )
-# base_refuses_stops: and base_check, like the reader, ends there with another exit status than 0
+# list_refuses_stops: and list_check, like the reader, ends there with another exit status than 0
 add_test(
-    NAME base_refuses_stops
-    COMMAND base_check ${BASE_FIXTURES}/refused/unknown_entry ${READER_DATASETS}
+    NAME list_refuses_stops
+    COMMAND list_check ${LIST_FIXTURES}/refused/unknown_entry ${READER_DATASETS}
 )
-set_tests_properties(base_refuses_stops PROPERTIES LABELS reader WILL_FAIL TRUE)
+set_tests_properties(list_refuses_stops PROPERTIES LABELS reader WILL_FAIL TRUE)
 
 
 # reader_words_<name>: the words the data reader keeps from the fixture data and its datasets for the
-# entries of a base, with their properties (test/fixtures/reader/expected/<name>): for the bases of
-# data_reader/data/lists, and for bases of test/fixtures/reader/bases, which list one source each or,
+# entries of a list, with their properties (test/fixtures/reader/expected/<name>): for the lists of
+# data_reader/data/lists, and for lists of test/fixtures/reader/lists, which list one source each or,
 # reduced, what all lists with two word lists that annotate
-function(add_reader_words_test name base)
+function(add_reader_words_test name list_file)
     add_test(
         NAME reader_words_${name}
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
                 ${READER_EXPECTED}/${name}
-                $<TARGET_FILE:reader_fixture> ${READER_DATA} ${READER_DATASETS} ${base}
+                $<TARGET_FILE:reader_fixture> ${READER_DATA} ${READER_DATASETS} ${list_file}
                 ${CMAKE_CURRENT_BINARY_DIR}/reader_words_${name} ${ARGN}
     )
     set_tests_properties(reader_words_${name} PROPERTIES LABELS reader)
 endfunction()
 
 foreach(name 3201 3202 3203 hints crumbs reduced)
-    add_reader_words_test(${name} ${READER_BASES}/${name})
+    add_reader_words_test(${name} ${READER_LISTS}/${name})
 endforeach()
 foreach(name all q)
-    add_reader_words_test(${name} ${BASES}/${name})
+    add_reader_words_test(${name} ${LISTS}/${name})
 endforeach()
 # reader_words_shtroizel: the words of the dataset written by hand, which is kept with the data, saved too
-add_reader_words_test(shtroizel ${READER_BASES}/shtroizel save)
+add_reader_words_test(shtroizel ${READER_LISTS}/shtroizel save)
 
 # reader_refuses_dataset: the reader says which dataset doesn't load and why, here a file that holds a
 # dataset of another name; reader_refuses_dataset_stops: and it stops there
 foreach(name reader_refuses_dataset reader_refuses_dataset_stops)
     add_test(
         NAME ${name}
-        COMMAND reader_fixture ${READER_DATA} ${FIXTURES}/reader/refused ${READER_BASES}/3202
+        COMMAND reader_fixture ${READER_DATA} ${FIXTURES}/reader/refused ${READER_LISTS}/3202
                 ${CMAKE_CURRENT_BINARY_DIR}/${name}
     )
 endforeach()
@@ -400,21 +400,21 @@ add_test(
             ${READER_EXPECTED}/mini_library
             $<TARGET_FILE:reader_lookups_check> ${READER_DATA} ${READER_DATASETS}
             ${CMAKE_CURRENT_BINARY_DIR}/reader_lookups
-            ${READER_BASES}/all_but_shtroizel ${READER_BASES}/shtroizel
+            ${READER_LISTS}/all_but_shtroizel ${READER_LISTS}/shtroizel
 )
 set_tests_properties(reader_lookups PROPERTIES LABELS reader)
 
 # reader_links: the data reader's linking and its reflections on the datasets of
-# test/fixtures/reader_links/datasets, by the base beside them: the hint words, which it walls, and the
+# test/fixtures/reader_links/datasets, by the list beside them: the hint words, which it walls, and the
 # words of the dataset `dictionary` are the terms, and two datasets that only annotate link them. It holds
 # which word each word of a dataset means, the wall around the hint words, the order of a term's links
 # and the reflections. The expected lists are the ones the reader's tasks gave when they read the sources
-# those datasets were imported from. reader_links_wall_last: the same lists from a base that lists the
+# those datasets were imported from. reader_links_wall_last: the same lists from a list that names the
 # walled dataset last
 add_executable(reader_links_check reader_links_check.cpp)
 target_link_libraries(reader_links_check reader)
-foreach(name base base_wall_last)
-    string(REPLACE base links test ${name})
+foreach(name list list_wall_last)
+    string(REPLACE list links test ${name})
     add_test(
         NAME reader_${test}
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
@@ -430,39 +430,39 @@ add_test(
     NAME reader_links_antonyms
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
             ${FIXTURES}/reader_links/antonyms/expected
-            $<TARGET_FILE:reader_links_check> ${FIXTURES}/reader_links/antonyms/base
+            $<TARGET_FILE:reader_links_check> ${FIXTURES}/reader_links/antonyms/list
             ${FIXTURES}/reader_links/antonyms/datasets
 )
 set_tests_properties(reader_links_antonyms PROPERTIES LABELS reader)
 
-# reader_writes: every file data_reader writes from the fixture data and its datasets by the base all, run
+# reader_writes: every file data_reader writes from the fixture data and its datasets by the list all, run
 # as build_and_install.py runs it, by the SHA-256 of its content: the leaf headers, the leaf list, the
 # book vocabulary and the generated arrays, here in the text form, which is the same on every machine. A
 # leaf budget of 10 gives several leaves, and an array budget of 350 a file or a few for each array.
-# reader_writes_q: the same by the base q. The expected files list what the two readers wrote that this
-# one was made of. reader_writes_no_book: by a base that lists the datasets of all and no book, the reader
+# reader_writes_q: the same by the list q. The expected files list what the two readers wrote that this
+# one was made of. reader_writes_no_book: by a list that names the datasets of all and no book, the reader
 # runs no task of a book and writes arrays that hold no book
-function(add_reader_writes_test name base)
+function(add_reader_writes_test name list_file)
     add_test(
         NAME ${name}
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py
                 ${READER_EXPECTED}/${name}
                 ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/reader_writes.py
-                $<TARGET_FILE:data_reader> ${READER_DATA} ${READER_DATASETS} ${base}
+                $<TARGET_FILE:data_reader> ${READER_DATA} ${READER_DATASETS} ${list_file}
                 ${CMAKE_CURRENT_BINARY_DIR}/${name} 3 10 350 text
     )
     set_tests_properties(${name} PROPERTIES LABELS reader)
 endfunction()
-add_reader_writes_test(reader_writes ${BASES}/all)
-add_reader_writes_test(reader_writes_q ${BASES}/q)
-add_reader_writes_test(reader_writes_no_book ${READER_BASES}/no_book)
+add_reader_writes_test(reader_writes ${LISTS}/all)
+add_reader_writes_test(reader_writes_q ${LISTS}/q)
+add_reader_writes_test(reader_writes_no_book ${READER_LISTS}/no_book)
 
-# reader_defaults: given its two directories, its base and its workspace alone, data_reader writes what
+# reader_defaults: given its two directories, its list and its workspace alone, data_reader writes what
 # the arguments that state its defaults give
 add_test(
     NAME reader_defaults
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/reader_defaults_check.py
-            $<TARGET_FILE:data_reader> ${READER_DATA} ${READER_DATASETS} ${BASES}/all
+            $<TARGET_FILE:data_reader> ${READER_DATA} ${READER_DATASETS} ${LISTS}/all
             ${CMAKE_CURRENT_BINARY_DIR}/reader_defaults
 )
 set_tests_properties(reader_defaults PROPERTIES LABELS reader)
@@ -472,7 +472,7 @@ set_tests_properties(reader_defaults PROPERTIES LABELS reader)
 add_test(
     NAME reader_stops
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/reader_stops_check.py
-            $<TARGET_FILE:data_reader> ${READER_DATA} ${READER_DATASETS} ${BASES}/all
+            $<TARGET_FILE:data_reader> ${READER_DATA} ${READER_DATASETS} ${LISTS}/all
             ${CMAKE_CURRENT_BINARY_DIR}/reader_stops
 )
 set_tests_properties(reader_stops PROPERTIES LABELS reader)
@@ -482,7 +482,7 @@ set_tests_properties(reader_stops PROPERTIES LABELS reader)
 function(add_reader_refuses_test name)
     add_test(
         NAME reader_refuses_${name}
-        COMMAND data_reader ${READER_DATA} ${READER_DATASETS} ${BASES}/all
+        COMMAND data_reader ${READER_DATA} ${READER_DATASETS} ${LISTS}/all
                 ${CMAKE_CURRENT_BINARY_DIR}/reader_refuses ${ARGN}
     )
     set_tests_properties(reader_refuses_${name} PROPERTIES
@@ -495,34 +495,34 @@ add_reader_refuses_test(array_form 3 10 350 octal)
 add_reader_refuses_test(a_ninth_argument 3 10 350 text more)
 add_test(
     NAME reader_refuses_three_arguments
-    COMMAND data_reader ${READER_DATA} ${READER_DATASETS} ${BASES}/all
+    COMMAND data_reader ${READER_DATA} ${READER_DATASETS} ${LISTS}/all
 )
 set_tests_properties(reader_refuses_three_arguments PROPERTIES
     LABELS reader PASS_REGULAR_EXPRESSION "program expects 4 to 8 arguments"
 )
 
-# reader_refuses_base: data_reader says why a file is no base it can read, here one that lists a dataset
-# the datasets directory lacks, before it writes anything; reader_refuses_base_stops: and it stops there
-foreach(name reader_refuses_base reader_refuses_base_stops)
+# reader_refuses_list: data_reader says why a file is no list it can read, here one that names a dataset
+# the datasets directory lacks, before it writes anything; reader_refuses_list_stops: and it stops there
+foreach(name reader_refuses_list reader_refuses_list_stops)
     add_test(
         NAME ${name}
-        COMMAND data_reader ${READER_DATA} ${READER_DATASETS} ${BASE_FIXTURES}/refused/unknown_entry
-                ${CMAKE_CURRENT_BINARY_DIR}/reader_refuses_base
+        COMMAND data_reader ${READER_DATA} ${READER_DATASETS} ${LIST_FIXTURES}/refused/unknown_entry
+                ${CMAKE_CURRENT_BINARY_DIR}/reader_refuses_list
     )
 endforeach()
-set_tests_properties(reader_refuses_base PROPERTIES
+set_tests_properties(reader_refuses_list PROPERTIES
     LABELS reader
     PASS_REGULAR_EXPRESSION "unknown_entry: 'moby-word-plurals' names no dataset and no book"
     FAIL_REGULAR_EXPRESSION "------>"
 )
-set_tests_properties(reader_refuses_base_stops PROPERTIES LABELS reader WILL_FAIL TRUE)
+set_tests_properties(reader_refuses_list_stops PROPERTIES LABELS reader WILL_FAIL TRUE)
 
 # reader_saved: saving writes one header per leaf with words, declaring exactly its words and their
 # property values, and the leaf list; the word table has the words in strict term order, each looking
 # itself up
 add_test(
     NAME reader_saved
-    COMMAND reader_fixture ${READER_DATA} ${READER_DATASETS} ${BASES}/all
+    COMMAND reader_fixture ${READER_DATA} ${READER_DATASETS} ${LISTS}/all
             ${CMAKE_CURRENT_BINARY_DIR}/reader_saved save
 )
 set_tests_properties(reader_saved PROPERTIES
@@ -536,7 +536,7 @@ set_tests_properties(reader_saved PROPERTIES
 # a full build do
 add_test(
     NAME reader_saved_grown
-    COMMAND reader_fixture ${READER_DATA} ${READER_DATASETS} ${BASES}/all
+    COMMAND reader_fixture ${READER_DATA} ${READER_DATASETS} ${LISTS}/all
             ${CMAKE_CURRENT_BINARY_DIR}/reader_saved_grown save
 )
 set_tests_properties(reader_saved_grown PROPERTIES
@@ -569,7 +569,7 @@ set_tests_properties(reader_round_trip_grown PROPERTIES
 
 
 # full_data: the words the data reader keeps from all of data_reader/data and the datasets import_full
-# and bake_full write from it, by each base of data_reader/data/lists and by the tests' base reduced;
+# and bake_full write from it, by each list of data_reader/data/lists and by the tests' list reduced;
 # reader_full.py checks how the three relate and prints counts compared with expected/full
 set(FULL_DATA ${CMAKE_CURRENT_BINARY_DIR}/full_data)
 set(IMPORT_FULL ${CMAKE_CURRENT_BINARY_DIR}/import_full)
@@ -593,7 +593,7 @@ add_test(
     NAME reader_full
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/expect_output.py ${READER_EXPECTED}/full
             ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/reader_full.py $<TARGET_FILE:reader_fixture>
-            ${FULL_DATA} ${IMPORT_FULL} ${BASES} ${READER_BASES}/reduced
+            ${FULL_DATA} ${IMPORT_FULL} ${LISTS} ${READER_LISTS}/reduced
             ${CMAKE_CURRENT_BINARY_DIR}/reader_full
 )
 set_tests_properties(reader_full PROPERTIES LABELS full_data FIXTURES_REQUIRED "full_data;bake_full")
@@ -644,7 +644,7 @@ function(add_import_clear_test name folder label)
 endfunction()
 
 # import_fixture: import_datasets on the reader fixture data; bake_fixture: bake_datasets on it next, into
-# the same folder, for the base all, as a build does; import_<dataset> and bake_<dataset>: each dataset
+# the same folder, for the list all, as a build does; import_<dataset> and bake_<dataset>: each dataset
 # they write, a test for each file of test/fixtures/importers/expected, named bake_ for a dataset of the
 # fixture data (UPDATE_EXPECTED=1 ctest -R "^(import|bake)_" rewrites those files)
 set(IMPORT_FIXTURE ${CMAKE_CURRENT_BINARY_DIR}/import_fixture)
@@ -653,7 +653,7 @@ add_test(NAME import_fixture COMMAND import_datasets ${READER_DATA} ${IMPORT_FIX
 set_tests_properties(import_fixture PROPERTIES
     LABELS importers FIXTURES_REQUIRED import_fixture_clear FIXTURES_SETUP import_fixture
 )
-add_test(NAME bake_fixture COMMAND bake_datasets ${READER_DATA} ${IMPORT_FIXTURE} ${BASES}/all)
+add_test(NAME bake_fixture COMMAND bake_datasets ${READER_DATA} ${IMPORT_FIXTURE} ${LISTS}/all)
 set_tests_properties(bake_fixture PROPERTIES
     LABELS importers FIXTURES_REQUIRED import_fixture FIXTURES_SETUP bake_fixture
 )
@@ -709,34 +709,34 @@ add_bake_refusal_test(correction
     "correction/t: corrections, 'nope': removes nothing, since the parent has no 'nope'"
 )
 
-# bake_refuses_base_<name>: bake_datasets stops before it bakes at a base that lists a dataset beside a
-# fork of it, the fork's parent or one further up its line, and at a file that is no base it can read;
-# bake_refuses_base_<name>_stops: it ends there with another exit status than 0
-function(add_bake_base_refusal_test name expected base)
-    foreach(test bake_refuses_base_${name} bake_refuses_base_${name}_stops)
-        add_test(NAME ${test} COMMAND bake_datasets ${BAKE_FIXTURES}/order ${BAKE_PARENT} ${base})
+# bake_refuses_list_<name>: bake_datasets stops before it bakes at a list that names a dataset beside a
+# fork of it, the fork's parent or one further up its line, and at a file that is no list it can read;
+# bake_refuses_list_<name>_stops: it ends there with another exit status than 0
+function(add_bake_list_refusal_test name expected list_file)
+    foreach(test bake_refuses_list_${name} bake_refuses_list_${name}_stops)
+        add_test(NAME ${test} COMMAND bake_datasets ${BAKE_FIXTURES}/order ${BAKE_PARENT} ${list_file})
         set_tests_properties(${test} PROPERTIES LABELS importers FIXTURES_REQUIRED bake_parent)
     endforeach()
-    set_tests_properties(bake_refuses_base_${name} PROPERTIES PASS_REGULAR_EXPRESSION "${expected}")
-    set_tests_properties(bake_refuses_base_${name}_stops PROPERTIES WILL_FAIL TRUE)
+    set_tests_properties(bake_refuses_list_${name} PROPERTIES PASS_REGULAR_EXPRESSION "${expected}")
+    set_tests_properties(bake_refuses_list_${name}_stops PROPERTIES WILL_FAIL TRUE)
 endfunction()
-add_bake_base_refusal_test(parent
-    "bases/parent: 'moby-word-acronyms' is listed beside 'b-fork', which descends from it"
-    ${BAKE_FIXTURES}/bases/parent
+add_bake_list_refusal_test(parent
+    "lists/parent: 'moby-word-acronyms' is listed beside 'b-fork', which descends from it"
+    ${BAKE_FIXTURES}/lists/parent
 )
-add_bake_base_refusal_test(grandparent
-    "bases/grandparent: 'moby-word-acronyms' is listed beside 'a-fork', which descends from it"
-    ${BAKE_FIXTURES}/bases/grandparent
+add_bake_list_refusal_test(grandparent
+    "lists/grandparent: 'moby-word-acronyms' is listed beside 'a-fork', which descends from it"
+    ${BAKE_FIXTURES}/lists/grandparent
 )
-add_bake_base_refusal_test(no_file "bases/no_file: cannot be read" ${BAKE_FIXTURES}/bases/no_file)
-add_bake_base_refusal_test(version "refused/version: is matchable text of a version this bake doesn't know"
-    ${BASE_FIXTURES}/refused/version
+add_bake_list_refusal_test(no_file "lists/no_file: cannot be read" ${BAKE_FIXTURES}/lists/no_file)
+add_bake_list_refusal_test(version "refused/version: is matchable text of a version this bake doesn't know"
+    ${LIST_FIXTURES}/refused/version
 )
-add_bake_base_refusal_test(syntax
+add_bake_list_refusal_test(syntax
     "refused/entry_twice: has a syntax error: line 10: the variant fallows, which the matchable already has"
-    ${BASE_FIXTURES}/refused/entry_twice
+    ${LIST_FIXTURES}/refused/entry_twice
 )
-add_bake_base_refusal_test(no_base "moby-word-acronyms: holds no matchable named base"
+add_bake_list_refusal_test(no_list "moby-word-acronyms: holds no matchable named list"
     ${READER_DATASETS}/moby-word-acronyms
 )
 
@@ -746,7 +746,7 @@ set_tests_properties(bake_usage PROPERTIES
 )
 
 # bake_order: bake_datasets bakes a fork after its parent, here a-fork after b-fork, which names the
-# SHA-256 of test/fixtures/bake/expected/b-fork, for a base that lists a-fork without its line of parents;
+# SHA-256 of test/fixtures/bake/expected/b-fork, for a list that names a-fork without its line of parents;
 # bake_order_<name>: each as that folder holds it
 set(BAKE_ORDER ${CMAKE_CURRENT_BINARY_DIR}/bake_order)
 add_import_clear_test(bake_order ${BAKE_ORDER} importers)
@@ -756,7 +756,7 @@ set_tests_properties(bake_order_parent PROPERTIES
 )
 add_test(
     NAME bake_order
-    COMMAND bake_datasets ${BAKE_FIXTURES}/order ${BAKE_ORDER} ${BAKE_FIXTURES}/bases/order
+    COMMAND bake_datasets ${BAKE_FIXTURES}/order ${BAKE_ORDER} ${BAKE_FIXTURES}/lists/order
 )
 string(CONCAT baked_in_order
     "^b-fork: 3 words, 0 synonyms, 0 antonyms\n"
@@ -898,7 +898,7 @@ add_test(NAME import_full COMMAND import_datasets ${FULL_DATA} ${IMPORT_FULL})
 set_tests_properties(import_full PROPERTIES
     LABELS full_data FIXTURES_REQUIRED "full_data;import_full_clear" FIXTURES_SETUP import_full
 )
-add_test(NAME bake_full COMMAND bake_datasets ${FULL_DATA} ${IMPORT_FULL} ${BASES}/all)
+add_test(NAME bake_full COMMAND bake_datasets ${FULL_DATA} ${IMPORT_FULL} ${LISTS}/all)
 string(CONCAT baked_full
     "^moby-word-compound-fixed: 256766 words, 0 synonyms, 0 antonyms\n"
     "shtroizel: 2 words, 0 synonyms, 0 antonyms\n$"
@@ -1239,13 +1239,13 @@ foreach(scenario whole again changed own_kept list_kept last_one refuses_missing
     add_test(
         NAME fill_${scenario}
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/fill_check.py ${BAKING_PROGRAM}
-                ${CMAKE_CURRENT_BINARY_DIR}/fill_${scenario} ${scenario} ${BASES}/q
+                ${CMAKE_CURRENT_BINARY_DIR}/fill_${scenario} ${scenario} ${LISTS}/q
     )
 endforeach()
 add_test(
     NAME options_bake_needs_data
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/fill_check.py ${BAKING_PROGRAM}
-            ${CMAKE_CURRENT_BINARY_DIR}/options_bake_needs_data bake_needs_data ${BASES}/q
+            ${CMAKE_CURRENT_BINARY_DIR}/options_bake_needs_data bake_needs_data ${LISTS}/q
 )
 set_tests_properties(
     fill_whole fill_again fill_changed fill_own_kept fill_list_kept fill_last_one fill_refuses_missing
@@ -1261,26 +1261,26 @@ foreach(scenario passing failing)
         NAME tests_before_${scenario}
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests_before_check.py ${BAKING_PROGRAM}
                 ${CMAKE_CURRENT_BINARY_DIR}/tests_before_${scenario} ${FIXTURES}/tests_before/${scenario}
-                ${BASES}/q ${READER_DATA} ${scenario}
+                ${LISTS}/q ${READER_DATA} ${scenario}
     )
     set_tests_properties(tests_before_${scenario} PROPERTIES
         LABELS options FIXTURES_REQUIRED options_root TIMEOUT 300
     )
 endforeach()
 
-# no_base_refuses_<option>_<scenario>: the program with --bake=<list> and -r, or -f, stops at a build
+# no_list_refuses_<option>_<scenario>: the program with --bake=<list> and -r, or -f, stops at a build
 # directory that keeps no list, one that holds a workspace alone or one that isn't there, and says that
 # --bake=<list> alone builds from nothing
 foreach(option r f)
     foreach(scenario there missing)
         add_test(
-            NAME no_base_refuses_${option}_${scenario}
-            COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/no_base_check.py
+            NAME no_list_refuses_${option}_${scenario}
+            COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/no_list_check.py
                     ${BAKING_PROGRAM}
-                    ${CMAKE_CURRENT_BINARY_DIR}/no_base_refuses_${option}_${scenario} ${scenario}
+                    ${CMAKE_CURRENT_BINARY_DIR}/no_list_refuses_${option}_${scenario} ${scenario}
                     -${option}
         )
-        set_tests_properties(no_base_refuses_${option}_${scenario} PROPERTIES
+        set_tests_properties(no_list_refuses_${option}_${scenario} PROPERTIES
             LABELS options FIXTURES_REQUIRED options_root
         )
     endforeach()
@@ -1525,7 +1525,7 @@ set_tests_properties(order_word_matches_folded PROPERTIES LABELS order)
 # file newest didn't name (slot_check.py); mini_library checks the library it installs and compares a
 # dump of it with expected/mini_library; mini_build_compiles checks the --time-compiles log it writes;
 # mini_folders that the build kept to its root, and what the root, its bases, the base's folder and the
-# newest slot hold; mini_about what the slot's file about holds; mini_base that it keeps its list, all,
+# newest slot hold; mini_about what the slot's file about holds; mini_list that it keeps its list, all,
 # in its build directory and beside its library; mini_no_tree that the build read the engine's source
 # the program wrote into its build directory, and no source of the repository
 set(MINI_BUILD ${CMAKE_CURRENT_BINARY_DIR}/mini_build)
@@ -1617,9 +1617,9 @@ add_test(
             ${REPOSITORY} ${TOOLCHAIN_NAME} debug=0 export=0 leaf_budget=${MINI_LEAF_BUDGET}
 )
 add_test(
-    NAME mini_base
-    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_base_check.py
-            ${MINI_BASE}/build ${MINI_BASE}/NEWEST/lib/matchmaker ${BASES}/all
+    NAME mini_list
+    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_list_check.py
+            ${MINI_BASE}/build ${MINI_BASE}/NEWEST/lib/matchmaker ${LISTS}/all
 )
 add_test(
     NAME mini_no_tree
@@ -1632,10 +1632,10 @@ add_test(
             ${READER_DATA} ${MINI_BASE}/build
 )
 set_tests_properties(
-    mini_build_compiles mini_folders mini_about mini_base mini_no_tree mini_root_data
+    mini_build_compiles mini_folders mini_about mini_list mini_no_tree mini_root_data
     PROPERTIES LABELS mini_build FIXTURES_REQUIRED mini_library
 )
-set_tests_properties(mini_folders mini_about mini_base mini_no_tree mini_root_data PROPERTIES
+set_tests_properties(mini_folders mini_about mini_list mini_no_tree mini_root_data PROPERTIES
     RESOURCE_LOCK mini_install
 )
 
@@ -1793,7 +1793,7 @@ set_tests_properties(root_other_tree PROPERTIES LABELS mini_build TIMEOUT 3600)
 add_test(
     NAME root_moved
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/root_moved_check.py ${BUILD_AND_INSTALL}
-            ${CMAKE_CURRENT_BINARY_DIR}/root_moved ${MINI_TOOLCHAIN_DIR} ${TOOLCHAIN_NAME} ${BASES}/all
+            ${CMAKE_CURRENT_BINARY_DIR}/root_moved ${MINI_TOOLCHAIN_DIR} ${TOOLCHAIN_NAME} ${LISTS}/all
             ${READER_DATA} ${MINI_BUILD_JOBS} -s ${SHELL_PROGRAM} --
             --leaf-budget=${MINI_LEAF_BUDGET} --array-budget=${MINI_ARRAY_BUDGET}
 )
@@ -2129,8 +2129,8 @@ set_tests_properties(mini_recut mini_recut_units mini_recut_library PROPERTIES R
 # first budget, after every test of the binary form. mini_text_form checks that the arrays are text and
 # the install records it, mini_text_units that the cut is the one mini_array_units found,
 # mini_text_compiles that every array source and the tables were compiled again and no leaf,
-# mini_text_library that the library answers as before, and mini_text_base that the build still keeps
-# its base after every run that went on with it. It leaves the build in the text form
+# mini_text_library that the library answers as before, and mini_text_list that the build still keeps
+# its list after every run that went on with it. It leaves the build in the text form
 set(MINI_TEXT_COMPILES ${CMAKE_CURRENT_BINARY_DIR}/mini_text_compiles)
 add_test(NAME mini_text_compiles_clear COMMAND ${CMAKE_COMMAND} -E rm -f ${MINI_TEXT_COMPILES})
 set_tests_properties(mini_text_compiles_clear PROPERTIES LABELS mini_build FIXTURES_SETUP mini_text_start)
@@ -2173,20 +2173,20 @@ add_test(
             $<TARGET_FILE:mini_library_check> ${MINI_BASE}/NEWEST/lib/matchmaker/libmatchmaker.so
 )
 add_test(
-    NAME mini_text_base
-    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_base_check.py
-            ${MINI_BASE}/build ${MINI_BASE}/NEWEST/lib/matchmaker ${BASES}/all
+    NAME mini_text_list
+    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_list_check.py
+            ${MINI_BASE}/build ${MINI_BASE}/NEWEST/lib/matchmaker ${LISTS}/all
 )
-set_tests_properties(mini_text_form mini_text_units mini_text_compiles mini_text_library mini_text_base
+set_tests_properties(mini_text_form mini_text_units mini_text_compiles mini_text_library mini_text_list
     PROPERTIES LABELS mini_build FIXTURES_REQUIRED mini_text
 )
-set_tests_properties(mini_text mini_text_form mini_text_units mini_text_library mini_text_base PROPERTIES
+set_tests_properties(mini_text mini_text_form mini_text_units mini_text_library mini_text_list PROPERTIES
     RESOURCE_LOCK mini_install
 )
 
 # mini_q: the same build of the base q, which installs under the names every build has; mini_q_library
 # checks the library it installs and compares a dump of it with expected/mini_library_q, mini_q_datasets
-# finds the datasets mini_datasets finds, and mini_q_base the base q in the build directory and beside
+# finds the datasets mini_datasets finds, and mini_q_list the list q in the build directory and beside
 # the library. mini_q_folders finds the root alone, the one base in it and what its folder holds.
 # mini_q_data packs the fixture data the way matchmaker/data_reader/data is
 # packed (packed_data.cmake), and the build reads that: the library and the datasets are those of the
@@ -2233,15 +2233,15 @@ add_test(
             root -- ${MINI_Q}/root/bases q -- ${MINI_Q_BASE} build newest A B?
 )
 add_test(
-    NAME mini_q_base
-    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_base_check.py
-            ${MINI_Q_BASE}/build ${MINI_Q_BASE}/NEWEST/lib/matchmaker ${BASES}/q
+    NAME mini_q_list
+    COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_list_check.py
+            ${MINI_Q_BASE}/build ${MINI_Q_BASE}/NEWEST/lib/matchmaker ${LISTS}/q
 )
-set_tests_properties(mini_q_library mini_q_datasets mini_q_folders mini_q_base PROPERTIES
+set_tests_properties(mini_q_library mini_q_datasets mini_q_folders mini_q_list PROPERTIES
     LABELS mini_build FIXTURES_REQUIRED mini_q
 )
 
-# mini_no_book: the same build from a base that lists the datasets of all and no book;
+# mini_no_book: the same build from a list that names the datasets of all and no book;
 # mini_no_book_library checks the library it installs, which has every word of the dictionaries and no
 # book, and compares a dump of it with expected/mini_library_no_book
 set(MINI_NO_BOOK ${CMAKE_CURRENT_BINARY_DIR}/mini_no_book)
@@ -2443,7 +2443,7 @@ endif()
 # before its first bake
 add_test(
     NAME mini_lists
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/root_lists.py ${BASES} ${READER_BASES} --
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/root_lists.py ${LISTS} ${READER_LISTS} --
             ${MINI_ROOTS} ${MINI_SYSTEM}/root
 )
 set_tests_properties(mini_lists PROPERTIES LABELS mini_build FIXTURES_SETUP mini_lists)

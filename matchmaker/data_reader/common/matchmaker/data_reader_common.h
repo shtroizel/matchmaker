@@ -7,7 +7,7 @@
 #include <matchable/matchable.h>
 
 
-// the books, each by the name a base lists it by
+// the books, each by the name a list names it by
 MATCHABLE(
     Buch,
 
@@ -15,7 +15,7 @@ MATCHABLE(
 )
 
 
-// the books the base lists
+// the books the list names
 inline Buch::Flags & selected_books()
 {
     static Buch::Flags books;

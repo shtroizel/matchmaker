@@ -1,5 +1,5 @@
-// reader_links_check <base> <datasets dir>
-// The data reader's linking on a dictionary of the test's choice: reads the words of the base's entries,
+// reader_links_check <list> <datasets dir>
+// The data reader's linking on a dictionary of the test's choice: reads the words of the list's entries,
 // datasets of the datasets directory, so the word table holds the words of the ones that add words.
 // Then links each dataset with links and adds the reflections, as the reader does, and prints the count
 // of terms and each term with its synonyms and antonyms in the order the reader keeps them, the order
@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-#include <base.h>
+#include <list.h>
 #include <fill_reflections.h>
 #include <SerialTask.h>
 #include <ArrayData.h>
@@ -45,21 +45,21 @@ int main(int argc, char ** argv)
 {
     if (argc != 3)
     {
-        std::cerr << "usage: reader_links_check <base> <datasets dir>" << std::endl;
+        std::cerr << "usage: reader_links_check <list> <datasets dir>" << std::endl;
         return 2;
     }
     std::string refusal;
-    if (!base::load(argv[1], argv[2], base::name(), base::entries(), refusal))
+    if (!list::load(argv[1], argv[2], list::name(), list::entries(), refusal))
     {
         std::cerr << argv[1] << ": " << refusal << std::endl;
         return 1;
     }
 
-    base::read(run);
+    list::read(run);
     ArrayData::nil.as_mutable_synonyms().resize(mm_count());
     ArrayData::nil.as_mutable_antonyms().resize(mm_count());
     ArrayData::nil.as_mutable_walled().resize(mm_count());
-    base::link(run);
+    list::link(run);
     if (!fill_reflections(SerialTask::fill_spc_reflections::grab()))
         return 1;
 

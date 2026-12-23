@@ -1,5 +1,5 @@
-// reader_fixture <data dir> <datasets dir> <base> <work dir> [save]
-// Reads the words of a base's entries over a data directory and the datasets written from it, in the
+// reader_fixture <data dir> <datasets dir> <list> <work dir> [save]
+// Reads the words of a list's entries over a data directory and the datasets written from it, in the
 // order data_reader reads them, and prints each word kept, in term order, with its properties, then each
 // book vocabulary written. With save it also saves, as the reader does once it has read, and checks what
 // was written against the words kept, and that the word table has them in strict term order with each
@@ -21,7 +21,7 @@
 #include <matchmaker/parts_of_speech.h>
 
 #include <ArrayData.h>
-#include <base.h>
+#include <list.h>
 #include <leaf_cuts.h>
 #include <SerialTask.h>
 #include <WordData.h>
@@ -289,7 +289,7 @@ int main(int argc, char ** argv)
     bool const save = argc == 6 && std::string{argv[5]} == "save";
     if (argc < 5 || argc > 6 || (argc == 6 && !save))
     {
-        std::cerr << "usage: " << argv[0] << " <data dir> <datasets dir> <base> <work dir> [save]"
+        std::cerr << "usage: " << argv[0] << " <data dir> <datasets dir> <list> <work dir> [save]"
                   << std::endl;
         return 2;
     }
@@ -311,12 +311,12 @@ int main(int argc, char ** argv)
     // the reader's progress output goes to stderr, leaving stdout for the result
     auto * const out = std::cout.rdbuf(std::cerr.rdbuf());
     std::string refusal;
-    if (!base::load(argv[3], argv[2], base::name(), base::entries(), refusal))
+    if (!list::load(argv[3], argv[2], list::name(), list::entries(), refusal))
     {
         std::cerr << argv[3] << ": " << refusal << std::endl;
         return 1;
     }
-    base::read(run);
+    list::read(run);
     if (save)
         run(SerialTask::saving_spc_matchables::grab());
     std::cout.rdbuf(out);

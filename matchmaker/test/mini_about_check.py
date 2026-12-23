@@ -73,7 +73,7 @@ about = os.path.join(base, str(slot), 'about')
 if not os.path.isfile(about):
     print('no file ' + about)
     sys.exit(1)
-kept = os.path.join(build, 'base')
+kept = os.path.join(build, 'list')
 listed_attributes, listed_declared, listed = text(kept)
 attributes, declared, entries = text(about)
 

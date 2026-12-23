@@ -29,15 +29,15 @@ std::string driver::write_about(
     std::string error;
     if (maker.load(kept_list.string(), error) != matchable::load__status::success::grab())
         return kept_list.string() + " doesn't load as a list: " + error;
-    auto const listed = maker.matchables.find("base");
+    auto const listed = maker.matchables.find("list");
     if (listed == maker.matchables.end())
-        return kept_list.string() + " holds no matchable named base";
-    matchable::Matchable & base = *listed->second;
+        return kept_list.string() + " holds no matchable named list";
+    matchable::Matchable & list = *listed->second;
 
     std::vector<std::string> entries;
-    for (matchable::MatchableVariant const & entry : base.variants())
+    for (matchable::MatchableVariant const & entry : list.variants())
         entries.push_back(entry.variant_name);
-    base.add_property("std::string", "sha256");
+    list.add_property("std::string", "sha256");
     for (std::string const & entry : entries)
     {
         std::filesystem::path const dataset = datasets / matchable::escapable::unescape_all(entry);
@@ -47,7 +47,7 @@ std::string driver::write_about(
         std::string const sha256 = sha256::of_file(dataset.string());
         if (sha256.empty())
             return "the dataset " + dataset.string() + " can't be read";
-        base.set_property(entry, "sha256", "\"" + sha256 + "\"");
+        list.set_property(entry, "sha256", "\"" + sha256 + "\"");
     }
 
     maker.attributes.push_back({"engine_version", MM_ENGINE_VERSION});

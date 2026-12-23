@@ -1,0 +1,8 @@
+# matchable text 1
+attribute list parent
+matchable list
+  names strings
+  property int8_t annotate_only
+  property int8_t wall
+moby-word-acronyms
+b-fork

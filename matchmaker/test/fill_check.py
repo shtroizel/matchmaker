@@ -50,8 +50,8 @@ FILES = {
     '3201/files.zip': b'',
     'Crumbs/text/2020/a post': b'the text of a post\n',
     'shtroizel': b'# matchable text 1\nattribute dataset shtroizel\n',
-    'lists/all': b'# matchable text 1\nattribute base all\n',
-    'lists/q': b'# matchable text 1\nattribute base q\n',
+    'lists/all': b'# matchable text 1\nattribute list all\n',
+    'lists/q': b'# matchable text 1\nattribute list q\n',
 }
 DOTTED = {'.git/config': b'[core]\n', 'Crumbs/.hidden': b'hidden\n', '.lock': b''}
 
@@ -155,10 +155,10 @@ def own_kept():
 
 def list_kept():
     fill(origin)
-    own = {'lists/q': b'# matchable text 1\nattribute base q\n# as a person wrote it\n'}
+    own = {'lists/q': b'# matchable text 1\nattribute list q\n# as a person wrote it\n'}
     write(data, own)
-    new = {'lists/q': b'# matchable text 1\nattribute base q\n# as the project has it now\n',
-           'lists/new': b'# matchable text 1\nattribute base new\n'}
+    new = {'lists/q': b'# matchable text 1\nattribute list q\n# as the project has it now\n',
+           'lists/new': b'# matchable text 1\nattribute list new\n'}
     write(origin, new)
     said, status = fill(origin)
     filled(said, status, 1, 'a fill over a list of the root')
@@ -230,7 +230,7 @@ def then_bakes():
     if not went_on:
         failures.append('the bake did not go on to build matchable')
     holds(files, 'a fill with a bake')
-    kept = os.path.join(root, 'bases', 'q', 'build', 'base')
+    kept = os.path.join(root, 'bases', 'q', 'build', 'list')
     if not os.path.isfile(kept):
         failures.append('the build directory keeps no list: no file ' + kept)
     else:
@@ -256,9 +256,9 @@ def no_list():
 
 def kept_list():
     fill(origin)
-    kept = os.path.join(root, 'bases', 'q', 'build', 'base')
+    kept = os.path.join(root, 'bases', 'q', 'build', 'list')
     os.makedirs(os.path.dirname(kept))
-    other = b'# matchable text 1\nattribute base q\n\n'
+    other = b'# matchable text 1\nattribute list q\n\n'
     for content, differs in ((FILES['lists/q'], False), (other, True)):
         with open(kept, 'wb') as f:
             f.write(content)

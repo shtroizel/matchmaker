@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
-# reader_full.py <reader_fixture> <data dir> <datasets dir> <bases dir> <reduced> <work dir>
-# Reads the words of the full data and the datasets written from it by each base of <bases dir> (all, q),
-# by the base <reduced>, which is all with the word lists SINGLE and COMPOUND marked to annotate, and by
-# bases written here that list a part of them, checks how the results relate, then prints a summary
-# (counts per base) for expect_output.py to compare:
-# - each base saves exactly the words it keeps (reader_fixture checks this)
-# - every book vocabulary word is a word, and the vocabulary is the same for every base
+# reader_full.py <reader_fixture> <data dir> <datasets dir> <lists dir> <reduced> <work dir>
+# Reads the words of the full data and the datasets written from it by each list of <lists dir> (all, q),
+# by the list <reduced>, which is all with the word lists SINGLE and COMPOUND marked to annotate, and by
+# lists written here that name a part of them, checks how the results relate, then prints a summary
+# (counts per list) for expect_output.py to compare:
+# - each list saves exactly the words it keeps (reader_fixture checks this)
+# - every book vocabulary word is a word, and the vocabulary is the same for every list
 # - q is the book (its vocabulary and the hints) and the words of shtroizel; reduced adds every
 #   dictionary but 3201 SINGLE and COMPOUND; all adds SINGLE and COMPOUND
-# - a word kept by more than one base has the same parts of speech, ordinal summation and flags
+# - a word kept by more than one list has the same parts of speech, ordinal summation and flags
 
 import collections
 import os
 import subprocess
 import sys
 
-fixture, data, datasets, bases, reduced, work = sys.argv[1:7]
+fixture, data, datasets, given, reduced, work = sys.argv[1:7]
 
 # the default leaf budget, so the leaf counts are those of a real build
 env = dict(os.environ, LEAF_BUDGET='170')
@@ -30,22 +30,22 @@ PARTS = {
     'reduced_adds': [d for d in DICTIONARIES if d not in LISTS[:2]],
     'all_adds': LISTS[:2],
 }
-BASES = ['q', 'reduced', 'all']
+GIVEN = ['q', 'reduced', 'all']
 
 os.makedirs(work, exist_ok=True)
-runs = {name: (reduced if name == 'reduced' else os.path.join(bases, name), ['save']) for name in BASES}
+runs = {name: (reduced if name == 'reduced' else os.path.join(given, name), ['save']) for name in GIVEN}
 for name, entries in PARTS.items():
-    path = os.path.join(work, 'base_' + name)
+    path = os.path.join(work, 'list_' + name)
     with open(path, 'w') as f:
-        f.write('# matchable text 1\nattribute base ' + name + '\nmatchable base\n  names strings\n' +
+        f.write('# matchable text 1\nattribute list ' + name + '\nmatchable list\n  names strings\n' +
                 '\n'.join(entries) + '\n')
     runs[name] = (path, [])
 
 processes = {}
-for name, (base, save) in runs.items():
+for name, (list_file, save) in runs.items():
     output = os.path.join(work, name)
     with open(output + '.out', 'wb') as out, open(output + '.err', 'wb') as err:
-        processes[name] = subprocess.Popen([fixture, data, datasets, base, output] + save,
+        processes[name] = subprocess.Popen([fixture, data, datasets, list_file, output] + save,
                                            env=env, stdout=out, stderr=err)
 
 problems = []
@@ -79,7 +79,7 @@ def load(name):
 
 
 results = {name: load(name) for name in runs}
-words = {b: set(results[b][0]) for b in BASES}
+words = {b: set(results[b][0]) for b in GIVEN}
 
 
 def check(ok, message):
@@ -92,7 +92,7 @@ def sample(s):
 
 
 vocabulary = results['all'][1]
-for b in BASES:
+for b in GIVEN:
     check(results[b][1] == vocabulary, b + ': vocabulary differs from all')
     missing = set(results[b][1]) - words[b]
     check(not missing, b + ': vocabulary words not kept: ' + str(len(missing)) + ' ' + str(sample(missing)))
@@ -102,7 +102,7 @@ expected = {
 }
 expected['reduced'] = expected['q'] | set(results['reduced_adds'][0])
 expected['all'] = expected['reduced'] | set(results['all_adds'][0])
-for b in BASES:
+for b in GIVEN:
     extra = words[b] - expected[b]
     missing = expected[b] - words[b]
     check(not extra and not missing, b + ': ' + str(len(extra)) + ' unexpected words ' +
@@ -115,7 +115,7 @@ for a, b in [('q', 'reduced'), ('reduced', 'all')]:
 if problems:
     sys.exit('\n'.join(problems))
 
-for b in BASES:
+for b in GIVEN:
     kept = results[b][0]
     flags = collections.Counter(f for (_, _, fs) in kept.values() for f in fs)
     pos = collections.Counter(p for (ps, _, _) in kept.values() for p in ps[len('pos='):])
