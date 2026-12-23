@@ -81,19 +81,19 @@ scripts/build_and_install.py --root=~/roots/2026-12-21 --bake=all
 
 ### the three ways to build
 ```
-scripts/build_and_install.py --bake=<list>     # from nothing: removes the build directory first
-scripts/build_and_install.py --bake=<list> -r  # incremental: goes on with the build directory
-scripts/build_and_install.py --bake=<list> -f  # incremental, and reads the data again
+scripts/build_and_install.py --bake=<base>     # from nothing: removes the build directory first
+scripts/build_and_install.py --bake=<base> -r  # incremental: goes on with the build directory
+scripts/build_and_install.py --bake=<base> -f  # incremental, and reads the data again
 ```
 `-r` (`--incremental`) compiles what is out of date. `-f` (`--fresh-data`) also runs the importers, the
 bake and the data reader again and compiles what they wrote anew, which is how a change to the data or to
 the data reader gets into the library.
 
 ### where a base lies
-`--bake=<list>` builds the base of that list in its root, in `<root>/bases/<list>`:
-* `build` is its build directory, which keeps the list it builds as `build/list`
-* `A` and `B` are its slots, each an install whole: `include` and `lib`, the list beside the library
-  as `lib/matchmaker/list`, and the file `about`
+`--bake=<base>` builds the base of that name in its root, in `<root>/bases/<base>`:
+* `build` is its build directory, which keeps the basespec it builds as `build/basespec`
+* `A` and `B` are its slots, each an install whole: `include` and `lib`, the basespec beside the library
+  as `lib/matchmaker/basespec`, and the file `about`
 * `newest` is a file of one line that names the slot baked last
 
 Every bake, with `-r` and `-f` too, installs into the slot `newest` doesn't name and names it there once
@@ -102,7 +102,7 @@ the slot is whole. So the base a program has open is never written, a bake that 
 `newest`. What the slot held, the base of two bakes before, is removed before the install, so a slot
 holds what its bake installed.
 
-`about` is matchable text that says what the base in a slot is: the list, each dataset with the SHA-256
+`about` is matchable text that says what the base in a slot is: the basespec, each dataset with the SHA-256
 of the dataset as it was baked, and as attributes the engine's version and commit (`engine_version`,
 `engine_commit`, with a `+` after the commit when the tree held changes), the toolchain that built the
 base (`toolchain`, `system` for the system compiler), the compiler's kind and version (`compiler`,
@@ -115,9 +115,9 @@ file `budgets`: a bake that goes on with `-r` reads no data, so budgets given wi
 A root can be moved. The program finds its root from where it lies, and no file that a run reads names
 the root's place, so what the root holds goes on where it now lies:
 * the program starts on each base as before: `-l` with the library of a slot
-* `--bake=<list>` alone bakes from nothing, as it does anywhere, and makes the base's build directory
+* `--bake=<base>` alone bakes from nothing, as it does anywhere, and makes the base's build directory
   anew
-* `--bake=<list> -r` and `-f` stop at CMake until then, since CMake's cache keeps the place a build
+* `--bake=<base> -r` and `-f` stop at CMake until then, since CMake's cache keeps the place a build
   directory was made in
 * the script builds the program again: it removes `<root>/build`, which was made in the other place
 
@@ -127,7 +127,7 @@ A build reads the data of its root, `<root>/data`, and no other. The script hand
 root's data from that folder first:
 * a file comes in where the root has none of its name, or one with other bytes, so a change of the
   tree's data reaches the root at the next build
-* a list, a file of the folder `lists`, comes in only where the root has none of its name: a list
+* a basespec, a file of the folder `basespecs`, comes in only where the root has none of its name: a basespec
   changed in the root stays as it is, and the program names it when the tree's differs
 * everything else the root holds stays, a dataset of your own at the top of `<root>/data` among it
 * a name that begins with a dot is no data: a fill leaves it behind, and a build reads none
@@ -166,22 +166,22 @@ P°p
 * the baked fork holds the parent's words in order less the ones removed, then the fork's new words
 
 `moby-word-compound-fixed` is the first fork: it removes six entries that the source of
-`moby-word-compound` holds damaged, and the lists name it in place of its parent.
+`moby-word-compound` holds damaged, and the basespecs name it in place of its parent.
 
-### lists
-A list names the datasets and the books a library, its base, is built from, and `--bake` takes its name:
-the name of its file in the root's data, `<root>/data/lists`. `data_reader/data/lists` holds two, which
-a fill brings into the root:
+### basespecs
+A base specification, basespec for short, names the datasets and the books a library, its base, is
+built from, and `--bake` takes its name: the name of its file in the root's data,
+`<root>/data/basespecs`. `data_reader/data/basespecs` holds two, which a fill brings into the root:
 * `all`: every dataset adds its words, and the Fallows thesaurus adds its links to them
 * `q`: the Crumbs book and its hints supply the words and every dictionary annotates them, a small
   library that builds quickly
 
-A list is a file of matchable text with an entry per line, the name of a dataset or of a book (`crumbs`
+A basespec is a file of matchable text with an entry per line, the name of a dataset or of a book (`crumbs`
 is the Crumbs book), in the order the entries are read in:
 ```
 # matchable text 1
-attribute list q
-matchable list
+attribute base q
+matchable basespec
   names strings
   property int8_t annotate_only
   property int8_t wall
@@ -195,17 +195,17 @@ moby-thesaurus  annotate_only=1
 * the words of a dataset marked `wall=1` take links from it alone
 * the entries that add words are read first, in listed order, and then the ones that only annotate; a
   word's synonyms and antonyms come in the order of the datasets that give them
-* a list names each entry once, as a dataset lists each word once: the data reader stops at a line that
+* a basespec names each entry once, as a dataset lists each word once: the data reader stops at a line that
   names one again and says the line's number
-* a list names a fork in place of its parent: the build stops at a list that names a dataset beside a
+* a basespec names a fork in place of its parent: the build stops at a basespec that names a dataset beside a
   fork of it, whose corrections it would undo, and names both
 
-A list of your own starts as a copy of one of these under another name in `<root>/data/lists`, where a
-fill leaves it as it is, and `--bake=<that name>` builds its base beside the others. A name that the
-script finds neither in the root's data nor in the data a fill brings stops it before it builds
-anything, and it names the lists that come with matchmaker. The build directory keeps its list, so `-r`
-and `-f` go on with that one, whatever the root's data holds under the name by then, and the program
-says so when the two differ.
+A basespec of your own starts as a copy of one of these under another name in
+`<root>/data/basespecs`, where a fill leaves it as it is, and `--bake=<that name>` builds its base
+beside the others. A name that the script finds neither in the root's data nor in the data a fill
+brings stops it before it builds anything, and it names the basespecs that come with matchmaker. The
+build directory keeps its basespec, so `-r` and `-f` go on with that one, whatever the root's data
+holds under the name by then, and the program says so when the two differ.
 
 ### the pinned toolchain
 matchmaker is built by one pinned compiler: the clang, lld and libc++ of LLVM 23.1.6. The first build

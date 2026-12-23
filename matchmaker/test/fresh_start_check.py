@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # fresh_start_check.py <build_and_install.py> <root> <there | missing>
-# Checks what build_and_install.py says when it builds a library from nothing, here the list all with
+# Checks what build_and_install.py says when it builds a library from nothing, here the basespec all with
 # --bake=all. With a build directory that is there, <root>/bases/all/build, it says that it starts from
 # nothing and removes the directory, and that -r goes on with it, before it builds anything of the
 # library, and the directory's files are gone. With no build directory it has nothing to remove and says
 # no such line. The root's data comes from the fill of data_reader/data the script asks for, and the
-# build directory has to keep the list all of that folder's lists. The run builds into <root>, which
+# build directory has to keep the basespec all of that folder's basespecs. The run builds into <root>, which
 # holds the program already, and is stopped where it starts to build matchable
 # (build_and_install_run.py).
 
@@ -19,8 +19,8 @@ script, root, scenario = sys.argv[1:4]
 build = os.path.join(root, 'bases', 'all', 'build')
 shutil.rmtree(os.path.dirname(build), ignore_errors=True)
 earlier = os.path.join(build, 'workspace', 'leaf_list')
-lists = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(script))), 'matchmaker',
-                     'data_reader', 'data', 'lists')
+basespecs = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(script))), 'matchmaker',
+                     'data_reader', 'data', 'basespecs')
 if scenario == 'there':
     os.makedirs(os.path.dirname(earlier))
     with open(earlier, 'w') as f:
@@ -42,13 +42,13 @@ elif any('starting from nothing' in line for line in said):
     failures.append('the script says that it removes a build directory that is not there')
 if any('build and run the matchmaker tests' in line for line in said):
     failures.append('the run, which has -s, builds the tests')
-kept = os.path.join(build, 'list')
+kept = os.path.join(build, 'basespec')
 if not os.path.isfile(kept):
-    failures.append('the build directory keeps no list')
+    failures.append('the build directory keeps no basespec')
 else:
-    with open(kept, 'rb') as f, open(os.path.join(lists, 'all'), 'rb') as given:
+    with open(kept, 'rb') as f, open(os.path.join(basespecs, 'all'), 'rb') as given:
         if f.read() != given.read():
-            failures.append(kept + ' is not the list all of ' + lists)
+            failures.append(kept + ' is not the basespec all of ' + basespecs)
 
 for failure in failures:
     print(failure)

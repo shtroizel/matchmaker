@@ -60,9 +60,9 @@ program's CMake as given: `-Dncurses=OFF` builds without the terminal windows an
 the window
 
 ### matchmaker
-matchmaker builds a base, a library, from a list: the file that names the datasets and the books the
-library is built from. The list `q` is a small one that holds the Crumbs book: its base builds quickly
-and the program starts quickly with it (`all` builds the full library)
+matchmaker builds a base, a library, from a base specification, a basespec: the file that names the
+datasets and the books the library is built from. The basespec `q` is a small one that holds the Crumbs
+book: its base builds quickly and the program starts quickly with it (`all` builds the full library)
 ```
 scripts/build_and_install.py --bake=q
 ~/shtroizel/bin/matchmaker -l ~/shtroizel/bases/q/A/lib/matchmaker/libmatchmaker.so

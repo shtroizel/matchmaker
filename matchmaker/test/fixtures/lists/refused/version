@@ -1,7 +1,0 @@
-# matchable text 2
-attribute list version
-matchable list
-  names strings
-  property int8_t annotate_only
-  property int8_t wall
-crumbs

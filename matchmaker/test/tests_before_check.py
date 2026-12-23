@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# tests_before_check.py <program> <work dir> <tests> <list> <data> <passing | failing>
+# tests_before_check.py <program> <work dir> <tests> <basespec> <data> <passing | failing>
 # Checks the tests a bake builds and runs before it builds a library from nothing. A copy of the program,
-# in a root of its own under <work dir>, which holds <list> as its own list q, is given <tests>, a folder
+# in a root of its own under <work dir>, which holds <basespec> as its own basespec q, is given <tests>, a folder
 # that holds a CMake project, as --tests=<folder>, fills its root from <data> and bakes q with the
 # system's compiler. Its environment names a toolchain file that is no file, which the tests are to be
 # built without. It has to say that it builds and runs the tests, build them in the folder test_build
@@ -17,13 +17,13 @@ import sys
 
 import build_and_install_run
 
-program, work, tests, given_list, data, scenario = sys.argv[1:7]
+program, work, tests, given_basespec, data, scenario = sys.argv[1:7]
 shutil.rmtree(work, ignore_errors=True)
 os.makedirs(work)
 program = build_and_install_run.in_own_root(program, work)
 root = os.path.join(work, 'root')
-os.makedirs(os.path.join(root, 'data', 'lists'))
-shutil.copyfile(given_list, os.path.join(root, 'data', 'lists', 'q'))
+os.makedirs(os.path.join(root, 'data', 'basespecs'))
+shutil.copyfile(given_basespec, os.path.join(root, 'data', 'basespecs', 'q'))
 build = os.path.join(root, 'bases', 'q', 'build')
 env = dict(os.environ, CMAKE_TOOLCHAIN_FILE=os.path.join(work, 'no_toolchain_file'))
 said, went_on, status = build_and_install_run.run_program(

@@ -36,27 +36,27 @@ MATCHABLE_VARIANT_PROPERTY_VALUE(BakeOption, _mns__mns_fill, value_name, "folder
 MATCHABLE_VARIANT_PROPERTY_VALUE(
     BakeOption, _mns__mns_fill, usage,
     "fill the root's data, <root>/data, from a folder that holds data as a root keeps it: the sources as "
-    "their archives, and the lists in its folder lists\n"
+    "their archives, and the basespecs in its folder basespecs\n"
     "* a file comes in where the root has none of its name, or one with other bytes\n"
-    "* a list comes in only where the root has none of its name: a list in a root is its person's\n"
+    "* a basespec comes in only where the root has none of its name: a basespec in a root is its person's\n"
     "* nothing the root holds is removed, and a name that begins with a dot stays behind\n"
     "* another root's data can be the folder\n"
     "* with a library asked for, the fill comes first; given twice, the later folder is the one\n"
     "* build_and_install.py gives the data of its tree, matchmaker/data_reader/data"
 )
-MATCHABLE_VARIANT_PROPERTY_VALUE(BakeOption, _mns__mns_bake, value_name, "list")
+MATCHABLE_VARIANT_PROPERTY_VALUE(BakeOption, _mns__mns_bake, value_name, "base")
 MATCHABLE_VARIANT_PROPERTY_VALUE(
     BakeOption, _mns__mns_bake, usage,
-    "build a library, a base, from a list of the root's data: the file of that name in "
-    "<root>/data/lists, which lists the datasets and the books the base is built from\n"
-    "* alone it builds from nothing: the base's build directory, <root>/bases/<list>/build, is removed "
-    "first; it keeps the list, which -r and -f go on with\n"
-    "* the base is installed into a slot of its folder, <root>/bases/<list>/A or B: the one that "
+    "build a library, a base, from a basespec of the root's data: the file of that name in "
+    "<root>/data/basespecs, which lists the datasets and the books the base is built from\n"
+    "* alone it builds from nothing: the base's build directory, <root>/bases/<base>/build, is removed "
+    "first; it keeps the basespec, which -r and -f go on with\n"
+    "* the base is installed into a slot of its folder, <root>/bases/<base>/A or B: the one that "
     "doesn't hold the base as it was baked last, so that one stays as it is\n"
     "* what that slot held is removed first, so a slot holds what its bake installed\n"
     "* the file newest of that folder names the slot once it is whole\n"
-    "* a slot holds include and lib, with the list beside the library as lib/matchmaker/list, and the "
-    "file about: the list with the SHA-256 of each dataset, the engine's version and commit, the "
+    "* a slot holds include and lib, with the basespec beside the library as lib/matchmaker/basespec, and "
+    "the file about: the basespec with the SHA-256 of each dataset, the engine's version and commit, the "
     "toolchain and the time of the bake\n"
     "* the engine's source this program carries is written into the build directory's folder source, "
     "read-only, and the build reads it there"
@@ -64,20 +64,20 @@ MATCHABLE_VARIANT_PROPERTY_VALUE(
 MATCHABLE_VARIANT_PROPERTY_VALUE(BakeOption, _mns__mns_incremental, letter, "-r")
 MATCHABLE_VARIANT_PROPERTY_VALUE(
     BakeOption, _mns__mns_incremental, usage,
-    "with --bake=<list>, go on with the base's build directory as it stands\n"
+    "with --bake=<base>, go on with the base's build directory as it stands\n"
     "* compiles what is out of date and links what that changes\n"
     "* the data stays as it was read, and -f reads it again\n"
     "* the leaf table is written again when it is out of date\n"
-    "* builds the list the build directory keeps, whatever the root's data holds under that name now\n"
+    "* builds the basespec the build directory keeps, whatever the root's data holds under that name now\n"
     "* installs into the other slot, as every bake does\n"
-    "* a build directory that keeps no list is built from nothing: --bake=<list> alone\n"
-    "* in a root that was moved, --bake=<list> alone comes first: cmake refuses a build directory made "
+    "* a build directory that keeps no basespec is built from nothing: --bake=<base> alone\n"
+    "* in a root that was moved, --bake=<base> alone comes first: cmake refuses a build directory made "
     "in another place"
 )
 MATCHABLE_VARIANT_PROPERTY_VALUE(BakeOption, _mns__mns_fresh_mns_data, letter, "-f")
 MATCHABLE_VARIANT_PROPERTY_VALUE(
     BakeOption, _mns__mns_fresh_mns_data, usage,
-    "with --bake=<list>, go on with the base's build directory, and read the data again\n"
+    "with --bake=<base>, go on with the base's build directory, and read the data again\n"
     "* implies -r\n"
     "* the importers and the data reader run again, the reader built first from what changed in its "
     "sources, and the workspace is written anew\n"
@@ -190,7 +190,7 @@ namespace
     }
 
 
-    // a list is named as its file in <root>/data/lists is, and as its base's folder in <root>/bases
+    // a basespec is named as its file in <root>/data/basespecs is, and as its base's folder in <root>/bases
     bool names_a_list(std::string const & name)
     {
         return !name.empty() && name.front() != '.' && name.find('/') == std::string::npos;
@@ -229,9 +229,9 @@ int driver::take_bake_option(int argc, char ** argv, int & i, BakeOptions & opti
         }},
         {BakeOption::_mns__mns_bake::grab(), [&]() {
             if (names_a_list(value))
-                bake.list = value;
+                bake.base = value;
             else
-                problem = "--bake takes the name of a list, a file of <root>/data/lists: " + value +
+                problem = "--bake takes the name of a basespec, a file of <root>/data/basespecs: " + value +
                           " is no name";
             options.asked = true;
         }},
@@ -267,7 +267,7 @@ int driver::take_bake_option(int argc, char ** argv, int & i, BakeOptions & opti
 std::string driver::check(BakeOptions const & options)
 {
     if (!options.asked && !options.first.empty())
-        return options.first + " is for building a library: --bake=<list> asks for one";
+        return options.first + " is for building a library: --bake=<base> asks for one";
     return {};
 }
 

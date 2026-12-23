@@ -1,0 +1,8 @@
+# matchable text 1
+attribute base order
+matchable basespec
+  names strings
+  property int8_t annotate_only
+  property int8_t wall
+a-fork
+moby-word-names

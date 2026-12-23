@@ -1,6 +1,0 @@
-# matchable text 1
-attribute list other_type
-matchable list
-  names strings
-  property int annotate_only
-crumbs

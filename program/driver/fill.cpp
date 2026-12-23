@@ -40,7 +40,7 @@ namespace
 
 
     // The file is written beside its place, under a name that begins with a dot, and moved onto it: a fill
-    // that is stopped leaves each file whole or as it was, and a list never half written, which no later
+    // that is stopped leaves each file whole or as it was, and a basespec never half written, which no later
     // fill would put right. The root's person can write every file
     void bring(fs::path const & from, fs::path const & to)
     {
@@ -73,9 +73,9 @@ namespace
             {
                 ++as_they_were;
             }
-            else if (there && file.has_parent_path() && *file.begin() == "lists")
+            else if (there && file.has_parent_path() && *file.begin() == "basespecs")
             {
-                std::cout << to.string() << " is this root's own list and differs from the origin's: it "
+                std::cout << to.string() << " is this root's own basespec and differs from the origin's: it "
                           << "stays as it is" << std::endl;
             }
             else

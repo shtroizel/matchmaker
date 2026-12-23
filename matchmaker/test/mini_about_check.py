@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 # mini_about_check.py <base's folder> <repository> <toolchain's name | system> [<setting>=<value>]...
 # Checks the file about of a base's newest slot (slots.py), which a bake writes as matchable text. It has
-# to hold the list the base's build directory keeps, each entry in its order with its marks, and for
+# to hold the basespec the base's build directory keeps, each entry in its order with its marks, and for
 # each entry that is a dataset the SHA-256 of the dataset as the build's workspace holds it; an entry
-# that is a book has none. Its attributes, in this order, are the list's own, then engine_version, the
+# that is a book has none. Its attributes, in this order, are the basespec's own, then engine_version, the
 # version of the engine in <repository>, engine_commit, the commit <repository> is at, with a + after it
 # when the tree held changes, and left out for a tree that is no clone, then toolchain, the name of the
 # toolchain that built the base or system, then compiler and compiler_version, the kind and the version
 # of the compiler the build directory's cmake files name, as that compiler says them, then the bake's
 # settings, debug, export, leaf_budget, array_budget and array_form, and baked, the time of the bake as
-# UTC, which lies between the time the build directory was given its list and now. Each setting given
+# UTC, which lies between the time the build directory was given its basespec and now. Each setting given
 # has to have the value given: the budgets are the ones the data was read with, which a bake that goes
 # on with -r and names others leaves as they are.
 
@@ -73,7 +73,7 @@ about = os.path.join(base, str(slot), 'about')
 if not os.path.isfile(about):
     print('no file ' + about)
     sys.exit(1)
-kept = os.path.join(build, 'list')
+kept = os.path.join(build, 'basespec')
 listed_attributes, listed_declared, listed = text(kept)
 attributes, declared, entries = text(about)
 
@@ -110,7 +110,7 @@ else:
     given = dict(attributes)
     for name, value in listed_attributes:
         if given[name] != value:
-            failures.append('about has %s %s, and the list %s' % (name, given[name], value))
+            failures.append('about has %s %s, and the basespec %s' % (name, given[name], value))
     if given['engine_version'] != version:
         failures.append('engine_version is %s, not %s' % (given['engine_version'], version))
     if commit and given['engine_commit'] not in (commit, commit + '+'):
@@ -133,7 +133,7 @@ else:
         failures.append('baked is no time as 2026-12-21T18:03:11Z: ' + given['baked'])
     else:
         if not int(os.stat(kept).st_mtime) <= baked <= time.time():
-            failures.append('baked, %s, lies before the build was given its list or after now'
+            failures.append('baked, %s, lies before the build was given its basespec or after now'
                             % given['baked'])
 
 for failure in failures:

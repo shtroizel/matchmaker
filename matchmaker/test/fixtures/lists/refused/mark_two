@@ -1,7 +1,0 @@
-# matchable text 1
-attribute list mark_two
-matchable list
-  names strings
-  property int8_t annotate_only
-  property int8_t wall
-fallows  annotate_only=2

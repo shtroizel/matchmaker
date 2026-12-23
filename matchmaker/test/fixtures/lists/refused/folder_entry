@@ -1,8 +1,0 @@
-# matchable text 1
-attribute list folder_entry
-matchable list
-  names strings
-  property int8_t annotate_only
-  property int8_t wall
-shtroizel
-Crumbs

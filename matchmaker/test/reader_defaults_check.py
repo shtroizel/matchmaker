@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# reader_defaults_check.py <data reader> <data dir> <datasets dir> <list> <work dir>
-# Checks the data reader's defaults: given its two directories, its list and its workspace alone, it
+# reader_defaults_check.py <data reader> <data dir> <datasets dir> <basespec> <work dir>
+# Checks the data reader's defaults: given its two directories, its basespec and its workspace alone, it
 # writes what it writes with a leaf budget of 170, an array budget of 1000000 and the binary form. Both
 # runs go through reader_writes.py into the same work directory, since a unit of the binary form names
 # its file by its full path. The thread count changes no file, so its default isn't checked.

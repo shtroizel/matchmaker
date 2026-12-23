@@ -6,7 +6,7 @@
 
 
 /*
-    A base of a root lies in <root>/bases/<list>: its build directory, build, and two slots, A and B, each
+    A base of a root lies in <root>/bases/<base>: its build directory, build, and two slots, A and B, each
     an install whole. The file newest there, one line, names the slot that holds the base as it was baked
     last. A bake installs into the other slot and names it in newest once it is whole, so the slot a
     program has open is never written, and the slot before stays the way back.

@@ -2,7 +2,7 @@
 # unread_check.py <build_and_install.py> <work dir> <scenario>
 # Checks what build_and_install.py does with an argument it doesn't read itself when no library is asked
 # for. It starts the program for a library alone, so nothing would read such an argument: the script
-# names what it was given in one line, names the lists that come with matchmaker, ends with the exit
+# names what it was given in one line, names the basespecs that come with matchmaker, ends with the exit
 # status 2 and makes no root. A run that goes on to build is stopped where it starts to build the
 # program (build_and_install_run.py).
 #   mistyped   --bak=q, a --bake with a letter missing
@@ -36,7 +36,7 @@ if scenario == 'alone':
     if not went_on:
         failures.append('the script did not go on to build the program')
 else:
-    line = 'no library is asked for (--bake=<list>), so nothing reads: ' + shlex.join(given)
+    line = 'no library is asked for (--bake=<base>), so nothing reads: ' + shlex.join(given)
     if went_on:
         failures.append('the script went on to build the program')
     elif status != 2:
@@ -44,7 +44,7 @@ else:
     if said[:1] != [line]:
         failures.append('the first line is not: ' + line)
     if len(said) != 2 or not said[1].startswith('these come with matchmaker: '):
-        failures.append('the lists that come with matchmaker are not the second and last line')
+        failures.append('the basespecs that come with matchmaker are not the second and last line')
     if os.path.lexists(root):
         failures.append('the script made the root')
 

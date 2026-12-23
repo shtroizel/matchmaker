@@ -7,7 +7,7 @@
 # is built and name them on the next line, as a shell reads them: first the ones the script hands over of
 # its own, which are the jobs and the data of its tree as the origin of a fill, then every argument it
 # doesn't read, as it was given and in the order given, one the
-# program doesn't have and one with spaces among them. The list the run names, q, is one of its tree's.
+# program doesn't have and one with spaces among them. The basespec the run names, q, is one of its tree's.
 #   tests     the run has no -s: the script hands the tests of its tree over as --tests=<folder>
 #   skipped   the run has -s: it hands no tests over
 # The pinned toolchain needs cmake 3.21: without it the check ends with 77.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # mini_stopped_check.py <build_and_install.py> <base's folder> <work dir> <scenario> <option>...
-# Runs build_and_install.py with the options given (those of the base's build, --bake=<list> among them,
+# Runs build_and_install.py with the options given (those of the base's build, --bake=<base> among them,
 # without -r, -f and --time-compiles) and checks what a stopped run costs the next one. A run is stopped
 # by killing it with everything it started when the data reader ends its first task, so the workspace is
 # half written. Each run that ends times its compiles into a log of its own in <work dir>; the sources of

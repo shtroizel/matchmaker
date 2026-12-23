@@ -226,8 +226,8 @@ install(
     DESTINATION ${inc_destination}
     FILES_MATCHING PATTERN "*.h"
 )
-# the list the build directory keeps, which names what the library is built from
-install(FILES ${CMAKE_BINARY_DIR}/list DESTINATION ${lib_destination})
+# the basespec the build directory keeps, which names what the library is built from
+install(FILES ${CMAKE_BINARY_DIR}/basespec DESTINATION ${lib_destination})
 
 
 

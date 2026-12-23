@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-# reader_writes.py <data reader> <data dir> <datasets dir> <list> <work dir> [argument]...
+# reader_writes.py <data reader> <data dir> <datasets dir> <basespec> <work dir> [argument]...
 # Runs the data reader as build_and_install.py runs it, with <work dir> as its workspace and the arguments
 # given after it. Prints how many tasks it ran and each task in the order it ran, which for the entries of
-# the list is the order they are read and linked in, and each file it wrote with the SHA-256 of its
+# the basespec is the order they are read and linked in, and each file it wrote with the SHA-256 of its
 # content, by path. Each folder the reader writes anew holds a file of an earlier run first, which has to
 # be gone. The line of each task has to end with SUCCESS, however little the task had to read. The
 # reader's own output goes to standard error.
@@ -13,7 +13,7 @@ import shutil
 import subprocess
 import sys
 
-reader, data, datasets, list_file, work = sys.argv[1:6]
+reader, data, datasets, basespec_file, work = sys.argv[1:6]
 shutil.rmtree(work, ignore_errors=True)
 for earlier in ('book_vocabulary/Tome/vocabulary',
                 'generated_include/matchmaker/generated_matchables/gone/gone.h',
@@ -22,7 +22,7 @@ for earlier in ('book_vocabulary/Tome/vocabulary',
     with open(os.path.join(work, earlier), 'w') as f:
         f.write('of an earlier run\n')
 
-run = subprocess.run([reader, data, datasets, list_file, work] + sys.argv[6:], stdout=subprocess.PIPE)
+run = subprocess.run([reader, data, datasets, basespec_file, work] + sys.argv[6:], stdout=subprocess.PIPE)
 said = run.stdout.decode('latin-1')
 sys.stderr.write(said)
 if run.returncode != 0:

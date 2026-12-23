@@ -1,4 +1,4 @@
-# slots.py: for the tests of where a bake installs. A base of a root lies in <root>/bases/<list>, the
+# slots.py: for the tests of where a bake installs. A base of a root lies in <root>/bases/<base>, the
 # base's folder, which holds its build directory, build, the slots A and B, and the file newest: one line
 # that names the slot holding the base as it was baked last.
 

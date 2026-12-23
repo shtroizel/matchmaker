@@ -119,10 +119,10 @@ namespace
     }
 
 
-    // where a build directory keeps the list its base is built from
-    std::string kept_list(std::string const & build)
+    // where a build directory keeps the basespec its base is built from
+    std::string kept_basespec(std::string const & build)
     {
-        return build + "list";
+        return build + "basespec";
     }
 
 
@@ -145,19 +145,19 @@ namespace
     }
 
 
-    // the lists a root's data holds, by their names
-    std::string names_in(fs::path const & lists)
+    // the basespecs a root's data holds, by their names
+    std::string names_in(fs::path const & basespecs)
     {
         std::vector<std::string> names;
         std::error_code ec;
-        for (fs::directory_entry const & entry : fs::directory_iterator{lists, ec})
+        for (fs::directory_entry const & entry : fs::directory_iterator{basespecs, ec})
             if (entry.is_regular_file() && entry.path().filename().native().front() != '.')
                 names.push_back(entry.path().filename().string());
         std::sort(names.begin(), names.end());
         std::string joined;
         for (std::string const & name : names)
             joined += (joined.empty() ? "" : ", ") + name;
-        return joined.empty() ? "no list" : joined;
+        return joined.empty() ? "no basespec" : joined;
     }
 
 
@@ -285,8 +285,8 @@ namespace
             std::cout << driver::no_root() << std::endl;
             return 1;
         }
-        fs::path const base_dir = program_root() / "bases" / bake.list;
-        fs::path const lists = program_root() / "data" / "lists";
+        fs::path const base_dir = program_root() / "bases" / bake.base;
+        fs::path const basespecs = program_root() / "data" / "basespecs";
         std::string const build = as_folder(base_dir / "build");
         std::string const source = build + "source/", matchmaker = source + "matchmaker/";
         // matchable is installed into the build directory, where the data reader and the libraries find
@@ -296,10 +296,10 @@ namespace
         std::string const jobs = bake.jobs.empty() ? std::to_string(processors) : bake.jobs;
         std::string linker = bake.linker;
 
-        if (bake.incremental && !fs::is_regular_file(kept_list(build)))
+        if (bake.incremental && !fs::is_regular_file(kept_basespec(build)))
         {
-            std::cout << build << " keeps no list, the file list that says what its library is built "
-                      << "from, so it\nholds no build for -r or -f to go on with: --bake=" << bake.list
+            std::cout << build << " keeps no basespec, the file basespec that says what its library is built "
+                      << "from, so it\nholds no build for -r or -f to go on with: --bake=" << bake.base
                       << " alone builds from nothing" << std::endl;
             return 1;
         }
@@ -317,17 +317,17 @@ namespace
                       << "that holds data" << std::endl;
             return 1;
         }
-        fs::path const listed_in_root = lists / bake.list;
+        fs::path const listed_in_root = basespecs / bake.base;
         if (!bake.incremental && !fs::is_regular_file(listed_in_root))
         {
-            std::cout << "no list " << bake.list << " in " << lists.string() << ", which holds "
-                      << names_in(lists) << std::endl;
+            std::cout << "no basespec " << bake.base << " in " << basespecs.string() << ", which holds "
+                      << names_in(basespecs) << std::endl;
             return 1;
         }
         if (bake.incremental && fs::is_regular_file(listed_in_root) &&
-                !same_bytes(listed_in_root, kept_list(build)))
-            std::cout << listed_in_root.string() << " differs from the list this build keeps, which -r "
-                      << "and -f go on with:\n--bake=" << bake.list << " alone builds from the list as "
+                !same_bytes(listed_in_root, kept_basespec(build)))
+            std::cout << listed_in_root.string() << " differs from the basespec this build keeps, which -r "
+                      << "and -f go on with:\n--bake=" << bake.base << " alone builds from the basespec as "
                       << "it is now" << std::endl;
 
         // cmake reads its toolchain file from the environment, so matchable's and the data reader's build
@@ -358,7 +358,7 @@ namespace
                 std::ifstream given{listed_in_root, std::ios::binary};
                 listed.assign(std::istreambuf_iterator<char>{given}, std::istreambuf_iterator<char>{});
                 if (!given)
-                    throw fs::filesystem_error{"the list", listed_in_root, not_written};
+                    throw fs::filesystem_error{"the basespec", listed_in_root, not_written};
                 if (fs::exists(build))
                     std::cout << "starting from nothing, removing " << build << "; -r goes on with it"
                               << std::endl;
@@ -367,10 +367,10 @@ namespace
             fs::create_directories(build);
             if (!bake.incremental)
             {
-                std::ofstream kept{kept_list(build), std::ios::binary};
+                std::ofstream kept{kept_basespec(build), std::ios::binary};
                 kept << listed;
                 if (!kept.flush())
-                    throw fs::filesystem_error{"the list", kept_list(build), not_written};
+                    throw fs::filesystem_error{"the basespec", kept_basespec(build), not_written};
             }
         }
         catch (fs::filesystem_error const &)
@@ -454,7 +454,7 @@ namespace
 
             // each dataset written by hand is baked beside them, a fork after its parent, for the base
             std::cout << "\n\nbaking datasets...\n" << std::endl;
-            Command const bake_datasets{reader + "/bin/bake_datasets", data, datasets, kept_list(build)};
+            Command const bake_datasets{reader + "/bin/bake_datasets", data, datasets, kept_basespec(build)};
             if (!run(bake_datasets))
             {
                 std::cout << "\nbake_datasets failed\n  run command was: " << joined(bake_datasets)
@@ -465,7 +465,7 @@ namespace
             // the data reader writes the leaves and the generated arrays into the workspace
             std::cout << "\n\nreading data...\n" << std::endl;
             Command const read_data{
-                reader + "/bin/data_reader", data, datasets, kept_list(build), workspace, jobs,
+                reader + "/bin/data_reader", data, datasets, kept_basespec(build), workspace, jobs,
                 bake.leaf_budget, bake.array_budget, bake.array_form,
             };
             if (!run(read_data))
@@ -557,7 +557,7 @@ namespace
             said.push_back({budget.substr(0, budget.find(' ')), budget.substr(budget.find(' ') + 1)});
         said.push_back({"array_form", bake.array_form});
         std::string const about_problem = driver::write_about(
-            fs::path{into} / "about", kept_list(build), workspace + "datasets", said
+            fs::path{into} / "about", kept_basespec(build), workspace + "datasets", said
         );
         if (!about_problem.empty())
         {
@@ -565,7 +565,7 @@ namespace
             return 1;
         }
         driver::name_newest(base_dir, slot);
-        std::cout << "\nthe base " << bake.list << " is baked: slot " << slot << " of "
+        std::cout << "\nthe base " << bake.base << " is baked: slot " << slot << " of "
                   << base_dir.string() << std::endl;
         return 0;
     }

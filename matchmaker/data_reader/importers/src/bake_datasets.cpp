@@ -90,25 +90,25 @@ namespace
     }
 
 
-    // Whether the list names no dataset beside a fork of it, whose corrections it would undo, up the
+    // Whether the basespec names no dataset beside a fork of it, whose corrections it would undo, up the
     // whole line of parents. A line that comes back to a fork is the bake's to refuse, so a walk up a line
     // takes no more steps than there are datasets to bake
-    bool keeps_forks(std::filesystem::path const & list)
+    bool keeps_forks(std::filesystem::path const & basespec)
     {
         matchable::MatchableMaker maker;
         std::string reason;
-        matchable::load__status::Type const status = maker.load(list.string(), reason);
+        matchable::load__status::Type const status = maker.load(basespec.string(), reason);
         if (status == matchable::load__status::io_error::grab())
-            return stop(list, "cannot be read");
+            return stop(basespec, "cannot be read");
         if (status == matchable::load__status::unsupported_version::grab())
-            return stop(list, "is matchable text of a version this bake doesn't know");
+            return stop(basespec, "is matchable text of a version this bake doesn't know");
         if (status != matchable::load__status::success::grab())
-            return stop(list, "has a syntax error: " + reason);
-        if (maker.matchables.count("list") == 0)
-            return stop(list, "holds no matchable named list");
+            return stop(basespec, "has a syntax error: " + reason);
+        if (maker.matchables.count("basespec") == 0)
+            return stop(basespec, "holds no matchable named basespec");
 
         std::vector<std::string> listed;
-        for (auto const & variant : maker.matchables.at("list")->variants())
+        for (auto const & variant : maker.matchables.at("basespec")->variants())
             listed.push_back(matchable::escapable::unescape_all(variant.variant_name));
         for (auto const & name : listed)
         {
@@ -117,7 +117,7 @@ namespace
             {
                 std::string const & parent = found->second.collection.parent;
                 if (std::find(listed.begin(), listed.end(), parent) != listed.end())
-                    return stop(list, "'" + parent + "' is listed beside '" + name +
+                    return stop(basespec, "'" + parent + "' is listed beside '" + name +
                                       "', which descends from it");
                 found = bakings.find(parent);
             }
@@ -138,8 +138,8 @@ int main(int argc, char ** argv)
                   << "    [2]  datasets directory, holding what the importers wrote, where each dataset\n"
                   << "         of the data directory is baked into a file of its name, a fork after its\n"
                   << "         parent\n"
-                  << "    [3]  list (optional): the bake stops at a list that names a dataset beside\n"
-                  << "         a fork of it"
+                  << "    [3]  basespec (optional): the bake stops at a basespec that names a dataset\n"
+                  << "         beside a fork of it"
                   << std::endl;
         return 2;
     }

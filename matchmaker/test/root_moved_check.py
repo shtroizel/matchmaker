@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-# root_moved_check.py <build_and_install.py> <folder> <toolchain dir> <toolchain name> <list> <data> <jobs>
+# root_moved_check.py <build_and_install.py> <folder> <toolchain dir> <toolchain name> <basespec> <data> <jobs>
 #                     <option of the script>... -- <option of a bake>...
 # Checks that a root can be moved. The script builds the program into <folder>/first/root, which is made
 # anew with the toolchain linked into it (toolchain_link.py), fills it from <folder>/origin, a copy of
-# <data> with the list in its folder lists, and bakes the list there. Then <folder>/first is renamed to
+# <data> with the basespec in its folder basespecs, and bakes the basespec there. Then <folder>/first is renamed to
 # <folder>/second, so the place the root was made in is gone: a run that read it would fail, and one that
 # wrote it would make it again. In the root where it now lies:
 #   - no file names the first place, the build directories of the program and of the base set aside,
 #     and no link leads there
 #   - the program starts on its base
-#   - --bake=<list> -r stops, since CMake's cache keeps the place a build directory was made in, and
+#   - --bake=<base> -r stops, since CMake's cache keeps the place a build directory was made in, and
 #     leaves newest and the slot as they were
-#   - --bake=<list> alone bakes from nothing into the other slot, the program starts on that slot, and
+#   - --bake=<base> alone bakes from nothing into the other slot, the program starts on that slot, and
 #     the base's build directory names the first place no longer
 #   - the script builds the program again: it says that the program was built in another place and
 #     removes its build directory, after which no file of the root names the first place
@@ -24,11 +24,11 @@ import sys
 
 import slots
 
-script, folder, toolchain, toolchain_name, given_list, data, jobs = sys.argv[1:8]
+script, folder, toolchain, toolchain_name, given_basespec, data, jobs = sys.argv[1:8]
 split = sys.argv.index('--', 8)
 script_options, bake_options = sys.argv[8:split], sys.argv[split + 1:]
 here = os.path.dirname(os.path.realpath(__file__))
-name = os.path.basename(given_list)
+name = os.path.basename(given_basespec)
 first, second = os.path.join(folder, 'first'), os.path.join(folder, 'second')
 failures = []
 
@@ -77,8 +77,8 @@ subprocess.run([sys.executable, os.path.join(here, 'toolchain_link.py'), toolcha
                check=True)
 origin = os.path.join(folder, 'origin')
 shutil.copytree(data, origin)
-os.makedirs(os.path.join(origin, 'lists'), exist_ok=True)
-shutil.copy(given_list, os.path.join(origin, 'lists', name))
+os.makedirs(os.path.join(origin, 'basespecs'), exist_ok=True)
+shutil.copy(given_basespec, os.path.join(origin, 'basespecs', name))
 status, said = said_by([sys.executable, script, '--root=' + root, '--bake=' + name, '--fill=' + origin,
                         '-j', jobs] + script_options + bake_options)
 if status != 0:

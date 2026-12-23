@@ -1,8 +1,8 @@
-// reader_lookups_check <data dir> <datasets dir> <work dir> <list> <later list>
-// Fills the data reader's word table from two lists that together name what a build with every
+// reader_lookups_check <data dir> <datasets dir> <work dir> <basespec> <later basespec>
+// Fills the data reader's word table from two basespecs that together name what a build with every
 // dictionary and every book reads: the entries of the first in the reader's order, then those of the
 // later one, then saving. Runs the checks of lookup_checks.h on the table, which mini_library_check runs
-// on a library, after the first list and again after the later one, when words were added after
+// on a library, after the first basespec and again after the later one, when words were added after
 // lookups, and then through the functions of terms.h, which the tasks after saving call. Prints the count
 // and each word in index order, as
 // "<count> terms" and a "[<word>]" line each, for expect_terms.py to compare with the terms of the mini
@@ -15,7 +15,7 @@
 #include <matchmaker/data_reader_common.h>
 
 #include <ArrayData.h>
-#include <list.h>
+#include <basespec.h>
 #include <SerialTask.h>
 #include <WordData.h>
 #include <terms.h>
@@ -46,16 +46,16 @@ namespace
     }
 
 
-    // reads the words of a list's entries; false for a file that is no list
-    bool read(char const * list_file, char const * datasets_dir)
+    // reads the words of a basespec's entries; false for a file that is no basespec
+    bool read(char const * basespec_file, char const * datasets_dir)
     {
         std::string refusal;
-        if (!list::load(list_file, datasets_dir, list::name(), list::entries(), refusal))
+        if (!basespec::load(basespec_file, datasets_dir, basespec::name(), basespec::entries(), refusal))
         {
-            std::cerr << list_file << ": " << refusal << std::endl;
+            std::cerr << basespec_file << ": " << refusal << std::endl;
             return false;
         }
-        list::read(run);
+        basespec::read(run);
         return true;
     }
 
@@ -105,7 +105,7 @@ int main(int argc, char ** argv)
 {
     if (argc != 6)
     {
-        std::cerr << "usage: " << argv[0] << " <data dir> <datasets dir> <work dir> <list> <later list>"
+        std::cerr << "usage: " << argv[0] << " <data dir> <datasets dir> <work dir> <basespec> <later basespec>"
                   << std::endl;
         return 2;
     }
@@ -125,14 +125,14 @@ int main(int argc, char ** argv)
     auto * const out = std::cout.rdbuf(std::cerr.rdbuf());
     if (!read(argv[4], argv[2]))
         return 1;
-    check("after the first list", table_lookups());
+    check("after the first basespec", table_lookups());
 
     int const first = WordData::words().count();
     if (!read(argv[5], argv[2]))
         return 1;
     if (WordData::words().count() == first)
-        problem("the later list added no word, so no lookup follows a word added after a lookup");
-    check("after the later list", table_lookups());
+        problem("the later basespec added no word, so no lookup follows a word added after a lookup");
+    check("after the later basespec", table_lookups());
     run(SerialTask::saving_spc_matchables::grab());
     check("through terms.h", terms_lookups());
     check_terms();

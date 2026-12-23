@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-# reader_full.py <reader_fixture> <data dir> <datasets dir> <lists dir> <reduced> <work dir>
-# Reads the words of the full data and the datasets written from it by each list of <lists dir> (all, q),
-# by the list <reduced>, which is all with the word lists SINGLE and COMPOUND marked to annotate, and by
-# lists written here that name a part of them, checks how the results relate, then prints a summary
-# (counts per list) for expect_output.py to compare:
-# - each list saves exactly the words it keeps (reader_fixture checks this)
-# - every book vocabulary word is a word, and the vocabulary is the same for every list
+# reader_full.py <reader_fixture> <data dir> <datasets dir> <basespecs dir> <reduced> <work dir>
+# Reads the words of the full data and the datasets written from it by each basespec of <basespecs dir> (all, q),
+# by the basespec <reduced>, which is all with the word lists SINGLE and COMPOUND marked to annotate, and by
+# basespecs written here that name a part of them, checks how the results relate, then prints a summary
+# (counts per basespec) for expect_output.py to compare:
+# - each basespec saves exactly the words it keeps (reader_fixture checks this)
+# - every book vocabulary word is a word, and the vocabulary is the same for every basespec
 # - q is the book (its vocabulary and the hints) and the words of shtroizel; reduced adds every
 #   dictionary but 3201 SINGLE and COMPOUND; all adds SINGLE and COMPOUND
-# - a word kept by more than one list has the same parts of speech, ordinal summation and flags
+# - a word kept by more than one basespec has the same parts of speech, ordinal summation and flags
 
 import collections
 import os
@@ -35,17 +35,17 @@ GIVEN = ['q', 'reduced', 'all']
 os.makedirs(work, exist_ok=True)
 runs = {name: (reduced if name == 'reduced' else os.path.join(given, name), ['save']) for name in GIVEN}
 for name, entries in PARTS.items():
-    path = os.path.join(work, 'list_' + name)
+    path = os.path.join(work, 'basespec_' + name)
     with open(path, 'w') as f:
-        f.write('# matchable text 1\nattribute list ' + name + '\nmatchable list\n  names strings\n' +
+        f.write('# matchable text 1\nattribute base ' + name + '\nmatchable basespec\n  names strings\n' +
                 '\n'.join(entries) + '\n')
     runs[name] = (path, [])
 
 processes = {}
-for name, (list_file, save) in runs.items():
+for name, (basespec_file, save) in runs.items():
     output = os.path.join(work, name)
     with open(output + '.out', 'wb') as out, open(output + '.err', 'wb') as err:
-        processes[name] = subprocess.Popen([fixture, data, datasets, list_file, output] + save,
+        processes[name] = subprocess.Popen([fixture, data, datasets, basespec_file, output] + save,
                                            env=env, stdout=out, stderr=err)
 
 problems = []

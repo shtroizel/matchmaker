@@ -6,7 +6,7 @@
 #include <utility>
 #include <vector>
 
-#include <list.h>
+#include <basespec.h>
 #include <dataset.h>
 #include <WordData.h>
 
@@ -14,7 +14,7 @@
 
 bool read_dataset(SerialTask::Type task)
 {
-    list::Entry & entry = list::entry(task.as_dataset());
+    basespec::Entry & entry = basespec::entry(task.as_dataset());
     dataset::Contributions contributions;
     std::vector<std::pair<std::string, std::string>> attributes;
     std::string error;

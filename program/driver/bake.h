@@ -6,8 +6,9 @@
 
 
 /*
-    A bake builds a library, a base, from a list of the root the program lies in: the file of the list's
-    name in <root>/data/lists. The base's folder is <root>/bases/<list>, with its build directory, build,
+    A bake builds a library, a base, from a basespec of the root the program lies in: the file of the
+    base's name in <root>/data/basespecs. The base's folder is <root>/bases/<base>, with its build
+    directory, build,
     and the slots a bake installs into (slots.h). A bake writes the engine's source the program carries
     into the build directory and builds from there, so it reads no tree of source: the tests it is given,
     matchable, the data reader and the importers, which it runs on the root's data, and then the workspace
@@ -19,8 +20,8 @@ namespace driver
 {
     struct Bake
     {
-        // the name of the list to bake
-        std::string list;
+        // the name of the base to bake, which is its basespec's
+        std::string base;
         // the tests to build and run before a bake from nothing, when there are any
         std::filesystem::path tests;
         // the file each compile's time and memory are written to, when they are timed
@@ -31,7 +32,7 @@ namespace driver
         std::string leaf_budget{"170"};
         std::string array_budget{"1000000"};
         std::string array_form{"binary"};
-        // goes on with the base's build directory, and the list it keeps
+        // goes on with the base's build directory, and the basespec it keeps
         bool incremental{false};
         // reads the data again
         bool fresh_data{false};
