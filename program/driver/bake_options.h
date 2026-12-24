@@ -9,16 +9,23 @@
 
 namespace driver
 {
-    // what a command line asks of a fill and of a bake
+    // what a command line asks of a fill, of the root's tests and of a bake
     struct BakeOptions
     {
         Bake bake;
         // the origin of a fill, when one is asked for
         std::filesystem::path fill;
+        // whether --test was taken, which runs the root's tests, and the part of them it named, if any
+        bool test{false};
+        std::string test_which;
+        // whether --tests was taken with no value, which lists the root's tests
+        bool list_tests{false};
         // whether --bake was taken, which asks for a library
         bool asked{false};
-        // the first option taken that is for a library
+        // the first option taken that is for a library alone
         std::string first;
+        // whether --jobs was taken, which is for a library or for the tests
+        bool jobs{false};
         // what is wrong with a value taken, the first such
         std::string problem;
     };

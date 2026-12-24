@@ -12,6 +12,7 @@
 #include "completable_shell.h"
 #include "matchable/matchable.h"
 #include "matchmaker.h"
+#include "test.h"
 
 #ifdef MM_NCURSES
     #include "run_curses.h"
@@ -135,7 +136,7 @@ static void print_usage(std::ostream & out, bool whole)
     if (whole)
         driver::print_bake_usage(out);
     else
-        out << "-h lists the options that fill the root's data and build a library\n";
+        out << "-h lists the options that fill the root's data, run its tests and build a library\n";
     out << std::flush;
 #ifdef MM_FLTK
     out << "FLTK's options, for the window:\n" << Fl::help << std::endl;
@@ -182,9 +183,13 @@ int main(int argc, char ** argv)
     if (!bake_options.fill.empty())
     {
         int const filled = driver::fill(bake_options.fill);
-        if (filled != 0 || !bake_options.asked)
+        if (filled != 0 || !(bake_options.asked || bake_options.test || bake_options.list_tests))
             return filled;
     }
+    if (bake_options.list_tests)
+        return driver::list_tests();
+    if (bake_options.test)
+        return driver::test(bake_options.test_which, bake_options.bake.jobs);
     if (bake_options.asked)
         return driver::bake(bake_options.bake);
 

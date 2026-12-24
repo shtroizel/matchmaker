@@ -1,0 +1,32 @@
+# The tests of the root this file is installed into, as <root>/tests/CTestTestfile.cmake. ctest reads them
+# where the file lies: <root>/bin/matchmaker --test starts it there, and --tests lists them. Each test
+# starts through tools/run_test.sh, in a root, where the program is bin/matchmaker. No line names the
+# root's place, so a root that was moved is tested where it then lies.
+get_filename_component(tests "${CMAKE_CURRENT_LIST_FILE}" REALPATH)
+get_filename_component(tests "${tests}" DIRECTORY)
+set(tools ${tests}/tools)
+
+# what the program's build found and was given
+set(python "@Python3_EXECUTABLE@")
+if(NOT python)
+    set(python python3)
+endif()
+
+# root_test(reads|writes <name> <command>...): a test of the root. One that reads writes nothing into a
+# root and starts in this one. One that writes gets a root of its own, <name>/work, and starts there. Each
+# argument of the command reaches it as it is written here
+function(root_test kind name)
+    set(code "add_test(${name} [==[${tools}/run_test.sh]==] ${kind} ${name}")
+    math(EXPR last "${ARGC} - 1")
+    foreach(i RANGE 2 ${last})
+        string(APPEND code " [==[${ARGV${i}}]==]")
+    endforeach()
+    cmake_language(EVAL CODE "${code})")
+endfunction()
+
+# test_<scenario>: the program's --test and --tests, on tests made for the check (test_check.py)
+foreach(scenario pass fail not_run fail_and_not_run part listed work_root timeout not_started one_at_a_time
+                 no_list needs_ctest refusals)
+    root_test(writes test_${scenario} ${python} ${tools}/test_check.py ${scenario})
+    set_tests_properties(test_${scenario} PROPERTIES TIMEOUT 300 LABELS tests)
+endforeach()

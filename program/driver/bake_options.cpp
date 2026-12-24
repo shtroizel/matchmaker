@@ -10,17 +10,20 @@
 
 
 
-// the options of a fill and of a bake in the order of the usage, each by its long name, with its letter
-// when it has one, the name of its value when it takes one, and its lines in the usage
-PROPERTYx3_MATCHABLE(
+// the options of a fill, of the root's tests and of a bake in the order of the usage, each by its long
+// name, with its letter when it has one, the name of its value when it takes one, whether it can stand
+// without that value, which then follows it after = alone, and its lines in the usage
+PROPERTYx4_MATCHABLE(
     std::string, letter,
     std::string, value_name,
+    bool, value_optional,
     std::string, usage,
     BakeOption,
     _mns__mns_fill,
     _mns__mns_bake,
     _mns__mns_incremental,
     _mns__mns_fresh_mns_data,
+    _mns__mns_test,
     _mns__mns_tests,
     _mns__mns_jobs,
     _mns__mns_system_mns_compiler,
@@ -85,18 +88,39 @@ MATCHABLE_VARIANT_PROPERTY_VALUE(
     "* the earlier workspace is kept until the new one is whole: after a run that ended before that, "
     "the next run goes on from the earlier workspace"
 )
+MATCHABLE_VARIANT_PROPERTY_VALUE(BakeOption, _mns__mns_test, value_name, "which")
+MATCHABLE_VARIANT_PROPERTY_VALUE(BakeOption, _mns__mns_test, value_optional, true)
+MATCHABLE_VARIANT_PROPERTY_VALUE(
+    BakeOption, _mns__mns_test, usage,
+    "run the root's tests, the ones installed with this program in <root>/tests, and exit with their "
+    "result: 0 when every test ran and passed, 1 when one failed, 2 when none failed and some could not "
+    "run\n"
+    "* --test=<which> runs a part: the tests of a label, or the test of that name, as --tests lists "
+    "them\n"
+    "* ctest runs them, -j of them at once, and starting them compiles nothing\n"
+    "* says a line per test, then how many passed, failed and could not run, and each test that could "
+    "not run with what it needs\n"
+    "* a test's output is kept in <root>/tests/<test>/log/output until its next run\n"
+    "* a test that writes works in a root of its own, <root>/tests/<test>/work, which holds this "
+    "program again; that root goes when the run ends, unless the test failed"
+)
 MATCHABLE_VARIANT_PROPERTY_VALUE(BakeOption, _mns__mns_tests, value_name, "dir")
+MATCHABLE_VARIANT_PROPERTY_VALUE(BakeOption, _mns__mns_tests, value_optional, true)
 MATCHABLE_VARIANT_PROPERTY_VALUE(
     BakeOption, _mns__mns_tests, usage,
-    "tests to build and run before a build from nothing: a folder that holds a CMake project\n"
-    "* built in Release in the build directory's folder test_build, with the system's compiler\n"
-    "* every label but mini_build, which is a whole build\n"
+    "list the root's tests, each with its labels\n"
+    "* --tests=<dir> is another thing, for a library: tests to build and run before a build from "
+    "nothing, a folder that holds a CMake project\n"
+    "* those are built in Release in the build directory's folder test_build, with the system's "
+    "compiler\n"
+    "* every label of them but mini_build, which is a whole build\n"
     "* build_and_install.py gives the tests of its tree, matchmaker/test, unless it has -s"
 )
 MATCHABLE_VARIANT_PROPERTY_VALUE(BakeOption, _mns__mns_jobs, letter, "-j")
 MATCHABLE_VARIANT_PROPERTY_VALUE(BakeOption, _mns__mns_jobs, value_name, "n")
 MATCHABLE_VARIANT_PROPERTY_VALUE(
-    BakeOption, _mns__mns_jobs, usage, "max jobs (default: the processor count)"
+    BakeOption, _mns__mns_jobs, usage,
+    "max jobs, of a library's build or of the root's tests (default: the processor count)"
 )
 MATCHABLE_VARIANT_PROPERTY_VALUE(BakeOption, _mns__mns_system_mns_compiler, letter, "-S")
 MATCHABLE_VARIANT_PROPERTY_VALUE(
@@ -204,12 +228,13 @@ int driver::take_bake_option(int argc, char ** argv, int & i, BakeOptions & opti
     std::size_t const equals = argument.rfind("--", 0) == 0 ? argument.find('=') : std::string::npos;
     BakeOption::Type const option = named(argument.substr(0, equals));
     bool const with_value = !option.as_value_name().empty();
-    int const taken = with_value && equals == std::string::npos ? 2 : 1;
+    bool const valued = with_value && (equals != std::string::npos || !option.as_value_optional());
+    int const taken = valued && equals == std::string::npos ? 2 : 1;
     if (option.is_nil() || (!with_value && equals != std::string::npos) || i + taken > argc)
         return 0;
 
     std::string const value =
-        !with_value ? "" : equals == std::string::npos ? argv[i + 1] : argument.substr(equals + 1);
+        !valued ? "" : equals == std::string::npos ? argv[i + 1] : argument.substr(equals + 1);
     Bake & bake = options.bake;
     std::string problem;
     auto const whole_number = [&](std::string & number) {
@@ -239,8 +264,25 @@ int driver::take_bake_option(int argc, char ** argv, int & i, BakeOptions & opti
         {BakeOption::_mns__mns_fresh_mns_data::grab(), [&]() {
             bake.incremental = bake.fresh_data = true;
         }},
-        {BakeOption::_mns__mns_tests::grab(), [&]() { bake.tests = as_given(value); }},
-        {BakeOption::_mns__mns_jobs::grab(), [&]() { whole_number(bake.jobs); }},
+        {BakeOption::_mns__mns_test::grab(), [&]() {
+            for_a_library = false;
+            options.test = true;
+            options.test_which = value;
+            if (valued && value.empty())
+                problem = "--test= names no part of the tests: a label or a test's name follows the =";
+        }},
+        {BakeOption::_mns__mns_tests::grab(), [&]() {
+            if (valued)
+                bake.tests = as_given(value);
+            else
+                options.list_tests = true;
+            for_a_library = valued;
+        }},
+        {BakeOption::_mns__mns_jobs::grab(), [&]() {
+            for_a_library = false;
+            options.jobs = true;
+            whole_number(bake.jobs);
+        }},
         {BakeOption::_mns__mns_system_mns_compiler::grab(), [&]() { bake.system_compiler = true; }},
         {BakeOption::_mns__mns_debug::grab(), [&]() { bake.debug = true; }},
         {BakeOption::_mns__mns_export::grab(), [&]() { bake.export_all = true; }},
@@ -266,21 +308,30 @@ int driver::take_bake_option(int argc, char ** argv, int & i, BakeOptions & opti
 
 std::string driver::check(BakeOptions const & options)
 {
+    if (options.test && options.list_tests)
+        return "--test and --tests together: choose one";
+    if (options.asked && (options.test || options.list_tests))
+        return std::string{options.test ? "--test" : "--tests"} + " and --bake together: the root's tests "
+               "and a library's build are each a start of their own";
     if (!options.asked && !options.first.empty())
         return options.first + " is for building a library: --bake=<base> asks for one";
+    if (!options.asked && !options.test && options.jobs)
+        return "--jobs is for building a library or for the root's tests: --bake=<base> or --test asks for "
+               "one";
     return {};
 }
 
 
 void driver::print_bake_usage(std::ostream & out)
 {
-    out << "options that work on the root this program lies in, and exit: --fill fills its data, and\n"
-        << "--bake builds a library from it; a value follows its option after =, or after a letter as\n"
-        << "the next argument:\n";
+    out << "options that work on the root this program lies in, and exit: --fill fills its data,\n"
+        << "--test runs its tests, and --bake builds a library from its data; a value follows its\n"
+        << "option after =, or after a letter as the next argument:\n";
     for (BakeOption::Type const & option : BakeOption::variants())
     {
         std::string const value = option.as_value_name().empty() ? "" : "<" + option.as_value_name() + ">";
-        std::string flag = option.as_string() + (value.empty() ? "" : "=" + value);
+        std::string flag = option.as_string() +
+            (value.empty() ? "" : option.as_value_optional() ? "[=" + value + "]" : "=" + value);
         if (!option.as_letter().empty())
             flag = option.as_letter() + (value.empty() ? "" : " " + value) + ", " + flag;
         flag.resize(std::max<std::size_t>(flag.size() + 1, 30), ' ');

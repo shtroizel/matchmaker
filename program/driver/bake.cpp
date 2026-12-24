@@ -9,7 +9,6 @@
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
-#include <sstream>
 #include <system_error>
 #include <thread>
 #include <vector>
@@ -30,6 +29,7 @@ namespace
 {
     namespace fs = std::filesystem;
     using Command = std::vector<std::string>;
+    using driver::on_path;
     using driver::same_bytes;
 
 
@@ -70,21 +70,6 @@ namespace
             ended = waitpid(child, &status, 0);
         while (ended < 0 && errno == EINTR);
         return ended == child && WIFEXITED(status) && WEXITSTATUS(status) == 0;
-    }
-
-
-    bool on_path(std::string const & program)
-    {
-        char const * const path = std::getenv("PATH");
-        std::istringstream folders{path == nullptr ? "" : path};
-        for (std::string folder; std::getline(folders, folder, ':');)
-        {
-            fs::path const found = fs::path{folder} / program;
-            std::error_code ec;
-            if (access(found.c_str(), X_OK) == 0 && !fs::is_directory(found, ec))
-                return true;
-        }
-        return false;
     }
 
 

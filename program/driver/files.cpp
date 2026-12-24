@@ -1,7 +1,11 @@
 #include "files.h"
 
+#include <unistd.h>
+
 #include <algorithm>
+#include <cstdlib>
 #include <fstream>
+#include <sstream>
 #include <system_error>
 #include <vector>
 
@@ -26,6 +30,21 @@ bool driver::same_bytes(std::filesystem::path const & one, std::filesystem::path
             return false;
     }
     return in_one.eof() && in_other.eof();
+}
+
+
+bool driver::on_path(std::string const & program)
+{
+    char const * const path = std::getenv("PATH");
+    std::istringstream folders{path == nullptr ? "" : path};
+    for (std::string folder; std::getline(folders, folder, ':');)
+    {
+        std::filesystem::path const found = std::filesystem::path{folder} / program;
+        std::error_code ec;
+        if (access(found.c_str(), X_OK) == 0 && !std::filesystem::is_directory(found, ec))
+            return true;
+    }
+    return false;
 }
 
 

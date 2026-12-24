@@ -72,6 +72,20 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   keeps the place a build directory was made in, until a bake from nothing has made the base's build
   directory anew, and the usage of `-r` and of `--root` says so (root_moved, options_usage_moved,
   options_usage_root_moved)
+- A root's tests. The program's install puts tests into its root, `<root>/tests`: the list ctest reads
+  there, `CTestTestfile.cmake`, and the tools the tests start, in `tools`. `--test` in the program
+  runs them and exits with 0 when every test ran and passed, 1 when one failed, and 2 when none
+  failed and some could not run. `--test=<which>` runs a part, the tests of a label or the test of
+  that name, `--tests` lists them with their labels, and `-j` says how many run at once. ctest runs
+  them, 3.21 or newer, and starting them compiles nothing. A run says a line per test as it ends,
+  then how many passed, failed and could not run, and names each test that failed or could not run
+  again, the last with what it needs: the last line a test printed before it ended with 77. Each test
+  starts through `tools/run_test.sh` in a root: one that only reads in the root itself, one that
+  writes in a root of its own, `<root>/tests/<test>/work`, made anew at its start with the root's
+  program as a hard link in its `bin` and the root's toolchain as a link. A test's output is kept in
+  `<root>/tests/<test>/log/output` until its next run, and the root of a test that writes goes when
+  the run ends, unless the test failed. `--test` and `--tests` are each a start of their own, without
+  `--bake` (test_* tests)
 - version test: the program and the library name one version, and it is above the last release listed
   here while this file lists something removed since
 - Base specifications. A base specification, basespec for short, names the datasets and the books a library,
@@ -331,6 +345,9 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   given again
 
 ### Changed
+- `--tests` in the program takes its folder after `=` alone, `--tests=<dir>`: `--tests` with no value
+  lists the root's tests, and a folder given as the next argument is an invalid argument. `-j`
+  without `--bake` is read with `--test`, and refused with neither
 - completable: `:curses`, there since its 1.6.0, is `:go words`, with no alias. `:go` takes the name of an
   interface, `words` or `books`, and with no name, or one it doesn't know, lists those that can open
   in this run; `:books` stays the list of books

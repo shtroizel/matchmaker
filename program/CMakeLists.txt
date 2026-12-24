@@ -58,7 +58,9 @@ add_library(
     driver/engine_source.cpp
     driver/files.cpp
     driver/fill.cpp
+    driver/json.cpp
     driver/slots.cpp
+    driver/test.cpp
     ${importers_src}/sha256.cpp
     ${engine_source_carried}
 )
@@ -222,6 +224,16 @@ if(fltk)
     target_link_libraries(matchmaker gui)
 endif()
 install(TARGETS matchmaker DESTINATION bin)
+
+
+# the root's tests are installed with the program, into <root>/tests: the list ctest reads there, which
+# <root>/bin/matchmaker --test starts it on, and the tools the tests start, in a folder that holds what
+# this build installs and nothing from an earlier one
+find_package(Python3 COMPONENTS Interpreter)
+configure_file(test/CTestTestfile.cmake.in root_tests/CTestTestfile.cmake @ONLY)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/root_tests/CTestTestfile.cmake DESTINATION tests)
+install(CODE "file(REMOVE_RECURSE \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/tests/tools\")")
+install(PROGRAMS test/run_test.sh test/test_check.py DESTINATION tests/tools)
 
 
 enable_testing()

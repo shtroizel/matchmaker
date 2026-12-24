@@ -966,7 +966,7 @@ add_program_test(options_long_values_program --jobs=2 --debug
 add_program_test(options_usage_bake -h)
 set_tests_properties(options_usage_bake PROPERTIES
     PASS_REGULAR_EXPRESSION
-        "--fill=<folder>.*--bake=<base>.*-r, --incremental.*--tests=<dir>.*--time-compiles=<file>"
+        "--fill=<folder>.*--bake=<base>.*-r, --incremental.*--test\\[=<which>\\].*--time-compiles=<file>"
 )
 # options_usage_moved: the usage of -r says what comes first in a root that was moved
 add_program_test(options_usage_moved -h)
@@ -1183,6 +1183,18 @@ set_tests_properties(options_root_defines PROPERTIES
 set_tests_properties(options_root_starts options_root_defines PROPERTIES
     LABELS root FIXTURES_REQUIRED options_root TIMEOUT 60
 )
+# options_root_tests: the script's install put the root's tests into that root, and the program runs them
+# there: every one runs and passes. options_root_tests_listed: the program lists them with their labels
+add_test(NAME options_root_tests COMMAND ${OPTIONS_ROOT}/bin/matchmaker --test -j ${MINI_BUILD_JOBS})
+set_tests_properties(options_root_tests PROPERTIES TIMEOUT 1800 RESOURCE_LOCK options_root)
+add_test(NAME options_root_tests_listed COMMAND ${OPTIONS_ROOT}/bin/matchmaker --tests)
+set_tests_properties(options_root_tests_listed PROPERTIES
+    TIMEOUT 60 PASS_REGULAR_EXPRESSION "(^|\n)test_pass +tests\n"
+)
+set_tests_properties(options_root_tests options_root_tests_listed PROPERTIES
+    LABELS root FIXTURES_REQUIRED options_root
+)
+
 
 # unread_<scenario>: with no library asked for the script starts no program, and it refuses an argument
 # it doesn't read itself before it builds anything (unread_check.py)
