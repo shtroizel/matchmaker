@@ -72,20 +72,20 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   keeps the place a build directory was made in, until a bake from nothing has made the base's build
   directory anew, and the usage of `-r` and of `--root` says so (root_moved, options_usage_moved,
   options_usage_root_moved)
-- A root's tests. The program's install puts tests into its root, `<root>/tests`: the list ctest reads
-  there, `CTestTestfile.cmake`, and the tools the tests start, in `tools`. `--test` in the program
-  runs them and exits with 0 when every test ran and passed, 1 when one failed, and 2 when none
-  failed and some could not run. `--test=<which>` runs a part, the tests of a label or the test of
-  that name, `--tests` lists them with their labels, and `-j` says how many run at once. ctest runs
-  them, 3.21 or newer, and starting them compiles nothing. A run says a line per test as it ends,
-  then how many passed, failed and could not run, and names each test that failed or could not run
-  again, the last with what it needs: the last line a test printed before it ended with 77. Each test
-  starts through `tools/run_test.sh` in a root: one that only reads in the root itself, one that
-  writes in a root of its own, `<root>/tests/<test>/work`, made anew at its start with the root's
-  program as a hard link in its `bin` and the root's toolchain as a link. A test's output is kept in
-  `<root>/tests/<test>/log/output` until its next run, and the root of a test that writes goes when
-  the run ends, unless the test failed. `--test` and `--tests` are each a start of their own, without
-  `--bake` (test_* tests)
+- A root's tests. The program's install puts tests into its root, `<root>/tests`:
+  `CTestTestfile.cmake`, which ctest reads there, and the tools the tests start, in `tools`.
+  `--test` in the program runs them and exits with 0 when every test ran and passed, 1 when one
+  failed, and 2 when none failed and some could not run. `--test=<which>` runs a part, the tests of
+  a label or the test of that name, `--tests` lists them with their labels, and `-j` says how many
+  run at once. ctest runs them, 3.21 or newer, and starting them compiles nothing. A run says a line
+  per test as it ends, then how many passed, failed and could not run, and names each test that
+  failed or could not run again, the last with what it needs: the last line a test printed before it
+  ended with 77. Each test starts through `tools/run_test.sh` in a root: one that only reads in the
+  root itself, one that writes in a root of its own, `<root>/tests/<test>/work`, made anew at its
+  start with the root's program as a hard link in its `bin` and the root's toolchain as a link. A
+  test's output is kept in `<root>/tests/<test>/log/output` until its next run, and the root of a
+  test that writes goes when the run ends, unless the test failed. `--test` and `--tests` are each a
+  start of their own, without `--bake` (test_* tests)
 - The program's tests are its root's tests: every test that starts the program, or a tool built with
   it, is installed into `<root>/tests` and starts the installed program, `bin/matchmaker` of the root
   it starts in. The tools are built with the program and installed into `<root>/tests/tools`. A test
@@ -95,13 +95,13 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   counts as not run. The tests that need the source tree stay ctest tests of the program's build
   folder, and what one of them starts of a build is what that build installed
 - A guard that tests start installed files alone. tests_start_installed, a test of a root, reads the
-  root's own list of tests and fails when a test names a file of the build folder that made the list,
+  root's own tests and fails when one names a file of the build folder that wrote them,
   or starts another way than through the root's `tools/run_test.sh` under its own name.
   tree_tests_start_installed does the same for the tests of the program's build folder, which work in
   `<build folder>/tree_tests` and may name that folder alone. `run_test.sh` refuses a test's name
   that is more than one name, before it makes that test's folder anew, and the program leaves what
   such a name leads to (tests_start_installed_catches_* and test_name_is_a_folder tests)
-- A root's list of tests names what lies in the root from the root, which the list finds for itself:
+- A root's `CTestTestfile.cmake` names what lies in the root from the root, which it finds for itself:
   the build folder and, where it lies in the root, the library the tests load. No file of a root's
   tests names the place the root was made in, and a root that was moved runs its tests where it lies
   (root_moved, which now runs them there; mini_folders, which holds a root to its `tests`)

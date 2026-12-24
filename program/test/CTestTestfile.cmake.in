@@ -11,7 +11,7 @@ set(tools ${tests}/tools)
 # library the tests load, and the programs some tests start
 set(ncurses @ncurses@)
 set(fltk @fltk@)
-set(test_library "@listed_test_library@")
+set(test_library "@test_library_from_root@")
 set(python "@Python3_EXECUTABLE@")
 if(NOT python)
     set(python python3)
@@ -34,19 +34,19 @@ endfunction()
 
 # test_<scenario>: the program's --test and --tests, on tests made for the check (test_check.py)
 foreach(scenario pass fail not_run fail_and_not_run part listed work_root name_is_a_folder timeout
-                 not_started one_at_a_time no_list needs_ctest refusals)
+                 not_started one_at_a_time no_tests needs_ctest refusals)
     root_test(writes test_${scenario} ${python} ${tools}/test_check.py ${scenario})
     set_tests_properties(test_${scenario} PROPERTIES TIMEOUT 300 LABELS tests)
 endforeach()
 
-# tests_start_installed: each test of this list starts through tools/run_test.sh, under its own name, and
-# none names a file of the build folder that made the list. The check (start_installed_check.py) is told
+# tests_start_installed: each test of this file starts through tools/run_test.sh, under its own name, and
+# none names a file of the build folder that wrote the file. The check (start_installed_check.py) is told
 # that folder through its environment, so that no command names it, its own included.
-# tests_start_installed_catches_<mutant>: the check on a list of its own, a root's or a build folder's,
-# that holds a test which breaks a rule, or with nothing none
+# tests_start_installed_catches_<mutant>: the check on a CTestTestfile.cmake of its own, a root's or a
+# build folder's, that holds a test which breaks a rule, or with nothing none
 root_test(reads tests_start_installed ${python} ${tools}/start_installed_check.py root ${tests})
 set_tests_properties(tests_start_installed PROPERTIES
-    TIMEOUT 60 LABELS tests ENVIRONMENT "build_folder=@listed_build_folder@"
+    TIMEOUT 60 LABELS tests ENVIRONMENT "build_folder=@build_folder_from_root@"
 )
 foreach(mutant nothing compiled_program compiled_tool_in_a_command folder_itself no_wrapper another_wrapper
                another_name no_kind tree_nothing tree_compiled_program tree_compiled_tool_in_a_command

@@ -134,15 +134,14 @@ namespace
     }
 
 
-    // the tests ctest reads from the folder's list, in its order, or what is wrong
-    std::string read_list(fs::path const & tests, std::vector<Test> & list)
+    // the tests ctest reads from the folder's CTestTestfile.cmake, in its order, or what is wrong
+    std::string read_tests(fs::path const & tests, std::vector<Test> & found)
     {
         fs::path const file = tests / "CTestTestfile.cmake";
         if (!fs::is_regular_file(file))
-            return "no list of tests at " + file.string() + ": the program's install writes it";
+            return "no CTestTestfile.cmake in " + tests.string() + ": the program's install writes it";
         if (!driver::on_path("ctest"))
-            return "no ctest is on the PATH: it comes with cmake, and it reads the list of the root's "
-                   "tests";
+            return "no ctest is on the PATH: it comes with cmake, and it reads the root's tests";
 
         std::string said;
         int const status = run({"ctest", "--show-only=json-v1"}, tests, [&](std::string const & line) {
@@ -150,18 +149,18 @@ namespace
         });
         driver::Json json;
         if (status != 0 || !driver::read_json(said, json))
-            return "ctest gave no list of the tests in " + tests.string() + ": ctest --show-only=json-v1 "
+            return "ctest did not name the tests in " + tests.string() + ": ctest --show-only=json-v1 "
                    "there says why";
         for (driver::Json const & test : json.at("tests").items)
         {
-            Test & read = list.emplace_back();
+            Test & read = found.emplace_back();
             read.name = test.at("name").text;
             for (driver::Json const & property : test.at("properties").items)
                 if (property.at("name").text == "LABELS")
                     for (driver::Json const & label : property.at("value").items)
                         read.labels.push_back(label.text);
         }
-        if (list.empty())
+        if (found.empty())
             return "ctest reads no test from " + file.string();
         return {};
     }
@@ -297,8 +296,8 @@ namespace
 int driver::list_tests()
 {
     fs::path const tests = program_root() / "tests";
-    std::vector<Test> list;
-    std::string const problem = read_list(tests, list);
+    std::vector<Test> found;
+    std::string const problem = read_tests(tests, found);
     if (!problem.empty())
     {
         std::cout << problem << std::endl;
@@ -306,9 +305,9 @@ int driver::list_tests()
     }
 
     std::size_t longest{0};
-    for (Test const & test : list)
+    for (Test const & test : found)
         longest = std::max(longest, test.name.size());
-    for (Test const & test : list)
+    for (Test const & test : found)
     {
         std::string line = test.name;
         if (!test.labels.empty())
@@ -333,8 +332,8 @@ int driver::test(std::string const & which, std::string const & jobs)
                   << std::endl;
         return 2;
     }
-    std::vector<Test> list;
-    std::string const problem = read_list(tests, list);
+    std::vector<Test> found;
+    std::string const problem = read_tests(tests, found);
     if (!problem.empty())
     {
         std::cout << problem << std::endl;
@@ -343,7 +342,7 @@ int driver::test(std::string const & which, std::string const & jobs)
 
     std::vector<std::string> chosen;
     std::string expression;
-    for (Test const & test : list)
+    for (Test const & test : found)
         if (which.empty() || test.name == which ||
                 std::find(test.labels.begin(), test.labels.end(), which) != test.labels.end())
         {

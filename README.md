@@ -122,11 +122,12 @@ cmake -S matchmaker/test -B <build dir> && cmake --build <build dir> && ctest --
 ctest --test-dir ~/shtroizel/build
 ```
 the first line is the engine's suite. The second runs a root's tests, which the program's install
-puts into `<root>/tests`: the list ctest reads there and, in `tools`, what the tests start, so
-running them compiles nothing. `--test=<which>` runs the tests of a label or the test of that name,
-`--tests` lists them with their labels, and `-j` says how many run at once. `--test` exits with 0
-when every test ran and passed, 1 when one failed, and 2 when none failed and some could not run; it
-names each of those with what it needs. A test's output is kept in `<root>/tests/<test>/log/output`.
+puts into `<root>/tests`: `CTestTestfile.cmake`, which ctest reads there, and, in `tools`, what the
+tests start, so running them compiles nothing. `--test=<which>` runs the tests of a label or the
+test of that name, `--tests` lists them with their labels, and `-j` says how many run at once.
+`--test` exits with 0 when every test ran and passed, 1 when one failed, and 2 when none failed and
+some could not run; it names each of those with what it needs. A test's output is kept in
+`<root>/tests/<test>/log/output`.
 A test that writes works in a root of its own, `<root>/tests/<test>/work`, which is kept when the
 test failed. ctest runs the tests, 3.21 or newer. The third line runs the tests that need the source
 tree, in the program's build folder: builds with other switches, and the engine's source the driver

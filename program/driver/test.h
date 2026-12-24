@@ -5,10 +5,10 @@
 
 
 /*
-    A root's tests are installed with the program, in <root>/tests: the list ctest reads there,
-    CTestTestfile.cmake, and the tools the tests start, in tools. Starting them compiles nothing. Each
-    test's output is kept in <root>/tests/<test>/log/output until its next run, and a test that writes
-    works in a root of its own, <root>/tests/<test>/work, which goes when the run ends unless the test
+    A root's tests are installed with the program, in <root>/tests: CTestTestfile.cmake, which ctest
+    reads there, and the tools the tests start, in tools. Starting them compiles nothing. Each test's
+    output is kept in <root>/tests/<test>/log/output until its next run, and a test that writes works
+    in a root of its own, <root>/tests/<test>/work, which goes when the run ends unless the test
     failed.
 */
 

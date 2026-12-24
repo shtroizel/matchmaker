@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 
 '''
-Checks that the tests of a list start installed files alone: none names a file of the build folder.
+Checks that the tests ctest reads in a folder start installed files alone: none names a file of the build
+folder.
 
 usage: start_installed_check.py root <tests>
        start_installed_check.py tree <build folder>
        start_installed_check.py catches <mutant>
 
-root: the list is a root's, <tests>/CTestTestfile.cmake. Each test has to start through that root's
+root: the tests are a root's, <tests>/CTestTestfile.cmake. Each has to start through that root's
 tools/run_test.sh, as a test that reads or writes, under its own name, and no argument may name the build
 folder, which the environment gives as build_folder.
-tree: the list is the build folder's own, the tests that need the source tree. An argument may name the
+tree: the tests are the build folder's own, the ones that need the source tree. An argument may name the
 build folder as <build folder>/tree_tests alone, where those tests work.
-catches: makes a root's or a build folder's list in the folder it is started in, with tests that break a
-rule or none, and holds the check to what it then says.
+catches: writes a root's or a build folder's CTestTestfile.cmake in the folder it is started in, with tests
+that break a rule or none, and holds the check to what it then says.
 
 Prints each problem, then the number of problems.
 '''
@@ -30,10 +31,10 @@ TREE_TESTS = '/tree_tests'
 
 
 def tests_of(folder):
-    listed = subprocess.run(['ctest', '--show-only=json-v1'], cwd=folder, stdout=subprocess.PIPE)
-    if listed.returncode != 0:
-        sys.exit('ctest gave no list of the tests in ' + folder)
-    return json.loads(listed.stdout)['tests']
+    asked = subprocess.run(['ctest', '--show-only=json-v1'], cwd=folder, stdout=subprocess.PIPE)
+    if asked.returncode != 0:
+        sys.exit('ctest did not name the tests in ' + folder)
+    return json.loads(asked.stdout)['tests']
 
 
 # each place the text names the folder or something in it, as the path from the folder: / for the folder
@@ -89,9 +90,9 @@ def check_tree(build):
     return problems
 
 
-# a mutant: the kind of list, the tests it holds, and what the check has to say of each test that breaks a
-# rule. In a test, {w} is the root's wrapper, {b} the build folder, {t} the root's tests and {o} another
-# root's wrapper
+# a mutant: whose tests it holds, a root's or the tree's, the tests, and what the check has to say of each
+# test that breaks a rule. In a test, {w} is the root's wrapper, {b} the build folder, {t} the root's tests
+# and {o} another root's wrapper
 MUTANTS = {
     'nothing': ('root', [
         'reads_it {w} reads reads_it bin/matchmaker -h',

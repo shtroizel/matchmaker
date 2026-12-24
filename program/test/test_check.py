@@ -6,9 +6,9 @@ The program's --test and --tests, on tests made for the check.
 usage: test_check.py <scenario>
 
 Started in a root that holds the program as bin/matchmaker and is the check's to write: the root a test
-that writes gets. The scenario gives that root tests of its own, <root>/tests, with a list for ctest and
-this folder's run_test.sh as their tools/run_test.sh, then starts the program on them. Prints each problem,
-then the number of problems.
+that writes gets. The scenario gives that root tests of its own, <root>/tests, with a CTestTestfile.cmake
+and this folder's run_test.sh as their tools/run_test.sh, then starts the program on them. Prints each
+problem, then the number of problems.
 '''
 
 import os
@@ -32,13 +32,13 @@ NOT_RUN = {'not_run': ('reads', 'echo looked for it; echo needs a thing that is 
                        {'LABELS': 'slow', 'SKIP_RETURN_CODE': '77'})}
 
 
-def fixture(listed, raw=''):
+def fixture(held, raw=''):
     shutil.rmtree(tests, ignore_errors=True)
     os.makedirs(os.path.join(tests, 'tools'))
     wrapper = os.path.join(os.path.dirname(os.path.realpath(__file__)), 'run_test.sh')
     shutil.copy2(wrapper, os.path.join(tests, 'tools', 'run_test.sh'))
     with open(os.path.join(tests, 'CTestTestfile.cmake'), 'w') as out:
-        for name, (kind, command, properties) in listed.items():
+        for name, (kind, command, properties) in held.items():
             out.write('add_test(' + name + ' tools/run_test.sh ' + kind + ' ' + name + ' sh -c [==[' +
                       command + ']==])\n')
             for key, value in properties.items():
@@ -161,7 +161,7 @@ elif scenario == 'part':
            said)
 
 elif scenario == 'listed':
-    # --tests lists each test in the list's order, with its labels
+    # --tests lists each test in the file's order, with its labels
     fixture({**PASSES, **FAILS, 'bare': ('reads', 'true', {})})
     said, ended = start('--tests')
     expect('--tests should end with 0 and list the tests',
@@ -232,25 +232,25 @@ elif scenario == 'one_at_a_time':
     expect_run(['-j', '1', '--test'], 0, ['2 passed, 0 failed, 0 not run'])
     expect_run(['--jobs=1', '--test'], 0, ['2 passed, 0 failed, 0 not run'])
 
-elif scenario == 'no_list':
-    # a root with no list of tests, and one whose list holds no test
+elif scenario == 'no_tests':
+    # a root with no CTestTestfile.cmake, one whose file holds no test, and one whose file ctest can't read
     shutil.rmtree(tests, ignore_errors=True)
-    no_list = 'no list of tests at ' + os.path.join(tests, 'CTestTestfile.cmake') + \
-              ': the program\'s install writes it\n'
+    no_file = 'no CTestTestfile.cmake in ' + tests + ': the program\'s install writes it\n'
     for option in ['--test', '--tests']:
         said, ended = start(option)
-        expect(option + ' with no list should say so and end with 1', (said, ended) == (no_list, 1), said)
+        expect(option + ' with no CTestTestfile.cmake should say so and end with 1',
+               (said, ended) == (no_file, 1), said)
     fixture({})
     empty = 'ctest reads no test from ' + os.path.join(tests, 'CTestTestfile.cmake') + '\n'
     for option in ['--test', '--tests']:
         said, ended = start(option)
-        expect(option + ' with an empty list should say so and end with 1', (said, ended) == (empty, 1),
-               said)
+        expect(option + ' with a CTestTestfile.cmake that holds no test should say so and end with 1',
+               (said, ended) == (empty, 1), said)
     fixture({}, raw='add_test(unfinished\n')
-    unread = 'ctest gave no list of the tests in ' + tests + ': ctest --show-only=json-v1 there says why'
+    unread = 'ctest did not name the tests in ' + tests + ': ctest --show-only=json-v1 there says why'
     for option in ['--test', '--tests']:
         said, ended = start(option)
-        expect(option + ' with a list ctest can\'t read should say so last and end with 1',
+        expect(option + ' with a CTestTestfile.cmake ctest can\'t read should say so last and end with 1',
                ended == 1 and said.splitlines()[-1:] == [unread], said)
 
 elif scenario == 'needs_ctest':
@@ -263,6 +263,10 @@ elif scenario == 'needs_ctest':
     said, ended = start('--test', env={'PATH': fake})
     expect('--test with no ctest should say so and end with 2',
            (said, ended) == (needs + 'no ctest is on the PATH\n', 2), said)
+    said, ended = start('--tests', env={'PATH': fake})
+    expect('--tests with no ctest should say so and end with 1',
+           (said, ended) == ('no ctest is on the PATH: it comes with cmake, and it reads the root\'s '
+                             'tests\n', 1), said)
     with open(os.path.join(fake, 'ctest'), 'w') as ctest:
         ctest.write('#!/bin/sh\necho ctest version 3.20.6\n')
     os.chmod(os.path.join(fake, 'ctest'), stat.S_IRWXU)
