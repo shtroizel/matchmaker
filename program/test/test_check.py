@@ -188,15 +188,19 @@ elif scenario == 'work_root':
 
 elif scenario == 'name_is_a_folder':
     # a test's folder is made anew at its start, so the wrapper takes a name alone: one that leads
-    # elsewhere fails, with what lies there kept
+    # elsewhere fails, with what lies there kept. The program removes the root of a test that did not
+    # fail, and leaves what such a name leads to as well
     for folder in ('log', 'work'):
         os.makedirs(os.path.join(root, 'kept', folder))
-    fixture({}, 'add_test(climbs tools/run_test.sh writes ../kept sh -c [==[echo ran > ran_here]==])\n')
-    expect_run(['--test'], 1, [failed('climbs', '1/1'), '0 passed, 1 failed, 0 not run'])
+    fixture({}, 'add_test(climbs tools/run_test.sh writes ../kept sh -c [==[echo ran > ran_here]==])\n'
+                'add_test(../kept /bin/sh -c true)\n')
+    expect_run(['--test', '-j', '1'], 1, [failed('climbs', '1/2'), passed('../kept', '2/2'),
+                                          '1 passed, 1 failed, 0 not run'])
     for folder in ('log', 'work'):
         expect('kept/' + folder + ' should be there still',
                os.path.isdir(os.path.join(root, 'kept', folder)))
     expect('the test\'s command should not have run', not os.path.lexists(os.path.join(root, 'ran_here')))
+
 
 elif scenario == 'timeout':
 

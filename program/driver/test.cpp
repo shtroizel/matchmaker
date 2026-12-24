@@ -258,6 +258,16 @@ namespace
     }
 
 
+    // a test's own folder in the root's tests, or nothing for a name that is not one name there
+    fs::path folder_of(fs::path const & tests, std::string const & name)
+    {
+        fs::path const one{name};
+        if (name.empty() || name == "." || name == ".." || one.filename() != one)
+            return {};
+        return tests / one;
+    }
+
+
     // what a test that could not run needs: the last line it printed
     std::string needs(fs::path const & tests, std::string const & name)
     {
@@ -321,7 +331,6 @@ int driver::test(std::string const & which, std::string const & jobs)
         std::cout << "the root's tests could not run: they need ctest 3.21 or newer, which comes with "
                   << "cmake, and " << (version.empty() ? "no ctest is on the PATH" : "this is " + version)
                   << std::endl;
-
         return 2;
     }
     std::vector<Test> list;
@@ -408,12 +417,13 @@ int driver::test(std::string const & which, std::string const & jobs)
             std::cout << std::string(11, ' ') << line_of(tests, result) << std::endl;
         else if (result.why.empty() && result.verdict == line->verdict)
             result.why = line->why;
-        if (result.verdict != Verdict::failed::grab())
-            fs::remove_all(tests / result.name / "work", ec);
+        fs::path const own = folder_of(tests, result.name);
+        if (result.verdict != Verdict::failed::grab() && !own.empty())
+            fs::remove_all(own / "work", ec);
     }
 
-
     std::cout << "\n" << counts.at(Verdict::passed::grab()) << " passed, "
+
               << counts.at(Verdict::failed::grab()) << " failed, "
               << counts.at(Verdict::not_run::grab()) << " not run\n";
     for (Verdict::Type const & verdict : {Verdict::failed::grab(), Verdict::not_run::grab()})

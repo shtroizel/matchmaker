@@ -258,6 +258,23 @@ endif()
 set(test_library "" CACHE FILEPATH "the libmatchmaker.so the tests load")
 find_package(Python3 COMPONENTS Interpreter)
 find_program(env_program env)
+
+# listed_from_root(<variable> <path>): the path as the list names it. One that lies in the root is named
+# from the root, which the list finds for itself: no file of a root names the place the root was made in,
+# and a root that was moved is tested where it lies
+function(listed_from_root variable path)
+    file(RELATIVE_PATH from_root "${CMAKE_INSTALL_PREFIX}" "${path}")
+    if(from_root MATCHES "^\\.\\.(/|$)")
+        set(${variable} "${path}" PARENT_SCOPE)
+    else()
+        set(${variable} "\${root}/${from_root}" PARENT_SCOPE)
+    endif()
+endfunction()
+listed_from_root(listed_build_folder "${CMAKE_CURRENT_BINARY_DIR}")
+set(listed_test_library "")
+if(test_library)
+    listed_from_root(listed_test_library "${test_library}")
+endif()
 configure_file(test/CTestTestfile.cmake.in root_tests/CTestTestfile.cmake @ONLY)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/root_tests/CTestTestfile.cmake DESTINATION tests)
 install(CODE "file(REMOVE_RECURSE \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/tests/tools\")")

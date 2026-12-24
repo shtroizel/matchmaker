@@ -1619,7 +1619,8 @@ add_test(
 add_test(
     NAME mini_folders
     COMMAND ${IN_NEWEST} ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/mini_folders_check.py
-            ${MINI_BUILD} root -- ${MINI_BUILD}/root bases bin build data toolchain --
+            ${MINI_BUILD} root -- ${MINI_BUILD}/root bases bin build data tests toolchain --
+            ${MINI_BUILD}/root/tests CTestTestfile.cmake tools --
             ${MINI_BUILD}/root/bases all -- ${MINI_BASE} build newest A B? --
             ${MINI_BASE}/NEWEST about include lib -- ${MINI_BASE}/NEWEST/include matchable matchmaker --
             ${MINI_BASE}/NEWEST/lib matchable matchmaker
@@ -1800,9 +1801,11 @@ add_test(
 )
 set_tests_properties(root_other_tree PROPERTIES LABELS mini_build TIMEOUT 3600)
 
-# root_moved: a root that is moved goes on where it now lies: its program starts on its base and bakes
-# from nothing there, and the script builds the program again (root_moved_check.py). The root gets its
-# basespec by a fill, so this is also the one bake of a basespec that a fill brought
+# root_moved: a root that is moved goes on where it now lies: its program starts on its base, runs the
+# root's tests and bakes from nothing there, and the script builds the program again
+# (root_moved_check.py). The root gets its basespec by a fill, so this is also the one bake of a basespec
+# that a fill brought
+
 add_test(
     NAME root_moved
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/root_moved_check.py ${BUILD_AND_INSTALL}

@@ -99,8 +99,13 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   or starts another way than through the root's `tools/run_test.sh` under its own name.
   tree_tests_start_installed does the same for the tests of the program's build folder, which work in
   `<build folder>/tree_tests` and may name that folder alone. `run_test.sh` refuses a test's name
-  that is more than one name, before it makes that test's folder anew
-  (tests_start_installed_catches_* and test_name_is_a_folder tests)
+  that is more than one name, before it makes that test's folder anew, and the program leaves what
+  such a name leads to (tests_start_installed_catches_* and test_name_is_a_folder tests)
+- A root's list of tests names what lies in the root from the root, which the list finds for itself:
+  the build folder and, where it lies in the root, the library the tests load. No file of a root's
+  tests names the place the root was made in, and a root that was moved runs its tests where it lies
+  (root_moved, which now runs them there; mini_folders, which holds a root to its `tests`)
+
 
 
 - version test: the program and the library name one version, and it is above the last release listed

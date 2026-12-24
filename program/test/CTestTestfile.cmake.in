@@ -1,16 +1,17 @@
 # The tests of the root this file is installed into, as <root>/tests/CTestTestfile.cmake. ctest reads them
 # where the file lies: <root>/bin/matchmaker --test starts it there, and --tests lists them. Each test
 # starts through tools/run_test.sh, in a root, where the program is bin/matchmaker. The file finds its own
-# folder, so the tests and their tools are found where the root lies.
+# folder and names what lies in the root from there, so a root that was moved is tested where it lies.
 get_filename_component(tests "${CMAKE_CURRENT_LIST_FILE}" REALPATH)
 get_filename_component(tests "${tests}" DIRECTORY)
+get_filename_component(root "${tests}" DIRECTORY)
 set(tools ${tests}/tools)
 
 # what the program's build found and was given: whether it built the terminal windows and the window, the
 # library the tests load, and the programs some tests start
 set(ncurses @ncurses@)
 set(fltk @fltk@)
-set(test_library "@test_library@")
+set(test_library "@listed_test_library@")
 set(python "@Python3_EXECUTABLE@")
 if(NOT python)
     set(python python3)
@@ -45,7 +46,7 @@ endforeach()
 # that holds a test which breaks a rule, or with nothing none
 root_test(reads tests_start_installed ${python} ${tools}/list_check.py root ${tests})
 set_tests_properties(tests_start_installed PROPERTIES
-    TIMEOUT 60 LABELS tests ENVIRONMENT "build_folder=@CMAKE_CURRENT_BINARY_DIR@"
+    TIMEOUT 60 LABELS tests ENVIRONMENT "build_folder=@listed_build_folder@"
 )
 foreach(mutant nothing compiled_program compiled_tool_in_a_command folder_itself no_wrapper another_wrapper
                another_name no_kind tree_nothing tree_compiled_program tree_compiled_tool_in_a_command

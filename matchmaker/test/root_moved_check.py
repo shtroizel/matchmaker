@@ -9,6 +9,7 @@
 #   - no file names the first place, the build directories of the program and of the base set aside,
 #     and no link leads there
 #   - the program starts on its base
+#   - the program's --test runs the root's tests, and every one passes
 #   - --bake=<base> -r stops, since CMake's cache keeps the place a build directory was made in, and
 #     leaves newest and the slot as they were
 #   - --bake=<base> alone bakes from nothing into the other slot, the program starts on that slot, and
@@ -94,6 +95,9 @@ program = [os.path.join(root, 'bin', 'matchmaker'), '--bake=' + name, '--jobs=' 
 builds = {'build', os.path.join('bases', name, 'build')}
 expect_none_naming('moved', root, builds)
 expect_start('moved', root, 'A')
+status, said = said_by([os.path.join(root, 'bin', 'matchmaker'), '--test', '-j', jobs])
+if status != 0:
+    failures.append('moved: the root\'s tests ended with the exit status %d' % status)
 
 before = slots.state(base, 'A')
 status, said = said_by(program + ['-r'])
