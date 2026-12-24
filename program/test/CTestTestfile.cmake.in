@@ -40,11 +40,11 @@ foreach(scenario pass fail not_run fail_and_not_run part listed work_root name_i
 endforeach()
 
 # tests_start_installed: each test of this list starts through tools/run_test.sh, under its own name, and
-# none names a file of the build folder that made the list. The check (list_check.py) is told that folder
-# through its environment, so that no command names it, its own included.
+# none names a file of the build folder that made the list. The check (start_installed_check.py) is told
+# that folder through its environment, so that no command names it, its own included.
 # tests_start_installed_catches_<mutant>: the check on a list of its own, a root's or a build folder's,
 # that holds a test which breaks a rule, or with nothing none
-root_test(reads tests_start_installed ${python} ${tools}/list_check.py root ${tests})
+root_test(reads tests_start_installed ${python} ${tools}/start_installed_check.py root ${tests})
 set_tests_properties(tests_start_installed PROPERTIES
     TIMEOUT 60 LABELS tests ENVIRONMENT "build_folder=@listed_build_folder@"
 )
@@ -52,7 +52,7 @@ foreach(mutant nothing compiled_program compiled_tool_in_a_command folder_itself
                another_name no_kind tree_nothing tree_compiled_program tree_compiled_tool_in_a_command
                tree_other_folder tree_up_and_out)
     set(catches tests_start_installed_catches_${mutant})
-    root_test(writes ${catches} ${python} ${tools}/list_check.py catches ${mutant})
+    root_test(writes ${catches} ${python} ${tools}/start_installed_check.py catches ${mutant})
     set_tests_properties(${catches} PROPERTIES TIMEOUT 60 LABELS tests)
 endforeach()
 

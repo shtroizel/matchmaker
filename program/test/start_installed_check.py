@@ -3,9 +3,9 @@
 '''
 Checks that the tests of a list start installed files alone: none names a file of the build folder.
 
-usage: list_check.py root <tests>
-       list_check.py tree <build folder>
-       list_check.py catches <mutant>
+usage: start_installed_check.py root <tests>
+       start_installed_check.py tree <build folder>
+       start_installed_check.py catches <mutant>
 
 root: the list is a root's, <tests>/CTestTestfile.cmake. Each test has to start through that root's
 tools/run_test.sh, as a test that reads or writes, under its own name, and no argument may name the build

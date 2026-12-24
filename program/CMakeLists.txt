@@ -283,8 +283,8 @@ if(ncurses)
     install(TARGETS partial_library DESTINATION tests/tools/partial_library)
 endif()
 install(
-    PROGRAMS test/curses_driver.py test/list_check.py test/no_root_check.py test/on_display.sh
-        test/run_test.sh test/settings_check.py test/shell_commands.sh test/test_check.py
+    PROGRAMS test/curses_driver.py test/no_root_check.py test/on_display.sh test/run_test.sh
+        test/settings_check.py test/shell_commands.sh test/start_installed_check.py test/test_check.py
     DESTINATION tests/tools
 )
 install(FILES test/shell_help DESTINATION tests/tools)
@@ -298,10 +298,10 @@ set(tree_tests ${CMAKE_CURRENT_BINARY_DIR}/tree_tests)
 file(MAKE_DIRECTORY ${tree_tests})
 
 # no test of this list names a file of the build folder but its own folder in tree_tests: the compiled
-# program and the compiled tools are started by no test (list_check.py)
+# program and the compiled tools are started by no test (start_installed_check.py)
 add_test(
     NAME tree_tests_start_installed
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test/list_check.py tree .
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test/start_installed_check.py tree .
 )
 set_tests_properties(tree_tests_start_installed PROPERTIES TIMEOUT 60)
 
