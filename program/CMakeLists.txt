@@ -266,8 +266,8 @@ if(ncurses)
     install(TARGETS partial_library DESTINATION tests/tools/partial_library)
 endif()
 install(
-    PROGRAMS test/curses_driver.py test/on_display.sh test/run_test.sh test/settings_check.py
-        test/shell_commands.sh test/test_check.py
+    PROGRAMS test/curses_driver.py test/list_check.py test/on_display.sh test/run_test.sh
+        test/settings_check.py test/shell_commands.sh test/test_check.py
     DESTINATION tests/tools
 )
 install(FILES test/shell_help DESTINATION tests/tools)
@@ -275,11 +275,21 @@ install(FILES test/shell_help DESTINATION tests/tools)
 
 # The tests that need this source tree are tests of the build folder, which ctest runs there once the
 # build is installed: each builds the tree, or holds the driver's source against the tree's. What one
-# starts of a build is what that build installed
+# starts of a build is what that build installed, and each works in a folder of its own in tree_tests
 enable_testing()
+set(tree_tests ${CMAKE_CURRENT_BINARY_DIR}/tree_tests)
+file(MAKE_DIRECTORY ${tree_tests})
+
+# no test of this list names a file of the build folder but its own folder in tree_tests: the compiled
+# program and the compiled tools are started by no test (list_check.py)
+add_test(
+    NAME tree_tests_start_installed
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test/list_check.py tree .
+)
+set_tests_properties(tree_tests_start_installed PROPERTIES TIMEOUT 60)
 
 # a build from an empty folder, with no matchmaker installed and no option given
-set(no_base ${CMAKE_CURRENT_BINARY_DIR}/no_base)
+set(no_base ${tree_tests}/no_base)
 add_test(
     NAME builds_with_no_base
     COMMAND sh -c "rm -rf '${no_base}' &&
@@ -290,7 +300,7 @@ add_test(
 set_tests_properties(builds_with_no_base PROPERTIES TIMEOUT 600)
 
 # a build with ncurses and FLTK switched off, where neither is found, installed into a root of its own
-set(no_drawing ${CMAKE_CURRENT_BINARY_DIR}/no_drawing)
+set(no_drawing ${tree_tests}/no_drawing)
 add_test(
     NAME builds_with_ncurses_and_fltk_off
     COMMAND sh -c "rm -rf '${no_drawing}' &&
@@ -311,7 +321,7 @@ foreach(drawing ncurses fltk)
     else()
         set(package FLTK)
     endif()
-    set(not_found ${CMAKE_CURRENT_BINARY_DIR}/${drawing}_not_found)
+    set(not_found ${tree_tests}/${drawing}_not_found)
     add_test(
         NAME ${drawing}_not_found_stops
         COMMAND sh -c "rm -rf '${not_found}' &&
@@ -331,7 +341,7 @@ foreach(scenario whole again changed refuses removed)
         NAME engine_source_${scenario}
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test/engine_source_check.py
             ${installed_driver_check} ${CMAKE_CURRENT_SOURCE_DIR}/..
-            ${CMAKE_CURRENT_BINARY_DIR}/engine_source_${scenario} ${scenario}
+            ${tree_tests}/engine_source_${scenario} ${scenario}
     )
     set_tests_properties(engine_source_${scenario} PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77)
 endforeach()
@@ -342,7 +352,7 @@ add_test(
     NAME engine_source_follows
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test/engine_source_follows_check.py
         ${CMAKE_COMMAND} ${CMAKE_GENERATOR} ${installed_driver_check} ${CMAKE_CURRENT_SOURCE_DIR}/..
-        ${CMAKE_CURRENT_BINARY_DIR}/engine_source_follows
+        ${tree_tests}/engine_source_follows
 )
 set_tests_properties(engine_source_follows PROPERTIES TIMEOUT 600)
 
@@ -362,7 +372,7 @@ if(fltk)
         set(root_compiler true)
         string(APPEND build_script " -S")
     endif()
-    set(script_pictures ${CMAKE_CURRENT_BINARY_DIR}/script_pictures)
+    set(script_pictures ${tree_tests}/script_pictures)
     add_test(
         NAME build_script_installs_the_pictures
         COMMAND sh -c "rm -rf '${script_pictures}' && mkdir -p '${script_pictures}/given' &&

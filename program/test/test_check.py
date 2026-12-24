@@ -186,7 +186,20 @@ elif scenario == 'work_root':
            os.path.isfile(own) and os.path.samefile(own, program) and not os.path.islink(own))
     expect('a test that reads should get no root of its own', not there('reads', 'work'))
 
+elif scenario == 'name_is_a_folder':
+    # a test's folder is made anew at its start, so the wrapper takes a name alone: one that leads
+    # elsewhere fails, with what lies there kept
+    for folder in ('log', 'work'):
+        os.makedirs(os.path.join(root, 'kept', folder))
+    fixture({}, 'add_test(climbs tools/run_test.sh writes ../kept sh -c [==[echo ran > ran_here]==])\n')
+    expect_run(['--test'], 1, [failed('climbs', '1/1'), '0 passed, 1 failed, 0 not run'])
+    for folder in ('log', 'work'):
+        expect('kept/' + folder + ' should be there still',
+               os.path.isdir(os.path.join(root, 'kept', folder)))
+    expect('the test\'s command should not have run', not os.path.lexists(os.path.join(root, 'ran_here')))
+
 elif scenario == 'timeout':
+
     # a test that takes longer than its time is stopped and has failed, and its log holds what it printed
     fixture({'slow': ('reads', 'echo started; sleep 60; echo never', {'TIMEOUT': '1'})})
     expect_run(['--test'], 1, [failed('slow: took longer than its time', '1/1'),

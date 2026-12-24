@@ -1,7 +1,7 @@
 # The tests of the root this file is installed into, as <root>/tests/CTestTestfile.cmake. ctest reads them
 # where the file lies: <root>/bin/matchmaker --test starts it there, and --tests lists them. Each test
-# starts through tools/run_test.sh, in a root, where the program is bin/matchmaker. No line names the
-# root's place, so a root that was moved is tested where it then lies.
+# starts through tools/run_test.sh, in a root, where the program is bin/matchmaker. The file finds its own
+# folder, so the tests and their tools are found where the root lies.
 get_filename_component(tests "${CMAKE_CURRENT_LIST_FILE}" REALPATH)
 get_filename_component(tests "${tests}" DIRECTORY)
 set(tools ${tests}/tools)
@@ -32,11 +32,29 @@ endfunction()
 
 
 # test_<scenario>: the program's --test and --tests, on tests made for the check (test_check.py)
-foreach(scenario pass fail not_run fail_and_not_run part listed work_root timeout not_started one_at_a_time
-                 no_list needs_ctest refusals)
+foreach(scenario pass fail not_run fail_and_not_run part listed work_root name_is_a_folder timeout
+                 not_started one_at_a_time no_list needs_ctest refusals)
     root_test(writes test_${scenario} ${python} ${tools}/test_check.py ${scenario})
     set_tests_properties(test_${scenario} PROPERTIES TIMEOUT 300 LABELS tests)
 endforeach()
+
+# tests_start_installed: each test of this list starts through tools/run_test.sh, under its own name, and
+# none names a file of the build folder that made the list. The check (list_check.py) is told that folder
+# through its environment, so that no command names it, its own included.
+# tests_start_installed_catches_<mutant>: the check on a list of its own, a root's or a build folder's,
+# that holds a test which breaks a rule, or with nothing none
+root_test(reads tests_start_installed ${python} ${tools}/list_check.py root ${tests})
+set_tests_properties(tests_start_installed PROPERTIES
+    TIMEOUT 60 LABELS tests ENVIRONMENT "build_folder=@CMAKE_CURRENT_BINARY_DIR@"
+)
+foreach(mutant nothing compiled_program compiled_tool_in_a_command folder_itself no_wrapper another_wrapper
+               another_name no_kind tree_nothing tree_compiled_program tree_compiled_tool_in_a_command
+               tree_other_folder tree_up_and_out)
+    set(catches tests_start_installed_catches_${mutant})
+    root_test(writes ${catches} ${python} ${tools}/list_check.py catches ${mutant})
+    set_tests_properties(${catches} PROPERTIES TIMEOUT 60 LABELS tests)
+endforeach()
+
 
 
 # a library is installed into a slot of its base, in a root, so the tests are told which one to load

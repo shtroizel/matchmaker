@@ -94,6 +94,14 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   `window` and `settings`. A test that needs `pyte` or `Xvfb` and finds none says what it needs and
   counts as not run. The tests that need the source tree stay ctest tests of the program's build
   folder, and what one of them starts of a build is what that build installed
+- A guard that tests start installed files alone. tests_start_installed, a test of a root, reads the
+  root's own list of tests and fails when a test names a file of the build folder that made the list,
+  or starts another way than through the root's `tools/run_test.sh` under its own name.
+  tree_tests_start_installed does the same for the tests of the program's build folder, which work in
+  `<build folder>/tree_tests` and may name that folder alone. `run_test.sh` refuses a test's name
+  that is more than one name, before it makes that test's folder anew
+  (tests_start_installed_catches_* and test_name_is_a_folder tests)
+
 
 - version test: the program and the library name one version, and it is above the last release listed
   here while this file lists something removed since

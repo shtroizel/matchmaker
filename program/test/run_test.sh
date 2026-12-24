@@ -10,9 +10,16 @@
 kind=$1
 test=$2
 shift 2
+case $test in
+    '' | . | .. | */*)
+        echo "run_test.sh: a test's name is the name of its folder in a root's tests, not '$test'" >&2
+        exit 2
+        ;;
+esac
 tests=$(cd "$(dirname "$0")/.." && pwd -P) || exit 1
 root=$(dirname "$tests")
 own=$tests/$test
+
 
 rm -rf "$own/log" "$own/work"
 mkdir -p "$own/log" || exit 1
