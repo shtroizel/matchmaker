@@ -297,18 +297,18 @@ namespace
                       << "that holds data" << std::endl;
             return 1;
         }
-        fs::path const listed_in_root = basespecs / bake.base;
-        if (!bake.incremental && !fs::is_regular_file(listed_in_root))
+        fs::path const basespec_in_root = basespecs / bake.base;
+        if (!bake.incremental && !fs::is_regular_file(basespec_in_root))
         {
             std::cout << "no basespec " << bake.base << " in " << basespecs.string() << ", which holds "
                       << names_in(basespecs) << std::endl;
             return 1;
         }
-        if (bake.incremental && fs::is_regular_file(listed_in_root) &&
-                !same_bytes(listed_in_root, kept_basespec(build)))
-            std::cout << listed_in_root.string() << " differs from the basespec this build keeps, which -r "
-                      << "and -f go on with:\n--bake=" << bake.base << " alone builds from the basespec as "
-                      << "it is now" << std::endl;
+        if (bake.incremental && fs::is_regular_file(basespec_in_root) &&
+                !same_bytes(basespec_in_root, kept_basespec(build)))
+            std::cout << basespec_in_root.string() << " differs from the basespec this build keeps, which "
+                      << "-r and -f go on with:\n--bake=" << bake.base << " alone builds from the basespec "
+                      << "as it is now" << std::endl;
 
         // cmake reads its toolchain file from the environment, so matchable's and the data reader's build
         // scripts configure with the toolchain too
@@ -332,13 +332,13 @@ namespace
         try
         {
             std::error_code const not_written = std::make_error_code(std::errc::io_error);
-            std::string listed;
+            std::string content;
             if (!bake.incremental)
             {
-                std::ifstream given{listed_in_root, std::ios::binary};
-                listed.assign(std::istreambuf_iterator<char>{given}, std::istreambuf_iterator<char>{});
+                std::ifstream given{basespec_in_root, std::ios::binary};
+                content.assign(std::istreambuf_iterator<char>{given}, std::istreambuf_iterator<char>{});
                 if (!given)
-                    throw fs::filesystem_error{"the basespec", listed_in_root, not_written};
+                    throw fs::filesystem_error{"the basespec", basespec_in_root, not_written};
                 if (fs::exists(build))
                     std::cout << "starting from nothing, removing " << build << "; -r goes on with it"
                               << std::endl;
@@ -348,7 +348,7 @@ namespace
             if (!bake.incremental)
             {
                 std::ofstream kept{kept_basespec(build), std::ios::binary};
-                kept << listed;
+                kept << content;
                 if (!kept.flush())
                     throw fs::filesystem_error{"the basespec", kept_basespec(build), not_written};
             }

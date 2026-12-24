@@ -181,7 +181,7 @@ BASESPECS_DIR = DATA_DIR + '/basespecs/'
 
 
 # says which basespecs come with matchmaker
-def print_lists():
+def print_basespecs():
     print('these come with matchmaker: ' + ', '.join(sorted(os.listdir(BASESPECS_DIR))))
 
 
@@ -338,7 +338,7 @@ def main():
     problem = library_problem(unread, root.find(named_root)[0])
     if problem is not None:
         print(problem)
-        print_lists()
+        print_basespecs()
         sys.exit(2)
 
     where = root.start(named_root)
@@ -374,7 +374,7 @@ def main():
     if not library_asked:
         print('\nthe program is built: ' + program)
         print('--bake=<base> builds a library for it')
-        print_lists()
+        print_basespecs()
         sys.exit(0)
 
     sys.stdout.flush()

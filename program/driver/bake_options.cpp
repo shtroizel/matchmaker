@@ -215,7 +215,7 @@ namespace
 
 
     // a basespec is named as its file in <root>/data/basespecs is, and as its base's folder in <root>/bases
-    bool names_a_list(std::string const & name)
+    bool names_a_basespec(std::string const & name)
     {
         return !name.empty() && name.front() != '.' && name.find('/') == std::string::npos;
     }
@@ -253,7 +253,7 @@ int driver::take_bake_option(int argc, char ** argv, int & i, BakeOptions & opti
                 problem = "--fill must name a folder that holds data: no folder at " + value;
         }},
         {BakeOption::_mns__mns_bake::grab(), [&]() {
-            if (names_a_list(value))
+            if (names_a_basespec(value))
                 bake.base = value;
             else
                 problem = "--bake takes the name of a basespec, a file of <root>/data/basespecs: " + value +

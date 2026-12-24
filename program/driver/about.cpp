@@ -29,10 +29,10 @@ std::string driver::write_about(
     std::string error;
     if (maker.load(kept_basespec.string(), error) != matchable::load__status::success::grab())
         return kept_basespec.string() + " doesn't load as a basespec: " + error;
-    auto const listed = maker.matchables.find("basespec");
-    if (listed == maker.matchables.end())
+    auto const found = maker.matchables.find("basespec");
+    if (found == maker.matchables.end())
         return kept_basespec.string() + " holds no matchable named basespec";
-    matchable::Matchable & basespec = *listed->second;
+    matchable::Matchable & basespec = *found->second;
 
     std::vector<std::string> entries;
     for (matchable::MatchableVariant const & entry : basespec.variants())

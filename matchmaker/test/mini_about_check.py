@@ -74,11 +74,11 @@ if not os.path.isfile(about):
     print('no file ' + about)
     sys.exit(1)
 kept = os.path.join(build, 'basespec')
-listed_attributes, listed_declared, listed = text(kept)
+kept_attributes, kept_declared, kept_entries = text(kept)
 attributes, declared, entries = text(about)
 
 expected = []
-for name, values in listed:
+for name, values in kept_entries:
     dataset = os.path.join(build, 'workspace', 'datasets', name)
     if os.path.isfile(dataset):
         values = dict(values, sha256='"' + sha256(dataset) + '"')
@@ -92,7 +92,7 @@ else:
     for (name, values), (_, wanted) in zip(entries, expected):
         if values != wanted:
             failures.append('about has %s with %s, not %s' % (name, values, wanted))
-if declared != listed_declared + ['  property std::string sha256']:
+if declared != kept_declared + ['  property std::string sha256']:
     failures.append('about declares its matchable as:\n' + '\n'.join(declared))
 
 with open(os.path.join(repository, 'matchmaker', 'workspace_common', 'CMakeLists.txt')) as f:
@@ -100,7 +100,7 @@ with open(os.path.join(repository, 'matchmaker', 'workspace_common', 'CMakeLists
 head = subprocess.run(['git', '-C', repository, 'rev-parse', 'HEAD'], stdout=subprocess.PIPE,
                       stderr=subprocess.DEVNULL)
 commit = head.stdout.decode().strip() if head.returncode == 0 else None
-names = [name for name, _ in listed_attributes] + ['engine_version']
+names = [name for name, _ in kept_attributes] + ['engine_version']
 names += (['engine_commit'] if commit else []) + ['toolchain', 'compiler', 'compiler_version']
 names += SETTINGS + ['baked']
 if [name for name, _ in attributes] != names:
@@ -108,7 +108,7 @@ if [name for name, _ in attributes] != names:
                     % (' '.join(name for name, _ in attributes), ' '.join(names)))
 else:
     given = dict(attributes)
-    for name, value in listed_attributes:
+    for name, value in kept_attributes:
         if given[name] != value:
             failures.append('about has %s %s, and the basespec %s' % (name, given[name], value))
     if given['engine_version'] != version:
