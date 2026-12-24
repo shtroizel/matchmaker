@@ -114,12 +114,25 @@ without `-Ddiggable_images` the program is built and installed with no picture
 ## tests
 ```
 cmake -S matchmaker/test -B <build dir> && cmake --build <build dir> && ctest --test-dir <build dir>
+~/shtroizel/bin/matchmaker --test
 ctest --test-dir ~/shtroizel/build
 ```
-the program's tests that need a library load the one `-Dtest_library=<libmatchmaker.so>` names, such
+the first line is the engine's suite. The second runs a root's tests, which the program's install
+puts into `<root>/tests`: the list ctest reads there and, in `tools`, what the tests start, so
+running them compiles nothing. `--test=<which>` runs the tests of a label or the test of that name,
+`--tests` lists them with their labels, and `-j` says how many run at once. `--test` exits with 0
+when every test ran and passed, 1 when one failed, and 2 when none failed and some could not run; it
+names each of those with what it needs. A test's output is kept in `<root>/tests/<test>/log/output`.
+A test that writes works in a root of its own, `<root>/tests/<test>/work`, which is kept when the
+test failed. ctest runs the tests, 3.21 or newer. The third line runs the tests that need the source
+tree, in the program's build folder: builds with other switches, and the engine's source the driver
+carries, held against the tree's
+
+the root's tests that need a library load the one `-Dtest_library=<libmatchmaker.so>` names, such
 as `~/shtroizel/bases/q/A/lib/matchmaker/libmatchmaker.so`, and are left out without one. The script
 hands the `-D` to the program's CMake, and `<root>/build` keeps it. The terminal windows' tests
-need the Python `pyte` module, and the window's tests `Xvfb`; each is skipped without it
+need the Python `pyte` module, and the window's tests `Xvfb`; without it each counts as not run
+
 
 ## releases
 versions and changes are in `CHANGELOG.md`. diggable's release `4966-1`, with its AppImage, stays where

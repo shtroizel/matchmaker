@@ -17,7 +17,8 @@ steps:
 
 Address space randomization is off for the program. After the last step the driver waits for the program
 to exit and fails unless it exits with 0.
-Exits with 77 (skip) when the pyte module is missing.
+Without the pyte module it says that it needs it and exits with 77, which a test takes as its sign that it
+could not run.
 '''
 
 import ctypes
@@ -35,8 +36,9 @@ import time
 try:
     import pyte
 except ImportError:
-    print('pyte not found, skipping')
+    print('needs the Python module pyte, for a terminal\'s screen')
     sys.exit(77)
+
 
 
 KEYS = {

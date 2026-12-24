@@ -2,14 +2,15 @@
 
 '''
 The interface open at exit, saved in the settings file of the program's root and opened at the next start
-with no option. Each scenario copies the program into a root of its own, <work>/<scenario>/bin, so its
-settings file is <work>/<scenario>/settings.
+with no option. Started in a root that holds the program as bin/matchmaker and is the scenario's to write,
+the root a test that writes gets, so the settings file is the file settings where it starts.
 
-usage: settings_check.py <scenario> <work> <curses_driver.py> <x_keys or -> <ncurses 0|1> <fltk 0|1>
-                         <program> [program args...]
+usage: settings_check.py <scenario> <curses_driver.py> <x_keys or -> <ncurses 0|1> <fltk 0|1>
+                         [program args...]
 
 Runs that open the window use the display in DISPLAY, and every other run goes without one. Prints each
-problem, then the number of problems. Exits with 77 (skip) when the driver does.
+problem, then the number of problems. When the driver could not run it says what the driver needs and exits
+with 77, as the driver did.
 '''
 
 import os
@@ -18,11 +19,12 @@ import shutil
 import subprocess
 import sys
 
-scenario, work, driver, x_keys = sys.argv[1:5]
-ncurses = sys.argv[5] == '1'
-fltk = sys.argv[6] == '1'
-program = sys.argv[7]
-args = sys.argv[8:]
+scenario, driver, x_keys = sys.argv[1:4]
+ncurses = sys.argv[4] == '1'
+fltk = sys.argv[5] == '1'
+args = sys.argv[6:]
+work = os.getcwd()
+program = os.path.join(work, 'bin', 'matchmaker')
 problems = []
 
 SHELL = ['wait:enter :help', 'text::q', 'key:RET']
@@ -36,13 +38,12 @@ def env(display):
     return e
 
 
+# the root and its program, or a copy of the program in another folder of the root than its bin
 def root(folder='bin'):
-    r = os.path.join(work, scenario)
-    shutil.rmtree(r, ignore_errors=True)
-    os.makedirs(os.path.join(r, folder))
-    exe = os.path.join(r, folder, 'matchmaker')
-    shutil.copy2(program, exe)
-    return r, exe
+    if folder == 'bin':
+        return work, program
+    os.makedirs(os.path.join(work, folder))
+    return work, shutil.copy2(program, os.path.join(work, folder, 'matchmaker'))
 
 
 def drive(exe, options, steps, display=False):
@@ -54,7 +55,9 @@ def drive(exe, options, steps, display=False):
         problems.append(run + ': the driver never ended')
         return
     if p.returncode == 77:
+        print(p.stdout.decode(errors='replace'), end='')
         sys.exit(77)
+
     if p.returncode != 0:
         problems.append(run + ': ' + p.stdout.decode(errors='replace'))
 

@@ -1,8 +1,12 @@
 #!/bin/sh
 # on_display.sh run <program> [arguments]: runs the program on a virtual display of its own
 # on_display.sh stays <program> [arguments]: passes when the program still runs 10 seconds after its start
-# The display's server is gone when it returns. Exits with 77 (skip) when Xvfb is missing.
-command -v Xvfb > /dev/null || exit 77
+# The display's server is gone when it returns. Without Xvfb it says that it needs it and exits with 77,
+# which a test takes as its sign that it could not run.
+command -v Xvfb > /dev/null || {
+    echo "needs Xvfb, for a display of its own"
+    exit 77
+}
 mode=$1
 shift
 case $mode in
@@ -42,8 +46,10 @@ else
     if [ $? -eq 124 ]; then ret=0; else ret=1; fi
 fi
 
-# a display that doesn't open leaves no other trace than the server's log
-[ $ret -ne 0 ] && cat "$dir/log" >&2
+# a display that doesn't open leaves no other trace than the server's log; a program that could not run
+# has said what it needs last
+[ $ret -ne 0 ] && [ $ret -ne 77 ] && cat "$dir/log" >&2
+
 
 kill $server
 wait $server

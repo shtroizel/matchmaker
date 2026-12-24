@@ -86,6 +86,15 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   `<root>/tests/<test>/log/output` until its next run, and the root of a test that writes goes when
   the run ends, unless the test failed. `--test` and `--tests` are each a start of their own, without
   `--bake` (test_* tests)
+- The program's tests are its root's tests: every test that starts the program, or a tool built with
+  it, is installed into `<root>/tests` and starts the installed program, `bin/matchmaker` of the root
+  it starts in. The tools are built with the program and installed into `<root>/tests/tools`. A test
+  that starts an interface, which saves its settings into its root, gets a root of its own. The tests
+  have labels, which `--test=<label>` takes: `tests`, `options`, `shell`, `common`, `terminal`,
+  `window` and `settings`. A test that needs `pyte` or `Xvfb` and finds none says what it needs and
+  counts as not run. The tests that need the source tree stay ctest tests of the program's build
+  folder, and what one of them starts of a build is what that build installed
+
 - version test: the program and the library name one version, and it is above the last release listed
   here while this file lists something removed since
 - Base specifications. A base specification, basespec for short, names the datasets and the books a library,
