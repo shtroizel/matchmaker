@@ -354,14 +354,18 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   Each setting is a variant of the matchable `Setting` with one `value`; the first, `cur_interface`,
   follows each switch, its value `Shell`, `Words` (the terminal windows) or `Books` (the window): each
   interface is named for what it offers, and where it is drawn is left to what can run. `-s`,
-  `--tui-only` and `--shell-only` choose for themselves, `-c` and the shell reading commands with no
-  terminal save nothing, and a program in no `bin` folder keeps no settings
+  `--tui-only` and `--shell-only` choose for themselves, and `-c` and the shell reading commands with
+  no terminal save nothing
 - build_and_install.py hands each `-D<name>=<value>` to the program's CMake as given, so `-Dncurses=OFF`,
   `-Dfltk=OFF` and `-Ddiggable_images=<folder>` build through the script. CMake starts where the script
   was started, so a folder in a `-D` is read from there, and `<root>/build` keeps each one until it is
   given again
 
 ### Changed
+- The program starts in a root alone. Started from a folder that is no root's `bin`, as its build
+  folder, it says that it lies in no root and ends with 1, before it reads an option: `-h` there says
+  the same line. It ran there until now, with no settings kept, and `--fill` and `--bake` each said
+  the line for themselves (refuses_outside_a_root, fill_no_root)
 - `--tests` in the program takes its folder after `=` alone, `--tests=<dir>`: `--tests` with no value
   lists the root's tests, and a folder given as the next argument is an invalid argument. `-j`
   without `--bake` is read with `--test`, and refused with neither

@@ -95,11 +95,6 @@ namespace
 
 int driver::fill(std::filesystem::path const & origin)
 {
-    if (program_root().empty())
-    {
-        std::cout << no_root() << std::endl;
-        return 1;
-    }
     try
     {
         return filled(origin, program_root() / "data");

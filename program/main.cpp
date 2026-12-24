@@ -12,6 +12,7 @@
 #include "completable_shell.h"
 #include "matchable/matchable.h"
 #include "matchmaker.h"
+#include "root.h"
 #include "test.h"
 
 #ifdef MM_NCURSES
@@ -146,6 +147,13 @@ static void print_usage(std::ostream & out, bool whole)
 
 int main(int argc, char ** argv)
 {
+    if (program_root().empty())
+    {
+        std::cerr << "this program lies in no root, the folder above the bin it is started from, and it "
+                  << "starts in a root alone: build_and_install.py builds the program into a root"
+                  << std::endl;
+        return 1;
+    }
     int i{0};
 #ifdef MM_FLTK
     bool const read = Fl::args(argc, argv, i, take_option) == argc;

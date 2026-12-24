@@ -286,11 +286,6 @@ namespace
 
 int driver::list_tests()
 {
-    if (program_root().empty())
-    {
-        std::cout << no_root() << std::endl;
-        return 1;
-    }
     fs::path const tests = program_root() / "tests";
     std::vector<Test> list;
     std::string const problem = read_list(tests, list);
@@ -319,11 +314,6 @@ int driver::list_tests()
 
 int driver::test(std::string const & which, std::string const & jobs)
 {
-    if (program_root().empty())
-    {
-        std::cout << no_root() << std::endl;
-        return 1;
-    }
     fs::path const tests = program_root() / "tests";
     std::string version;
     if (!writes_results(version))

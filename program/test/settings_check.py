@@ -15,7 +15,6 @@ with 77, as the driver did.
 
 import os
 import re
-import shutil
 import subprocess
 import sys
 
@@ -38,12 +37,8 @@ def env(display):
     return e
 
 
-# the root and its program, or a copy of the program in another folder of the root than its bin
-def root(folder='bin'):
-    if folder == 'bin':
-        return work, program
-    os.makedirs(os.path.join(work, folder))
-    return work, shutil.copy2(program, os.path.join(work, folder, 'matchmaker'))
+def root():
+    return work, program
 
 
 def drive(exe, options, steps, display=False):
@@ -140,12 +135,6 @@ elif scenario == 'batch_saves_nothing':
     r, exe = root()
     batch(exe, ['-n', '-c', ':len'], '')
     batch(exe, ['-n'], ':len\n')
-    expect_none(r)
-
-elif scenario == 'outside_bin':
-    # a program in no bin folder has no root, so no settings
-    r, exe = root('program')
-    drive(exe, ['-s'], SHELL)
     expect_none(r)
 
 elif scenario == 'unreadable_settings':

@@ -46,10 +46,3 @@ bool driver::on_path(std::string const & program)
     }
     return false;
 }
-
-
-std::string driver::no_root()
-{
-    return "this program lies in no root, the folder above the bin it is started from, and a root's data "
-           "is <root>/data: build_and_install.py builds the program into a root";
-}

@@ -77,6 +77,10 @@ a library is built from the data of its root, `~/shtroizel/data`. The script has
 `matchmaker/data_reader/data` before each library's build (see `matchmaker/README.md`)
 
 ### starting the program
+the program starts as `<root>/bin/matchmaker` and works on that root, the folder above its `bin`. Put
+anywhere else, as in its build folder, it says so and ends, whatever its options: what is started is
+what the install put into a root
+
 with no option it opens the interface that was open when it last ended, when that can run, or else the
 window when a display answers, else the terminal windows when a terminal is attached, else the shell,
 reading commands from stdin. `--tui-only` starts the terminal windows and `--shell-only` the shell
@@ -107,9 +111,9 @@ without `-Ddiggable_images` the program is built and installed with no picture
 * in both, `\` then a key types that key, even one that does something else there, such as `$` or `,`
   in the terminal windows and `!` in the window
 * with no option, the program opens the interface that was open when it last ended, when that can run
-  now. It keeps that in `settings`, a matchable text file in the folder above its `bin`, such as
-  `~/shtroizel/settings`; a program in no `bin` folder, as in its build folder, keeps none. `-s`,
-  `--tui-only` and `--shell-only` choose for themselves, and `-c` saves nothing
+  now. It keeps that in `settings`, a matchable text file in its root, such as
+  `~/shtroizel/settings`. `-s`, `--tui-only` and `--shell-only` choose for themselves, and `-c` saves
+  nothing
 
 ## tests
 ```

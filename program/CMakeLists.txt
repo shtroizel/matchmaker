@@ -266,8 +266,8 @@ if(ncurses)
     install(TARGETS partial_library DESTINATION tests/tools/partial_library)
 endif()
 install(
-    PROGRAMS test/curses_driver.py test/list_check.py test/on_display.sh test/run_test.sh
-        test/settings_check.py test/shell_commands.sh test/test_check.py
+    PROGRAMS test/curses_driver.py test/list_check.py test/no_root_check.py test/on_display.sh
+        test/run_test.sh test/settings_check.py test/shell_commands.sh test/test_check.py
     DESTINATION tests/tools
 )
 install(FILES test/shell_help DESTINATION tests/tools)

@@ -166,9 +166,13 @@ root_test(reads tui_only_stops_without_a_terminal
     sh -c "out=$(bin/matchmaker --tui-only < /dev/null 2>&1); rc=$?; echo \"$out\";
         test $rc -ne 0 && echo \"$out\" | grep -q -- '${tui_only_stop}'"
 )
+
+# the program starts in a root alone: put into a folder that is no root's bin, it says so and ends before
+# it reads an option (no_root_check.py)
+root_test(writes refuses_outside_a_root ${python} ${tools}/no_root_check.py)
 set_tests_properties(
     bad_option tui_only_and_shell_only option_without_its_value usage_lists_each_option
-    tui_only_stops_without_a_terminal
+    tui_only_stops_without_a_terminal refuses_outside_a_root
     PROPERTIES TIMEOUT 60 LABELS options
 )
 
@@ -372,7 +376,7 @@ endif()
 # the interface open at exit is saved in the settings file of the program's root, the folder above its
 # bin, and opened at the next start with no option; each scenario has the root it starts in to itself
 if(test_library)
-    set(settings_scenarios batch_saves_nothing outside_bin unreadable_settings)
+    set(settings_scenarios batch_saves_nothing unreadable_settings)
     if(ncurses OR fltk)
         list(APPEND settings_scenarios shell_restored)
     endif()

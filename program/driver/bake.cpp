@@ -255,7 +255,7 @@ namespace
                    "-S bakes with the system's compiler";
 
         toolchain = program_root() / "toolchain" / name;
-        if (program_root().empty() || !fs::exists(toolchain / "bin" / "clang++"))
+        if (!fs::exists(toolchain / "bin" / "clang++"))
             return "no toolchain at " + toolchain.string() + ", where this program's root keeps the one "
                    "that built it: build_and_install.py makes it whole, and -S bakes with the system's "
                    "compiler";
@@ -265,11 +265,6 @@ namespace
 
     int baked(driver::Bake const & bake)
     {
-        if (program_root().empty())
-        {
-            std::cout << driver::no_root() << std::endl;
-            return 1;
-        }
         fs::path const base_dir = program_root() / "bases" / bake.base;
         fs::path const basespecs = program_root() / "data" / "basespecs";
         std::string const build = as_folder(base_dir / "build");

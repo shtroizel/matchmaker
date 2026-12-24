@@ -12,8 +12,7 @@ namespace
 {
     std::string settings_file()
     {
-        std::filesystem::path const root = program_root();
-        return root.empty() ? std::string{} : (root / "settings").string();
+        return (program_root() / "settings").string();
     }
 }
 
@@ -22,7 +21,7 @@ void load_settings()
 {
     std::string const file = settings_file();
     matchable::MatchableMaker maker;
-    if (file.empty() || maker.load(file) != matchable::load__status::success::grab())
+    if (maker.load(file) != matchable::load__status::success::grab())
         return;
     auto const found = maker.matchables.find("Setting");
     if (found == maker.matchables.end())
@@ -58,6 +57,6 @@ void save_settings()
         // itself
         setting->set_property(s.as_string(), "value", "\"" + s.as_value() + "\"");
     }
-    if (!file.empty() && !setting->variants().empty())
+    if (!setting->variants().empty())
         maker.save_as_text(file);
 }
