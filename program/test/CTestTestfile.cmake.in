@@ -285,14 +285,15 @@ if(ncurses AND test_library)
             "text:\\" key:DOWN text:, "wait:enter shell mode" text:, key:ESC
     )
 
-    # a library that stops loading leaves the one loaded before: the folder searched is the test's own
+    # a library that stops loading leaves the one loaded before: the folder searched is the test's own,
+    # libs in the root it starts in, and typed from there, so that the window has room for the library's
+    # name wherever the root lies
     get_filename_component(test_library_dir "${test_library}" DIRECTORY)
-    set(libs ${tests}/curses_book_after_failed_load/work/libs)
     root_test(writes curses_book_after_failed_load
         ${curses_driver} bin/matchmaker --tui-only --
-            "sh:rm -rf ${libs} && mkdir ${libs} && ln -s ${test_library_dir}/*.so ${libs}/"
-            "wait:search location" text:${libs} key:TAB wait:libmatchmaker.so key:RET "wait:Completion \\("
-            "sh:ln -sf /dev/null ${libs}/libmatchmaker.so"
+            "sh:mkdir libs && ln -s ${test_library_dir}/*.so libs/"
+            "wait:search location" text:libs key:TAB wait:libmatchmaker.so key:RET "wait:Completion \\("
+            "sh:ln -sf /dev/null libs/libmatchmaker.so"
             key:SHIFT_LEFT key:SHIFT_LEFT "wait:search location" key:RET
             text:$ "wait:enter :help" "text::book 0" key:RET "wait:Reading book" text::q key:RET
     )
@@ -304,9 +305,10 @@ if(ncurses AND test_library)
 endif()
 
 if(ncurses)
+    # the folder is typed from the test's root, tests/<test>/work, for the same reason
     root_test(writes curses_partial_library_unloads
         ${curses_driver} bin/matchmaker --tui-only --
-            "wait:search location" text:${tools}/partial_library key:TAB
+            "wait:search location" text:../../tools/partial_library key:TAB
             wait:libmatchmaker.so key:RET
             text:$ "wait:enter :help" "expect:*:matchmaker \\(0\\)" text::q key:RET
     )
