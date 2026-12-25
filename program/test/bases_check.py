@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 
 '''
-The bases of a root: what -l takes, what the shell's :bases and :base say and do, what the terminal window
-"bases" shows and does, and the base chosen last, the one line of <root>/state/chosen. Started in a root
-that holds the program as bin/matchmaker and is the scenario's to write, the root a test that writes or
-loads gets.
+The bases of a root: what -l takes, what the shell's :bases and :base say and do, what the terminal windows
+"bases" and "about" show and do, and the base chosen last, the one line of <root>/state/chosen. Started in
+a root that holds the program as bin/matchmaker and is the scenario's to write, the root a test that
+writes or loads gets.
 
 usage: bases_check.py <scenario> [<base>]
 
@@ -33,6 +33,8 @@ OPEN = 'letter terms begin at index'
 NO_BASE_YET = ', and no base yet: --bake=<base> bakes one'
 TITLE = '> bases <'
 COMPLETION = 'Completion \\('
+ROWS_OF_ABOUT = 23
+COLUMNS = 138
 
 
 def run(*args):
@@ -78,14 +80,24 @@ def drive(options, steps):
     return [rows[i * len(rows) // shows:(i + 1) * len(rows) // shows] for i in range(shows)]
 
 
+# The rows inside the window of a screen whose upper edge holds the title, from under that edge to above
+# the window's lower edge. The title is a pattern, and no such window gives none
+def window_rows(what, screen, title):
+    top = [i for i, row in enumerate(screen) if re.search('q' + title + 'q', row)]
+    bottom = [i for i, row in enumerate(screen) if top and i > top[0] and re.fullmatch('mq+j', row)]
+    if len(top) != 1 or not bottom:
+        problems.append('%s: the screen shows no window %s:\n%s' % (what, title, '\n'.join(screen)))
+        return None
+    return [row[1:-1] for row in screen[top[0] + 1:bottom[0]]]
+
+
 # The window "bases" on a screen: its first rows are the lines given, and the rows under them hold the
-# text the pattern matches, across as many rows as it takes, or nothing
-def expect_window(what, screen, lines, said=''):
-    top = [i for i, row in enumerate(screen) if TITLE in row]
-    if len(top) != 1:
-        problems.append(what + ': the screen shows no window "bases":\n' + '\n'.join(screen))
+# text the pattern matches, across as many rows as it takes, or nothing. It is the active window unless
+# said otherwise
+def expect_window(what, screen, lines, said='', active=True):
+    inside = window_rows(what, screen, '> bases <' if active else '  bases  ')
+    if inside is None:
         return
-    inside = [row[1:-1] for row in screen[top[0] + 1:-1]]
     listed = [row.rstrip() for row in inside[:len(lines)]]
     under = ''.join(inside[len(lines):]).strip()
     expect('%s: the window lists %r, not %r' % (what, listed, lines), listed == lines)
@@ -132,11 +144,62 @@ def about(attributes):
             'matchable basespec\n  names strings\n  property std::string sha256\none  sha256="0a"\ntwo\n')
 
 
-# what about_check prints for a file
-def read_by_the_reader(path):
+# the lines of an about as the window "about" shows them, made here from the file line by line: each
+# attribute as its name and its value in two columns, an empty line, each dataset with its values
+def about_lines_here(path):
+    attributes, datasets = [], []
+    with open(path) as f:
+        for line in f:
+            line = line.rstrip('\n')
+            if line.startswith('attribute '):
+                attributes.append(line.split(' ', 2)[1:])
+            elif line and line[0] not in '# ' and not line.startswith('matchable '):
+                datasets.append(line.replace('"', ''))
+    width = max(len(name) for name, value in attributes)
+    return [name.ljust(width) + '  ' + value for name, value in attributes] + [''] + datasets
+
+
+# lines as the rows of a window: a line longer than the window goes on in the next row
+def as_rows(lines):
+    rows = []
+    for line in lines:
+        rows.extend([line[i:i + COLUMNS] for i in range(0, len(line), COLUMNS)] or [''])
+    return rows
+
+
+# The window "about" on a screen: it is titled for the base, its first rows are the rows given, and the
+# rows under them are empty. It is not the active window unless said otherwise
+def expect_about(what, screen, name, rows, active=False):
+    title = 'about ' + name if name else 'about'
+    inside = window_rows(what, screen, ('> %s <' if active else '  %s  ') % re.escape(title))
+    if inside is None:
+        return
+    shown = [row.rstrip() for row in inside]
+    expect('%s: the window "about" has %d rows, not %d' % (what, len(shown), ROWS_OF_ABOUT),
+           len(shown) == ROWS_OF_ABOUT)
+    expected = rows + [''] * (len(shown) - len(rows))
+    expect('%s: the window "about" shows %r, not %r' % (what, shown, expected), shown == expected)
+
+
+# what about_check prints for a file, or with more arguments for a base whose slot holds that file
+def read_by_the_reader(path, *of_base):
     tool = os.path.join(tools, 'about_check')
-    p = subprocess.run([tool, path], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
+    p = subprocess.run([tool, path] + list(of_base), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                       timeout=60)
     return p.returncode, p.stdout.decode(errors='replace')
+
+
+NOT_BAKED = 'the base %s is not baked yet: --bake=%s bakes it'
+NO_ABOUT = 'the base %s has no about that can be read in its slot %s'
+
+
+# the lines of a base's about, which the window "about" shows: about_check gives them for a base of the
+# name given whose slot holds the file
+def expect_lines(path, name, slot, lines):
+    status, said = read_by_the_reader(path, name, slot)
+    expected = ''.join(line + '\n' for line in lines)
+    expect('the lines of %s for the base %s in the slot %r are %r with %d, not %r'
+           % (path, name, slot, said, status, expected), (status, said) == (0, expected))
 
 
 # what an about holds, read here line by line, as about_check prints it
@@ -169,10 +232,23 @@ def about_scenario():
     expect('the reader gave %r with %d, not %r' % (said, status, expected), (status, said) == (0, expected))
     expect('what is read here differs from that: %r' % read_here(made), read_here(made) == expected)
 
+    lines = ['base            made', 'engine_version  9.8.7', 'baked           2026-01-02T03:04:05Z', '',
+             'one  sha256=0a1b', 'two', 'three  wall=1  sha256=2c3d']
+    expect_lines(made, 'made', 'B', lines)
+    expect('the lines made here differ from that: %r' % about_lines_here(made),
+           about_lines_here(made) == lines)
+    expect_lines(made, 'made', '', [NOT_BAKED % ('made', 'made')])
+
+    write('made/attributes', '# matchable text 1\nattribute engine_version 9.8.7\n')
+    expect_lines(os.path.join(root, 'made', 'attributes'), 'made', 'A', ['engine_version  9.8.7'])
+    write('made/datasets', '# matchable text 1\nmatchable basespec\n  names strings\none\ntwo\n')
+    expect_lines(os.path.join(root, 'made', 'datasets'), 'made', 'A', ['one', 'two'])
+
     write('made/other', 'no matchable text\n')
     for path in ('made/missing', 'made/other'):
         status, said = read_by_the_reader(os.path.join(root, path))
         expect('the reader gave %r with %d for %s' % (said, status, path), (status, said) == (0, ''))
+        expect_lines(os.path.join(root, path), 'made', 'A', [NO_ABOUT % ('made', 'A')])
 
     if base:
         folder = os.path.join(root, 'bases', base)
@@ -182,6 +258,7 @@ def about_scenario():
         expect('the reader gave %r with %d for the about of %s, not %r'
                % (said, status, base, read_here(own)),
                status == 0 and said == read_here(own) and said.count('\n') > 12)
+        expect_lines(own, base, 'A', about_lines_here(own))
 
 
 def refusals():
@@ -374,7 +451,7 @@ def window_listed():
     expect_window('two down', screens[1], lines[2:])
     expect_window('down past the last base', screens[2], lines[-1:])
     expect_window('after Return on a base not baked yet', screens[3], lines[-1:],
-                  re.escape('the base unbaked is not baked yet: --bake=unbaked bakes it'))
+                  re.escape(NOT_BAKED % ('unbaked', 'unbaked')))
     expect_window('up past the first base', screens[4], lines)
     library = os.path.join(root, 'bases', 'bare', 'A', 'lib', 'matchmaker', 'libmatchmaker.so')
     expect_window('after Return on a base whose slot has no library', screens[5], lines,
@@ -423,6 +500,95 @@ def window_follows_shell():
     expect('the base chosen last is %r' % chosen(), chosen() is None)
 
 
+# The window "about" lies under "bases" and holds the whole about of the base selected there, a line
+# longer than the window going on in the next row. Arrow left and right move between the two windows, and
+# the active one takes the other keys: "about" scrolls, and shows an about from its start again once
+# another base is selected. It holds nothing once the root has no base
+def window_about():
+    screens = drive(['--tui-only'], ['wait:' + TITLE, 'show', 'key:RIGHT', 'show', 'key:RIGHT', 'show',
+                                     'key:LEFT', 'show', 'key:LEFT', 'show', 'key:ESC'])
+    edges = [(i, len(row)) for i, row in enumerate(screens[0]) if re.fullmatch('[lm]q.*q[kj]', row)]
+    expect('in a root with no base: the windows\' edges lie at %r, not with "bases" in the rows 3 to 14 '
+           'and "about" in the rows 15 to 39, each 140 columns wide' % edges,
+           edges == [(3, 140), (14, 140), (15, 140), (39, 140)])
+    turns = ['at its opening', 'after arrow right from "bases"', 'after arrow right from "about"',
+             'after arrow left from "bases"', 'after arrow left from "about"']
+    for turn, screen in zip(turns, screens):
+        in_about = turn.endswith('from "bases"')
+        expect_window(turn + ' in a root with no base', screen, [NO_BASE_LINE], active=not in_about)
+        expect_about(turn + ' in a root with no base', screen, '', [], active=in_about)
+
+    lines = make_bases()
+    lines.insert(1, '  long')
+    write('bases/long/newest', 'A\n')
+    write('bases/long/A/about', about([('base', 'long'), ('wide', 'w' * 300)] +
+                                      [('a%02d' % i, 'v%02d' % i) for i in range(1, 61)]))
+    rows = as_rows(about_lines_here(os.path.join(root, 'bases', 'long', 'A', 'about')))
+    expect('the about made here has %d rows, not 67 with one line in three of them' % len(rows),
+           len(rows) == 67 and rows[1:4] == ['wide  ' + 'w' * 132, 'w' * 138, 'w' * 30])
+    last = len(rows) - ROWS_OF_ABOUT
+
+    screens = drive(['--tui-only'],
+                    ['wait:' + TITLE, 'show', 'key:DOWN', 'show', 'key:DOWN', 'show', 'key:DOWN',
+                     'key:DOWN', 'show', 'key:DOWN', 'show'] + ['key:UP'] * 4 +
+                    ['key:RIGHT', 'show', 'key:DOWN', 'show', 'key:PAGE_DOWN', 'show', 'key:PAGE_DOWN',
+                     'key:DOWN', 'show', 'key:PAGE_UP', 'show', 'key:HOME', 'key:UP', 'show', 'key:END',
+                     'show', 'key:UP', 'show', 'key:RET', 'show', 'key:LEFT', 'show', 'key:DOWN', 'key:UP',
+                     'show', 'text:,', 'wait:toggle help', 'show', 'text:,', 'sh:rm -r bases',
+                     'key:SHIFT_RIGHT', 'wait:> Settings <', 'key:SHIFT_LEFT', 'wait:' + TITLE, 'show',
+                     'key:ESC'])
+    expect_window('at its opening', screens[0], lines)
+    expect_about('for a base whose slot has no about', screens[0], 'bare', [NO_ABOUT % ('bare', 'A')])
+    expect_about('for an about longer than the window', screens[1], 'long', rows[:ROWS_OF_ABOUT])
+    expect_about('for an about with no base named', screens[2], 'old',
+                 ['engine_version  4.1.0', '', 'one  sha256=0a', 'two'])
+    expect_about('for the about of the slot newest names', screens[3], 'told',
+                 ['base            told', 'engine_version  9.8.7', 'debug           1',
+                  'baked           2026-01-02T03:04:05Z', '', 'one  sha256=0a', 'two'])
+    expect_about('for a base not baked yet', screens[4], 'unbaked', [NOT_BAKED % ('unbaked', 'unbaked')])
+
+    expect_window('after arrow right', screens[5], lines[1:], active=False)
+    expect_about('after arrow right', screens[5], 'long', rows[:ROWS_OF_ABOUT], active=True)
+    expect_window('after arrow down in "about"', screens[6], lines[1:], active=False)
+    expect_about('one row down', screens[6], 'long', rows[1:1 + ROWS_OF_ABOUT], active=True)
+    expect_about('a page down, which keeps one row', screens[7], 'long', rows[23:23 + ROWS_OF_ABOUT],
+                 active=True)
+    expect_about('down past its end', screens[8], 'long', rows[last:], active=True)
+    expect_about('a page up', screens[9], 'long', rows[last - 22:last - 22 + ROWS_OF_ABOUT], active=True)
+    expect_about('up past its start', screens[10], 'long', rows[:ROWS_OF_ABOUT], active=True)
+    expect_about('at its end', screens[11], 'long', rows[last:], active=True)
+    expect_about('one row up', screens[12], 'long', rows[last - 1:-1], active=True)
+    expect_window('after Return in "about"', screens[13], lines[1:], active=False)
+    expect_about('after Return in "about"', screens[13], 'long', rows[last - 1:-1], active=True)
+    expect_window('after arrow left', screens[14], lines[1:])
+    expect_about('after arrow left', screens[14], 'long', rows[last - 1:-1])
+    expect_about('with the base selected again', screens[15], 'long', rows[:ROWS_OF_ABOUT])
+    help_shown = '\n'.join(screens[16])
+    for line in ('change window focus   arrow left/right',
+                 'scroll "about"   arrow up/down, page up/down, home/end'):
+        expect('the help has no line %r:\n%s' % (line, help_shown), line in help_shown)
+    expect_window('with the bases gone', screens[17], [NO_BASE_LINE])
+    expect_about('with the bases gone', screens[17], '', [])
+    expect('a base was written as chosen: %r' % chosen(), chosen() is None)
+
+
+# the whole about of the tests' base, before the base is opened and after
+def window_own_about():
+    folder = os.path.join(root, 'bases', base)
+    with open(os.path.join(folder, 'newest')) as f:
+        rows = as_rows(about_lines_here(os.path.join(folder, f.read().strip(), 'about')))
+    last = max(0, len(rows) - ROWS_OF_ABOUT)
+    screens = drive(['--tui-only'],
+                    ['wait:' + TITLE, 'show', 'key:RIGHT', 'key:END', 'show', 'key:LEFT', 'key:RET',
+                     'wait:' + COMPLETION, 'key:SHIFT_LEFT', 'key:SHIFT_LEFT', 'wait:' + TITLE, 'show',
+                     'key:ESC'])
+    expect('the about of %s has %d rows: too few to hold a base whole' % (base, len(rows)), len(rows) > 12)
+    expect_about('at a first start', screens[0], base, rows[:ROWS_OF_ABOUT])
+    expect_about('at its end', screens[1], base, rows[last:], active=True)
+    expect_window('with the base opened', screens[2], [own_line('*', len(base))])
+    expect_about('with the base opened', screens[2], base, rows[:ROWS_OF_ABOUT])
+
+
 {
     'about': about_scenario,
     'refusals': refusals,
@@ -434,5 +600,7 @@ def window_follows_shell():
     'window_listed': window_listed,
     'window_opens': window_opens,
     'window_follows_shell': window_follows_shell,
+    'window_about': window_about,
+    'window_own_about': window_own_about,
 }[scenario]()
 finish()

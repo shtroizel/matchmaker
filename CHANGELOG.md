@@ -115,6 +115,14 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   lines, with the line `-l` and `:base` say, until the selection moves. The window reads the bases when
   its tab opens, and its mark follows a base that the shell or the window opens or closes
   (bases_window tests)
+- The terminal window "about", under "bases" on the matchmaker tab of the terminal windows, at the full
+  width: "bases" takes the upper third of the rows the two share. It holds the whole `about` of the base
+  selected in "bases", from the slot the base's file `newest` names: each attribute as its name and its
+  value, then each dataset with its values, in the file's words and the file's order. A line longer
+  than the window goes on in the next row. A base that is not baked yet, and one whose slot has no
+  `about` that can be read, say so in one line. Arrow left and right move between the two windows, and
+  as the active one "about" scrolls with arrow up and down, page up and down, home and end
+  (bases_window_about, bases_window_own_about, bases_about)
 - `-Dtest_base=<a base's folder>` in the program's CMake, as `<root>/bases/q`: the base the root's tests
   open. A test that opens it works in a root of its own, where that folder is linked into `bases`, and
   opens it by its name (run_test.sh's `loads`)

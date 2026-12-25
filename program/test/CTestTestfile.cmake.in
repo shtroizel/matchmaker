@@ -131,9 +131,10 @@ endif()
 
 # bases_<scenario>: the bases of a root, in a root of the scenario's own (bases_check.py): what -l takes
 # and refuses, what :bases says of each base, a base chosen last that is gone, and what the reader of a
-# slot's file about gives. With the tests' base: -l opens a base by its name and leaves the base chosen
-# last as it is, :base opens one and writes it as chosen, a start that names none opens the one chosen, a
-# base that doesn't open is said in one line, and the reader gives what the base's own about holds
+# slot's file about gives, with the lines the window "about" shows of it. With the tests' base: -l opens
+# a base by its name and leaves the base chosen last as it is, :base opens one and writes it as chosen, a
+# start that names none opens the one chosen, a base that doesn't open is said in one line, and the
+# reader gives what the base's own about holds
 set(bases_scenarios refusals listed chosen_gone)
 foreach(scenario ${bases_scenarios})
     root_test(writes bases_${scenario} ${python} ${tools}/bases_check.py ${scenario})
@@ -154,13 +155,16 @@ endforeach()
 # bases_window_<scenario>: the terminal window "bases", in a terminal of the driver's (bases_check.py). It
 # lists the root's bases as :bases prints them, the one selected in its first row, and says so in a root
 # with none; a base not baked yet and one that doesn't open say why under the lines, and neither is
-# written as chosen. With the tests' base: Return opens the base selected and writes it as the base chosen
-# last, which the next start opens, and a base that closes in the shell is marked no longer
+# written as chosen. Under it the window "about" holds the whole about of the base selected, and scrolls
+# when arrow left or right made it the active one. With the tests' base: Return opens the base selected
+# and writes it as the base chosen last, which the next start opens, a base that closes in the shell is
+# marked no longer, and "about" holds what the base's own about does
 if(ncurses)
+    set(bases_window_tests bases_window_listed bases_window_about)
     root_test(writes bases_window_listed ${python} ${tools}/bases_check.py window_listed)
-    set(bases_window_tests bases_window_listed)
+    root_test(writes bases_window_about ${python} ${tools}/bases_check.py window_about)
     if(test_base)
-        foreach(scenario opens follows_shell)
+        foreach(scenario opens follows_shell own_about)
             root_test(loads bases_window_${scenario}
                 ${python} ${tools}/bases_check.py window_${scenario} ${base_name}
             )

@@ -118,6 +118,7 @@ if(ncurses)
         tui/AbstractListWindow.cpp
         tui/AbstractTab.cpp
         tui/AbstractWindow.cpp
+        tui/AboutWindow.cpp
         tui/AccessHelpWindow.cpp
         tui/AntonymWindow.cpp
         tui/AttributeWindow.cpp

@@ -68,8 +68,9 @@ ADDR_NO_RANDOMIZE = 0x0040000  # ThreadSanitizer builds fail with full ASLR on n
 TIMEOUT = 120
 
 
-# pyte's screen and stream with REP, which pyte leaves out: the character drawn last, so many times more.
-# ncurses sends it to an xterm for a run of one character, blanks among them
+# pyte's screen and stream with what pyte leaves out and ncurses sends to an xterm. REP: the character
+# drawn last, so many times more, for a run of one character, blanks among them. SU and SD: the rows of
+# the scrolling region move up or down so many rows, for a window whose rows moved by more than one
 class Screen(pyte.Screen):
     def draw(self, data):
         self.drawn_last = data[-1:]
@@ -78,9 +79,23 @@ class Screen(pyte.Screen):
     def repeat(self, count=1):
         super().draw(self.drawn_last * count)
 
+    def scroll_up(self, count=1):
+        self.scroll(self.index, (self.margins or (0, self.lines - 1))[1], count)
+
+    def scroll_down(self, count=1):
+        self.scroll(self.reverse_index, (self.margins or (0, self.lines - 1))[0], count)
+
+    # index and reverse index move the rows when the cursor is in the region's last or first row
+    def scroll(self, move, row, count):
+        at = self.cursor.y
+        for _ in range(count or 1):
+            self.cursor.y = row
+            move()
+        self.cursor.y = at
+
 
 class Stream(pyte.Stream):
-    csi = dict(pyte.Stream.csi, b='repeat')
+    csi = dict(pyte.Stream.csi, b='repeat', S='scroll_up', T='scroll_down')
 
 
 class Session:

@@ -9,6 +9,7 @@
 
 class IndicatorWindow;
 class TabDescriptionWindow;
+class AboutWindow;
 class AccessHelpWindow;
 class BasesWindow;
 class MatchmakerHelpWindow;
@@ -31,6 +32,7 @@ private:
 
     std::shared_ptr<AccessHelpWindow> access_help_win;
     std::shared_ptr<MatchmakerHelpWindow> help_win;
+    std::shared_ptr<AboutWindow> about_win;
     std::shared_ptr<BasesWindow> bases_win;
     std::shared_ptr<MatchmakerTab> matchmaker_tab;
 };

@@ -43,6 +43,12 @@ namespace
             return value.substr(1, value.size() - 2);
         return value;
     }
+
+
+    std::string not_baked(std::string const & name)
+    {
+        return "the base " + name + " is not baked yet: --bake=" + name + " bakes it";
+    }
 }
 
 
@@ -137,6 +143,37 @@ std::vector<std::string> bases::lines(std::vector<Base> const & found)
 }
 
 
+std::vector<std::string> bases::about_lines(Base const & base)
+{
+    if (base.slot.empty())
+        return {not_baked(base.name)};
+    if (base.about.attributes.empty() && base.about.datasets.empty())
+        return {"the base " + base.name + " has no about that can be read in its slot " + base.slot};
+
+    std::size_t widest{0};
+    for (auto const & attribute : base.about.attributes)
+        widest = std::max(widest, attribute.first.size());
+
+    std::vector<std::string> lines;
+    for (auto const & attribute : base.about.attributes)
+    {
+        std::string line = attribute.first;
+        line.resize(widest, ' ');
+        lines.push_back(line + "  " + attribute.second);
+    }
+    if (!lines.empty() && !base.about.datasets.empty())
+        lines.push_back({});
+    for (About::Dataset const & dataset : base.about.datasets)
+    {
+        std::string line = dataset.name;
+        for (auto const & value : dataset.values)
+            line += "  " + value.first + "=" + value.second;
+        lines.push_back(line);
+    }
+    return lines;
+}
+
+
 std::string bases::open(std::string const & name)
 {
     return open(name, matchmaker::set_library);
@@ -157,7 +194,7 @@ std::string bases::open(std::string const & name, std::function<char const * (ch
     }
     std::string const slot = newest_slot(base_dir);
     if (slot.empty())
-        return "the base " + name + " is not baked yet: --bake=" + name + " bakes it";
+        return not_baked(name);
 
     fs::path const library = base_dir / slot / "lib" / "matchmaker" / "libmatchmaker.so";
     char const * const error = load(library.c_str());

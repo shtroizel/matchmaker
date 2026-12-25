@@ -4,6 +4,7 @@
 
 #include <ncurses.h>
 
+#include "AboutWindow.h"
 #include "Layer.h"
 #include "MatchmakerState.h"
 #include "exec_long_task_with_busy_animation.h"
@@ -14,7 +15,7 @@
 static char const * const state_observer_id{"list the bases"};
 
 
-BasesWindow::BasesWindow()
+BasesWindow::BasesWindow(AboutWindow & aw) : about_win{aw}
 {
     // the mark follows a base that another interface opens or closes
     MatchmakerState::Instance::grab().add_state_observer(state_observer_id, [this]() { fill(); });
@@ -39,7 +40,7 @@ void BasesWindow::resize_hook()
     y = 3;
     x = 0;
 
-    height = root_y - y;
+    height = (root_y - y) / 3;
     width = root_x;
 }
 
@@ -129,6 +130,7 @@ void BasesWindow::fill()
     found = bases::all();
     lines = bases::lines(found);
     selected = std::max(0, std::min(selected, (int) found.size() - 1));
+    show_about();
     mark_dirty();
 }
 
@@ -137,5 +139,15 @@ void BasesWindow::select(int base)
 {
     selected = std::max(0, std::min(base, (int) found.size() - 1));
     said.clear();
+    show_about();
     mark_dirty();
+}
+
+
+void BasesWindow::show_about()
+{
+    if (found.empty())
+        about_win.show_nothing();
+    else
+        about_win.show(found[selected]);
 }

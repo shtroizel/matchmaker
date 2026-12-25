@@ -53,8 +53,10 @@ static std::vector<std::string> const content =
         content.push_back("              toggle help   ','");
         content.push_back("               switch tab   shift + arrow left/right, ");
         content.push_back("                            or arrow left/right when help shown");
+        content.push_back("      change window focus   arrow left/right");
         content.push_back("         change selection   arrow up/down");
         content.push_back("   open the selected base   Return");
+        content.push_back("           scroll \"about\"   arrow up/down, page up/down, home/end");
         content.push_back("         enter shell mode   F2, or any of '$', '~', '`'");
         content.push_back("          open the window   F4");
         content.push_back("                     quit   Esc, ctrl + c");

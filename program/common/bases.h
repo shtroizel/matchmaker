@@ -57,6 +57,11 @@ namespace bases
     // no about shows its name alone. For no base, the one line that says the root has none yet
     std::vector<std::string> lines(std::vector<Base> const & found);
 
+    // every line of what a base's about holds, in the file's order: each attribute as its name and its
+    // value in two columns, an empty line, then each dataset with the values the file gives it. A base
+    // not baked yet, and one whose slot has no about that can be read, say so in one line
+    std::vector<std::string> about_lines(Base const & base);
+
     // Opens the base named, the slot its newest names, in place of the one open. Gives what is wrong, or
     // nothing. A name the root has no base for, and a base not baked yet, leave the open one open
     std::string open(std::string const & name);
