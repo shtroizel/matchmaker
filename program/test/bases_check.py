@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 
 '''
-The bases of a root: what -l takes, what the shell's :bases and :base say and do, what the terminal windows
-"bases" and "about" show and do, and the base chosen last, the one line of <root>/state/chosen. Started in
-a root that holds the program as bin/matchmaker and is the scenario's to write, the root a test that
-writes or loads gets.
+The bases of a root: what -l takes, what the shell's :bases, :base and :about say and do, what the terminal
+windows "bases" and "about" show and do, and the base chosen last, the one line of <root>/state/chosen.
+Started in a root that holds the program as bin/matchmaker and is the scenario's to write, the root a
+test that writes or loads gets.
 
 usage: bases_check.py <scenario> [<base>]
 
@@ -132,6 +132,22 @@ def said_by(command, out):
     return said
 
 
+# what a command printed, its empty lines too: the lines after its echo, up to the next command's,
+# without the empty lines that end them. None for a command that was not run
+def printed_by(command, out):
+    lines = out.split('\n')
+    if '$ ' + command not in lines:
+        return None
+    printed = []
+    for line in lines[lines.index('$ ' + command) + 1:]:
+        if line.startswith('$ '):
+            break
+        printed.append(line)
+    while printed and not printed[-1]:
+        printed.pop()
+    return printed
+
+
 def expect_refused(args, line):
     status, out, err = run(*args)
     expect('%s: ended with %d and said %r, not with 1 and %r' % (' '.join(args), status, err, line),
@@ -181,11 +197,10 @@ def expect_about(what, screen, name, rows, active=False):
     expect('%s: the window "about" shows %r, not %r' % (what, shown, expected), shown == expected)
 
 
-# what about_check prints for a file, or with more arguments for a base whose slot holds that file
-def read_by_the_reader(path, *of_base):
+# what about_check prints for a file
+def read_by_the_reader(path):
     tool = os.path.join(tools, 'about_check')
-    p = subprocess.run([tool, path] + list(of_base), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                       timeout=60)
+    p = subprocess.run([tool, path], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
     return p.returncode, p.stdout.decode(errors='replace')
 
 
@@ -193,13 +208,14 @@ NOT_BAKED = 'the base %s is not baked yet: --bake=%s bakes it'
 NO_ABOUT = 'the base %s has no about that can be read in its slot %s'
 
 
-# the lines of a base's about, which the window "about" shows: about_check gives them for a base of the
-# name given whose slot holds the file
-def expect_lines(path, name, slot, lines):
-    status, said = read_by_the_reader(path, name, slot)
-    expected = ''.join(line + '\n' for line in lines)
-    expect('the lines of %s for the base %s in the slot %r are %r with %d, not %r'
-           % (path, name, slot, said, status, expected), (status, said) == (0, expected))
+# what the shell's :about prints for a name, with the options given before it: for a base of the root the
+# lines of its about, which the window "about" shows too
+def expect_said(name, lines, *options):
+    status, out, err = run(*options, '-n', '-c', ':about ' + name)
+    printed = printed_by(':about ' + name, out)
+    expect('%s :about %s printed %r and said %r with %d, not %r'
+           % (' '.join(options), name, printed, err, status, lines),
+           (status, printed, err) == (0, lines, ''))
 
 
 # what an about holds, read here line by line, as about_check prints it
@@ -220,8 +236,10 @@ def read_here(path):
 
 
 def about_scenario():
-    made = os.path.join(root, 'made', 'about')
-    write('made/about', '# matchable text 1\nattribute base made\nattribute engine_version 9.8.7\n'
+    made = os.path.join(root, 'bases', 'made', 'B', 'about')
+    write('bases/made/newest', 'B\n')
+    write('bases/made/A/about', about([('base', 'made'), ('engine_version', '0.0.1')]))
+    write('bases/made/B/about', '# matchable text 1\nattribute base made\nattribute engine_version 9.8.7\n'
           'attribute baked 2026-01-02T03:04:05Z\nmatchable basespec\n  names strings\n'
           '  property int8_t wall\n  property std::string sha256\n'
           'one  sha256="0a1b"\ntwo\nthree  wall=1  sha256="2c3d"\n')
@@ -234,21 +252,38 @@ def about_scenario():
 
     lines = ['base            made', 'engine_version  9.8.7', 'baked           2026-01-02T03:04:05Z', '',
              'one  sha256=0a1b', 'two', 'three  wall=1  sha256=2c3d']
-    expect_lines(made, 'made', 'B', lines)
+    expect_said('made', lines)
     expect('the lines made here differ from that: %r' % about_lines_here(made),
            about_lines_here(made) == lines)
-    expect_lines(made, 'made', '', [NOT_BAKED % ('made', 'made')])
 
-    write('made/attributes', '# matchable text 1\nattribute engine_version 9.8.7\n')
-    expect_lines(os.path.join(root, 'made', 'attributes'), 'made', 'A', ['engine_version  9.8.7'])
-    write('made/datasets', '# matchable text 1\nmatchable basespec\n  names strings\none\ntwo\n')
-    expect_lines(os.path.join(root, 'made', 'datasets'), 'made', 'A', ['one', 'two'])
+    os.makedirs(os.path.join(root, 'bases', 'unbaked'))
+    expect_said('unbaked', [NOT_BAKED % ('unbaked', 'unbaked')])
+    write('bases/attributes/newest', 'A\n')
+    write('bases/attributes/A/about', '# matchable text 1\nattribute engine_version 9.8.7\n')
+    expect_said('attributes', ['engine_version  9.8.7'])
+    write('bases/datasets/newest', 'A\n')
+    write('bases/datasets/A/about', '# matchable text 1\nmatchable basespec\n  names strings\none\ntwo\n')
+    expect_said('datasets', ['one', 'two'])
+    write('bases/two words/newest', 'A\n')
+    write('bases/two words/A/about', '# matchable text 1\nattribute engine_version 1.2.3\n')
+    expect_said('two words', ['engine_version  1.2.3'])
 
-    write('made/other', 'no matchable text\n')
-    for path in ('made/missing', 'made/other'):
-        status, said = read_by_the_reader(os.path.join(root, path))
-        expect('the reader gave %r with %d for %s' % (said, status, path), (status, said) == (0, ''))
-        expect_lines(os.path.join(root, path), 'made', 'A', [NO_ABOUT % ('made', 'A')])
+    write('bases/missing/newest', 'A\n')
+    os.makedirs(os.path.join(root, 'bases', 'missing', 'A'))
+    write('bases/other/newest', 'A\n')
+    write('bases/other/A/about', 'no matchable text\n')
+    for name in ('missing', 'other'):
+        status, said = read_by_the_reader(os.path.join(root, 'bases', name, 'A', 'about'))
+        expect('the reader gave %r with %d for %s' % (said, status, name), (status, said) == (0, ''))
+        expect_said(name, [NO_ABOUT % (name, 'A')])
+
+    names = ', '.join(sorted(os.listdir(os.path.join(root, 'bases'))))
+    for name in ('zzz', 'mad', 'bases/made'):
+        expect_said(name, ['the root has no base named %s: its bases are %s' % (name, names)])
+    status, out, err = run('-n', '-c', ':about', '-c', ':books')
+    expect(':about with no name printed %r and said %r' % (printed_by(':about', out), err),
+           printed_by(':about', out) == [] and err == '' and NOTHING_OPEN in out)
+    expect(':about wrote the base chosen last: %r' % chosen(), chosen() is None)
 
     if base:
         folder = os.path.join(root, 'bases', base)
@@ -258,7 +293,13 @@ def about_scenario():
         expect('the reader gave %r with %d for the about of %s, not %r'
                % (said, status, base, read_here(own)),
                status == 0 and said == read_here(own) and said.count('\n') > 12)
-        expect_lines(own, base, 'A', about_lines_here(own))
+        expect_said(base, about_lines_here(own))
+        status, out, err = run('-n', '-c', ':about ' + base, '-c', ':books')
+        expect(':about opened the base: %r' % out[-200:], status == 0 and NOTHING_OPEN in out)
+        expect_said('made', lines, '-l', base)
+        status, out, err = run('-l', base, '-n', '-c', ':about made', '-c', ':len')
+        expect('the open base did not stay open after :about of another: %r' % said_by(':len', out)[:2],
+               status == 0 and OPEN in out)
 
 
 def refusals():
@@ -326,6 +367,7 @@ def listed():
     status, out, err = run('-n', '-c', ':bases')
     expect(':bases in a root with no base said %r %r' % (out, err),
            said_by(':bases', out) == [NO_BASE_LINE] and err == '')
+    expect_said('zzz', ['the root has no base named zzz' + NO_BASE_YET])
 
     expected = make_bases()
     status, out, err = run('-n', '-c', ':bases')

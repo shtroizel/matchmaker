@@ -89,12 +89,13 @@ alone; `-h` lists every option
 
 `-l <base>` opens a base of the root for this start, by its name: `-l q` opens `<root>/bases/q`, the slot
 its file `newest` names. In the shell `:bases` lists the root's bases, each with when it was baked and
-the engine's version, and `:base <base>` opens one and keeps it as the base chosen last, the one line of
-`<root>/state/chosen`: a start with no `-l` opens that base. With no base open the window shows no book,
-and the terminal windows start at their matchmaker tab, where "bases" lists the root's bases as `:bases`
-does: arrow up and down select a base, and Return opens it and keeps it as the base chosen last. Under
-it "about" holds everything the `about` of the base selected says, its datasets too; arrow left and
-right move between the two windows, and "about" scrolls as the active one.
+the engine's version, `:about <base>` prints everything the `about` of one says, its datasets too, and
+`:base <base>` opens one and keeps it as the base chosen last, the one line of `<root>/state/chosen`: a
+start with no `-l` opens that base. With no base open the window shows no book, and the terminal windows
+start at their matchmaker tab, where "bases" lists the root's bases as `:bases` does: arrow up and down
+select a base, and Return opens it and keeps it as the base chosen last. Under it "about" holds what
+`:about` prints for the base selected; arrow left and right move between the two windows, and "about"
+scrolls as the active one.
 Run the installed matchmaker for the window's pictures
 
 ### the window's pictures

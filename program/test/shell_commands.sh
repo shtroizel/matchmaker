@@ -42,6 +42,7 @@ check '^Reading book \[0\]\.\.\.$' -c ':book 0'
 check '^index within parent: ' -c ':p 0 0 0 0'
 check "^\\* $base " -c ':bases'
 check "^the base $base is open$" -c ":base $base"
+check "^base  *$base$" -c ":about $base"
 check '^  ----> ' -c ':loc 0'
 check '^:go has nothing to open in this run$' -c ':go'
 check '^completion ([0-9]*) :$' -c '!the'
@@ -49,7 +50,7 @@ check '^       \[[0-9]*\], length\[[0-9]*\] :  .the. $' -c 'the'
 check '^       \[[0-9]*\]' -c ':bogus'
 
 for command in ':it' ':it 0' ':it x 1' ':it 0 x' ':pos' ':s' ':a' ':itl' ':itl x 1' ':e' ':e x' ':book' \
-    ':book x' ':p 0 0 0' ':p 0 0 0 0 0' ':p x 0 0 0' ':loc' ':loc x' ':base' ':help'
+    ':book x' ':p 0 0 0' ':p 0 0 0 0 0' ':p x 0 0 0' ':loc' ':loc x' ':base' ':about' ':help'
 do
     quiet "$command"
 done

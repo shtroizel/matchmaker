@@ -487,6 +487,17 @@ static void run_base(Shell & shell)
 }
 
 
+static void run_about(Shell & shell)
+{
+    if (shell.terms.size() < 2)
+        return;
+
+    for (std::string const & line : bases::about_lines(shell.line.substr(shell.terms[0].size() + 1)))
+        std::cout << line << "\n";
+    std::cout << std::flush;
+}
+
+
 static void run_go(Shell & shell)
 {
     Interface::Type const to = shell.terms.size() == 2 ? interface_named(shell.terms[1]) : Interface::nil;
@@ -568,6 +579,7 @@ PROPERTYx2_MATCHABLE(
     _cln_p,
     _cln_bases,
     _cln_base,
+    _cln_about,
     _cln_go,
     _cln_q,
     _cln_help
@@ -586,6 +598,7 @@ MATCHABLE_VARIANT_PROPERTY_VALUE(Command, _cln_loc, run, run_loc)
 MATCHABLE_VARIANT_PROPERTY_VALUE(Command, _cln_p, run, run_p)
 MATCHABLE_VARIANT_PROPERTY_VALUE(Command, _cln_bases, run, run_bases)
 MATCHABLE_VARIANT_PROPERTY_VALUE(Command, _cln_base, run, run_base)
+MATCHABLE_VARIANT_PROPERTY_VALUE(Command, _cln_about, run, run_about)
 MATCHABLE_VARIANT_PROPERTY_VALUE(Command, _cln_go, run, run_go)
 MATCHABLE_VARIANT_PROPERTY_VALUE(Command, _cln_q, run, run_q)
 MATCHABLE_VARIANT_PROPERTY_VALUE(Command, _cln_help, run, run_help)
@@ -611,6 +624,9 @@ MATCHABLE_VARIANT_PROPERTY_VALUES(
 MATCHABLE_VARIANT_PROPERTY_VALUES(Command, _cln_bases, usage, {"", "to list the bases of the root"})
 MATCHABLE_VARIANT_PROPERTY_VALUES(
     Command, _cln_base, usage, {"<base>", "to open a base, at later starts too"}
+)
+MATCHABLE_VARIANT_PROPERTY_VALUES(
+    Command, _cln_about, usage, {"<base>", "to show everything a base's about says"}
 )
 MATCHABLE_VARIANT_PROPERTY_VALUES(Command, _cln_q, usage, {"", "to quit"})
 MATCHABLE_VARIANT_PROPERTY_VALUES(Command, _cln_help, usage, {"", "to toggle help"})

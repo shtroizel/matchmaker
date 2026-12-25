@@ -123,6 +123,10 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   `about` that can be read, say so in one line. Arrow left and right move between the two windows, and
   as the active one "about" scrolls with arrow up and down, page up and down, home and end
   (bases_window_about, bases_window_own_about, bases_about)
+- `:about <base>` in the shell prints the whole `about` of a base of the root, the open one or another,
+  in the lines the terminal window "about" holds. It opens nothing and leaves the base chosen last as
+  it is. A name the root has no base for says the line `:base` says for it (bases_about,
+  shell_each_command, shell_help_lists_each_command)
 - `-Dtest_base=<a base's folder>` in the program's CMake, as `<root>/bases/q`: the base the root's tests
   open. A test that opens it works in a root of its own, where that folder is linked into `bases`, and
   opens it by its name (run_test.sh's `loads`)

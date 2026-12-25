@@ -62,6 +62,9 @@ namespace bases
     // not baked yet, and one whose slot has no about that can be read, say so in one line
     std::vector<std::string> about_lines(Base const & base);
 
+    // about_lines() of the base named. A name the root has no base for says so in the line open() gives
+    std::vector<std::string> about_lines(std::string const & name);
+
     // Opens the base named, the slot its newest names, in place of the one open. Gives what is wrong, or
     // nothing. A name the root has no base for, and a base not baked yet, leave the open one open
     std::string open(std::string const & name);

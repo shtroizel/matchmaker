@@ -130,11 +130,11 @@ if(test_base)
 endif()
 
 # bases_<scenario>: the bases of a root, in a root of the scenario's own (bases_check.py): what -l takes
-# and refuses, what :bases says of each base, a base chosen last that is gone, and what the reader of a
-# slot's file about gives, with the lines the window "about" shows of it. With the tests' base: -l opens
-# a base by its name and leaves the base chosen last as it is, :base opens one and writes it as chosen, a
-# start that names none opens the one chosen, a base that doesn't open is said in one line, and the
-# reader gives what the base's own about holds
+# and refuses, what :bases says of each base, a base chosen last that is gone, what the reader of a
+# slot's file about gives, and what :about prints for each kind of base and for a name that is none. With
+# the tests' base: -l opens a base by its name and leaves the base chosen last as it is, :base opens one
+# and writes it as chosen, a start that names none opens the one chosen, a base that doesn't open is said
+# in one line, the reader gives what the base's own about holds, and :about prints it whole
 set(bases_scenarios refusals listed chosen_gone)
 foreach(scenario ${bases_scenarios})
     root_test(writes bases_${scenario} ${python} ${tools}/bases_check.py ${scenario})

@@ -49,6 +49,16 @@ namespace
     {
         return "the base " + name + " is not baked yet: --bake=" + name + " bakes it";
     }
+
+
+    std::string no_base_named(std::string const & name, std::vector<bases::Base> const & found)
+    {
+        std::string names;
+        for (bases::Base const & base : found)
+            names += (names.empty() ? "" : ", ") + base.name;
+        return "the root has no base named " + name +
+               (names.empty() ? ", and no base yet: --bake=<base> bakes one" : ": its bases are " + names);
+    }
 }
 
 
@@ -174,6 +184,18 @@ std::vector<std::string> bases::about_lines(Base const & base)
 }
 
 
+std::vector<std::string> bases::about_lines(std::string const & name)
+{
+    std::vector<Base> const found = all();
+    auto const named = std::find_if(
+        found.begin(), found.end(), [&name](Base const & base) { return base.name == name; }
+    );
+    if (named == found.end())
+        return {no_base_named(name, found)};
+    return about_lines(*named);
+}
+
+
 std::string bases::open(std::string const & name)
 {
     return open(name, matchmaker::set_library);
@@ -185,13 +207,7 @@ std::string bases::open(std::string const & name, std::function<char const * (ch
     fs::path const base_dir = program_root() / "bases" / name;
     std::error_code ec;
     if (!names_a_base(name) || !fs::is_directory(base_dir, ec))
-    {
-        std::string names;
-        for (Base const & base : all())
-            names += (names.empty() ? "" : ", ") + base.name;
-        return "the root has no base named " + name +
-               (names.empty() ? ", and no base yet: --bake=<base> bakes one" : ": its bases are " + names);
-    }
+        return no_base_named(name, all());
     std::string const slot = newest_slot(base_dir);
     if (slot.empty())
         return not_baked(name);

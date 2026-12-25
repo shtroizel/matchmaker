@@ -13,5 +13,6 @@
 { use  :p <b> <ch> <p> <w>        show a word's parent and index within parent}
 { use  :bases                     to list the bases of the root               }
 { use  :base <base>               to open a base, at later starts too         }
+{ use  :about <base>              to show everything a base's about says      }
 { use  :q                         to quit                                     }
 { use  :help                      to toggle help                              }
