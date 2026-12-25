@@ -103,9 +103,11 @@ std::vector<bases::Base> bases::all()
 }
 
 
-std::vector<std::string> bases::lines()
+std::vector<std::string> bases::lines(std::vector<Base> const & found)
 {
-    std::vector<Base> const found = all();
+    if (found.empty())
+        return {"the root has no base yet: --bake=<base> bakes one"};
+
     std::string const open_now = opened();
     std::size_t widest{0};
     for (Base const & base : found)
@@ -137,6 +139,12 @@ std::vector<std::string> bases::lines()
 
 std::string bases::open(std::string const & name)
 {
+    return open(name, matchmaker::set_library);
+}
+
+
+std::string bases::open(std::string const & name, std::function<char const * (char const *)> const & load)
+{
     fs::path const base_dir = program_root() / "bases" / name;
     std::error_code ec;
     if (!names_a_base(name) || !fs::is_directory(base_dir, ec))
@@ -152,7 +160,7 @@ std::string bases::open(std::string const & name)
         return "the base " + name + " is not baked yet: --bake=" + name + " bakes it";
 
     fs::path const library = base_dir / slot / "lib" / "matchmaker" / "libmatchmaker.so";
-    char const * const error = matchmaker::set_library(library.c_str());
+    char const * const error = load(library.c_str());
     if (error != nullptr)
         return "the base " + name + " doesn't open: " + error;
     return {};

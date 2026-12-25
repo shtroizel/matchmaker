@@ -90,7 +90,7 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   it, is installed into `<root>/tests` and starts the installed program, `bin/matchmaker` of the root
   it starts in. The tools are built with the program and installed into `<root>/tests/tools`. A test
   that starts an interface, which saves its settings into its root, gets a root of its own. The tests
-  have labels, which `--test=<label>` takes: `tests`, `options`, `shell`, `common`, `terminal`,
+  have labels, which `--test=<label>` takes: `tests`, `options`, `shell`, `common`, `bases`, `terminal`,
   `window` and `settings`. A test that needs `pyte` or `Xvfb` and finds none says what it needs and
   counts as not run. The tests that need the source tree stay ctest tests of the program's build
   folder, and what one of them starts of a build is what that build installed
@@ -108,6 +108,13 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   one whose slot has no `about` shows its name alone. A base opened in the shell while the terminal
   windows or the window are set aside is the one they go on with (bases tests, curses_base_from_shell,
   curses_base_closed_in_shell, window_base_from_shell)
+- The terminal window "bases", on the matchmaker tab of the terminal windows. It lists the root's bases
+  with the lines `:bases` prints, the base selected in its first row, and in a root with no base the
+  line that says so. Arrow up and down move the selection, and Return opens the base selected and
+  writes it as the base chosen last. A base that is not baked yet or doesn't open says why under the
+  lines, with the line `-l` and `:base` say, until the selection moves. The window reads the bases when
+  its tab opens, and its mark follows a base that the shell or the window opens or closes
+  (bases_window tests)
 - `-Dtest_base=<a base's folder>` in the program's CMake, as `<root>/bases/q`: the base the root's tests
   open. A test that opens it works in a root of its own, where that folder is linked into `bases`, and
   opens it by its name (run_test.sh's `loads`)
@@ -641,6 +648,9 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   `<root>/bases/<name>/newest`
 - `-Dtest_library=<libmatchmaker.so>` in the program's CMake: `-Dtest_base` names the tests' base by its
   folder. A build folder that kept the option says so once and drops it
+- The terminal window "search location", with the folder typed into it and its search for libraries
+  under that folder: the window "bases" lists the bases of the root, and a library opens as a base of the
+  root
 - completable, diggable: the build script of each, last `program/scripts/build_and_install.py`:
   build_and_install.py builds the program into the root. Gone with it are its `-b` and `-i`, its `-c`,
   which named the system's clang, and the `sudo` it installed with into a folder it couldn't write. Its

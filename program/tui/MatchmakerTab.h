@@ -8,7 +8,7 @@
 GROW_MATCHABLE(Tab, matchmaker)
 
 /**
- * MatchmakerTab manages windows used for the dynamic loading of matchmaker dictionaries
+ * MatchmakerTab manages the windows that list the bases of the program's root and open one
  */
 class MatchmakerTab : public AbstractTab
 {

@@ -91,7 +91,8 @@ alone; `-h` lists every option
 its file `newest` names. In the shell `:bases` lists the root's bases, each with when it was baked and
 the engine's version, and `:base <base>` opens one and keeps it as the base chosen last, the one line of
 `<root>/state/chosen`: a start with no `-l` opens that base. With no base open the window shows no book,
-and the terminal windows start at their matchmaker tab: type a folder there and choose a library in it.
+and the terminal windows start at their matchmaker tab, where "bases" lists the root's bases as `:bases`
+does: arrow up and down select a base, and Return opens it and keeps it as the base chosen last.
 Run the installed matchmaker for the window's pictures
 
 ### the window's pictures

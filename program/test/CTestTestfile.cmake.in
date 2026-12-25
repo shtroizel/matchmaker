@@ -151,6 +151,27 @@ foreach(scenario ${bases_scenarios})
     set_tests_properties(bases_${scenario} PROPERTIES TIMEOUT 120 LABELS bases)
 endforeach()
 
+# bases_window_<scenario>: the terminal window "bases", in a terminal of the driver's (bases_check.py). It
+# lists the root's bases as :bases prints them, the one selected in its first row, and says so in a root
+# with none; a base not baked yet and one that doesn't open say why under the lines, and neither is
+# written as chosen. With the tests' base: Return opens the base selected and writes it as the base chosen
+# last, which the next start opens, and a base that closes in the shell is marked no longer
+if(ncurses)
+    root_test(writes bases_window_listed ${python} ${tools}/bases_check.py window_listed)
+    set(bases_window_tests bases_window_listed)
+    if(test_base)
+        foreach(scenario opens follows_shell)
+            root_test(loads bases_window_${scenario}
+                ${python} ${tools}/bases_check.py window_${scenario} ${base_name}
+            )
+            list(APPEND bases_window_tests bases_window_${scenario})
+        endforeach()
+    endif()
+    set_tests_properties(${bases_window_tests} PROPERTIES
+        TIMEOUT 600 SKIP_RETURN_CODE 77 LABELS "bases;terminal"
+    )
+endif()
+
 # an argument that is no option stops the program, which names it
 root_test(reads bad_option
     sh -c "out=$(bin/matchmaker --bogus 2>&1); rc=$?; echo \"$out\";
@@ -318,36 +339,37 @@ if(ncurses AND test_base)
             "text:\\" key:DOWN text:, "wait:enter shell mode" text:, key:ESC
     )
 
-    # a library that stops loading leaves the one loaded before: the folder searched is the test's own,
-    # libs in the root it starts in, and typed from there, so that the window has room for the library's
-    # name wherever the root lies
+    # a base whose library stops loading leaves nothing open when it is opened again, and the shell reads
+    # a book of nothing. The base is the test's own, made once the program runs and listed when the tab
+    # opens again: the tests' library, linked into a slot
     get_filename_component(test_library_dir "${test_library}" DIRECTORY)
     root_test(writes curses_book_after_failed_load
         ${curses_driver} bin/matchmaker --tui-only --
-            "sh:mkdir libs && ln -s ${test_library_dir}/*.so libs/"
-            "wait:search location" text:libs key:TAB wait:libmatchmaker.so key:RET "wait:Completion \\("
-            "sh:ln -sf /dev/null libs/libmatchmaker.so"
-            key:SHIFT_LEFT key:SHIFT_LEFT "wait:search location" key:RET
+            "wait:> bases <" "sh:mkdir -p bases/own/A/lib/matchmaker && echo A > bases/own/newest"
+            "sh:ln -s ${test_library_dir}/*.so bases/own/A/lib/matchmaker/"
+            key:SHIFT_RIGHT "wait:> Settings <" key:SHIFT_LEFT "wait:^.  own " key:RET
+            "wait:Completion \\(" "sh:ln -sf /dev/null bases/own/A/lib/matchmaker/libmatchmaker.so"
+            key:SHIFT_LEFT key:SHIFT_LEFT "wait:^.\\* own " key:RET "wait:the base own doesn.t open: "
             text:$ "wait:enter :help" "text::book 0" key:RET "wait:Reading book" text::q key:RET
     )
     # a base opened in the shell is the one the terminal windows go on with
     root_test(loads curses_base_from_shell
         ${curses_driver} bin/matchmaker --tui-only --
-            "wait:search location" key:F2 "wait:matchmaker \\(0\\) \\{ enter :help"
+            "wait:> bases <" key:F2 "wait:matchmaker \\(0\\) \\{ enter :help"
             "text::base ${base_name}" key:RET "wait:^the base ${base_name} is open$"
             "text::go words" key:RET "wait:Completion \\(" key:ESC
     )
     # a base opened in the shell and then one that doesn't open: nothing is open, and the terminal windows
-    # come back at their matchmaker tab, where a library is chosen
+    # come back at their matchmaker tab, where the bases are listed and none is marked
     root_test(loads curses_base_closed_in_shell
         ${curses_driver} bin/matchmaker --tui-only --
             "sh:mkdir -p bases/broken/A/lib/matchmaker && echo A > bases/broken/newest"
             "sh:ln -s /dev/null bases/broken/A/lib/matchmaker/libmatchmaker.so"
-            "wait:search location" key:F2 "wait:matchmaker \\(0\\) \\{ enter :help"
+            "wait:> bases <" key:F2 "wait:matchmaker \\(0\\) \\{ enter :help"
             "text::base ${base_name}" key:RET "wait:^the base ${base_name} is open$"
             "text::base broken" key:RET "wait:^the base broken doesn.t open: "
-            "text::go words" key:RET text:../../tools/partial_library key:TAB wait:libmatchmaker.so
-            key:ESC
+            "text::go words" key:RET text:, "wait:toggle help"
+            "expect:*:^.  broken" "expect:*:^.  ${base_name} " key:ESC
     )
     list(APPEND terminal_tests
         curses_without_a_display curses_go_lists curses_help_lists_go curses_delete_from_other_window
@@ -357,11 +379,14 @@ if(ncurses AND test_base)
 endif()
 
 if(ncurses)
-    # the folder is typed from the test's root, tests/<test>/work, for the same reason
+    # a library that holds a part of the interface doesn't open, and nothing is open after it. The base
+    # that holds it is the test's own, made once the program runs and listed when the tab opens again
     root_test(writes curses_partial_library_unloads
         ${curses_driver} bin/matchmaker --tui-only --
-            "wait:search location" text:../../tools/partial_library key:TAB
-            wait:libmatchmaker.so key:RET
+            "wait:> bases <" "sh:mkdir -p bases/partial/A/lib/matchmaker && echo A > bases/partial/newest"
+            "sh:ln -s ${tools}/partial_library/libmatchmaker.so bases/partial/A/lib/matchmaker/"
+            key:SHIFT_RIGHT "wait:> Settings <" key:SHIFT_LEFT "wait:^.  partial " key:RET
+            "wait:the base partial doesn.t open: "
             text:$ "wait:enter :help" "expect:*:matchmaker \\(0\\)" text::q key:RET
     )
     list(APPEND terminal_tests curses_partial_library_unloads)

@@ -10,9 +10,8 @@
 class IndicatorWindow;
 class TabDescriptionWindow;
 class AccessHelpWindow;
+class BasesWindow;
 class MatchmakerHelpWindow;
-class MatchmakerLocationWindow;
-class MatchmakerSelectionWindow;
 
 /**
  * MatchmakerTabAgent constructs and provides access to MatchmakerTab
@@ -32,7 +31,6 @@ private:
 
     std::shared_ptr<AccessHelpWindow> access_help_win;
     std::shared_ptr<MatchmakerHelpWindow> help_win;
-    std::shared_ptr<MatchmakerSelectionWindow> mm_sel_win;
-    std::shared_ptr<MatchmakerLocationWindow> mm_loc_win;
+    std::shared_ptr<BasesWindow> bases_win;
     std::shared_ptr<MatchmakerTab> matchmaker_tab;
 };

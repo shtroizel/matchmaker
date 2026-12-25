@@ -463,10 +463,7 @@ static void run_loc(Shell & shell)
 
 static void run_bases(Shell &)
 {
-    std::vector<std::string> const lines = bases::lines();
-    if (lines.empty())
-        std::cout << "the root has no base yet: --bake=<base> bakes one\n";
-    for (std::string const & line : lines)
+    for (std::string const & line : bases::lines(bases::all()))
         std::cout << line << "\n";
     std::cout << std::flush;
 }

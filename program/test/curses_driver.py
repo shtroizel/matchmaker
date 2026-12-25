@@ -68,10 +68,25 @@ ADDR_NO_RANDOMIZE = 0x0040000  # ThreadSanitizer builds fail with full ASLR on n
 TIMEOUT = 120
 
 
+# pyte's screen and stream with REP, which pyte leaves out: the character drawn last, so many times more.
+# ncurses sends it to an xterm for a run of one character, blanks among them
+class Screen(pyte.Screen):
+    def draw(self, data):
+        self.drawn_last = data[-1:]
+        super().draw(data)
+
+    def repeat(self, count=1):
+        super().draw(self.drawn_last * count)
+
+
+class Stream(pyte.Stream):
+    csi = dict(pyte.Stream.csi, b='repeat')
+
+
 class Session:
     def __init__(self, argv):
-        self.screen = pyte.Screen(COLS, ROWS)
-        self.stream = pyte.Stream(self.screen)
+        self.screen = Screen(COLS, ROWS)
+        self.stream = Stream(self.screen)
         self.open = True
         self.pid, self.fd = pty.fork()
         if self.pid == 0:

@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
 
 '''
-The bases of a root: what -l takes, what the shell's :bases and :base say and do, and the base chosen
-last, the one line of <root>/state/chosen. Started in a root that holds the program as bin/matchmaker and
-is the scenario's to write, the root a test that writes or loads gets.
+The bases of a root: what -l takes, what the shell's :bases and :base say and do, what the terminal window
+"bases" shows and does, and the base chosen last, the one line of <root>/state/chosen. Started in a root
+that holds the program as bin/matchmaker and is the scenario's to write, the root a test that writes or
+loads gets.
 
 usage: bases_check.py <scenario> [<base>]
 
 A scenario that opens a base is given the name of one the root holds, the tests' base. Every run goes
-without a display and reads no input. Prints each problem, then the number of problems.
+without a display. A window scenario runs the program in a terminal of the tests' driver, which lies
+beside this script, and reads the screens the driver shows; every other run reads no input. Prints each
+problem, then the number of problems. When the driver could not run it says what the driver needs and
+exits with 77, as the driver did.
 '''
 
 import os
+import re
 import subprocess
 import sys
 
@@ -20,11 +25,14 @@ base = sys.argv[2] if len(sys.argv) > 2 else ''
 root = os.getcwd()
 program = os.path.join(root, 'bin', 'matchmaker')
 chosen_file = os.path.join(root, 'state', 'chosen')
+tools = os.path.dirname(os.path.abspath(__file__))
 problems = []
 
 NOTHING_OPEN = 'The number of books in the library is: 0\n'
 OPEN = 'letter terms begin at index'
 NO_BASE_YET = ', and no base yet: --bake=<base> bakes one'
+TITLE = '> bases <'
+COMPLETION = 'Completion \\('
 
 
 def run(*args):
@@ -38,6 +46,51 @@ def run(*args):
 def expect(what, condition):
     if not condition:
         problems.append(what)
+
+
+def finish():
+    for problem in problems:
+        print(problem)
+    print(len(problems), 'problems')
+    sys.exit(1 if problems else 0)
+
+
+# Runs the program in a terminal of the driver's and gives the screens its show steps printed, each a list
+# of rows. A run the driver fails ends the check
+def drive(options, steps):
+    env = dict(os.environ)
+    env.pop('DISPLAY', None)
+    command = [sys.executable, os.path.join(tools, 'curses_driver.py'), program] + options + ['--'] + steps
+    try:
+        p = subprocess.run(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=250)
+    except subprocess.TimeoutExpired:
+        problems.append(' '.join(options + steps) + ': the driver never ended')
+        finish()
+    out = p.stdout.decode(errors='replace')
+    if p.returncode == 77:
+        print(out, end='')
+        sys.exit(77)
+    if p.returncode != 0:
+        problems.append(' '.join(options + steps) + ': ' + out)
+        finish()
+    rows = out.split('\n')[:-1]
+    shows = steps.count('show')
+    return [rows[i * len(rows) // shows:(i + 1) * len(rows) // shows] for i in range(shows)]
+
+
+# The window "bases" on a screen: its first rows are the lines given, and the rows under them hold the
+# text the pattern matches, across as many rows as it takes, or nothing
+def expect_window(what, screen, lines, said=''):
+    top = [i for i, row in enumerate(screen) if TITLE in row]
+    if len(top) != 1:
+        problems.append(what + ': the screen shows no window "bases":\n' + '\n'.join(screen))
+        return
+    inside = [row[1:-1] for row in screen[top[0] + 1:-1]]
+    listed = [row.rstrip() for row in inside[:len(lines)]]
+    under = ''.join(inside[len(lines):]).strip()
+    expect('%s: the window lists %r, not %r' % (what, listed, lines), listed == lines)
+    expect('%s: under its lines the window says %r, which is not %r' % (what, under, said),
+           re.fullmatch(said, under) is not None)
 
 
 def write(path, text):
@@ -81,7 +134,7 @@ def about(attributes):
 
 # what about_check prints for a file
 def read_by_the_reader(path):
-    tool = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'about_check')
+    tool = os.path.join(tools, 'about_check')
     p = subprocess.run([tool, path], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
     return p.returncode, p.stdout.decode(errors='replace')
 
@@ -165,11 +218,11 @@ def refusals():
     expect('a base that did not open was written as chosen: %r' % chosen(), chosen() is None)
 
 
-def listed():
-    status, out, err = run('-n', '-c', ':bases')
-    expect(':bases in a root with no base said %r %r' % (out, err),
-           said_by(':bases', out) == ['the root has no base yet: --bake=<base> bakes one'] and err == '')
+NO_BASE_LINE = 'the root has no base yet: --bake=<base> bakes one'
 
+
+# makes bases of each kind, and what is no base beside them, and gives the lines :bases prints for them
+def make_bases():
     os.makedirs(os.path.join(root, 'bases', 'unbaked'))
     os.makedirs(os.path.join(root, 'bases', '.hidden'))
     write('bases/note', 'a file is no base\n')
@@ -185,11 +238,19 @@ def listed():
                                         ('baked', '2025-06-07T08:09:10Z')]))
     write('bases/old/newest', 'A\n')
     write('bases/old/A/about', about([('engine_version', '4.1.0')]))
-    expected = ['  bare',
-                '  old      engine 4.1.0',
-                '  plain    baked 2025-06-07T08:09:10Z  engine 1.2.3',
-                '  told     baked 2026-01-02T03:04:05Z  engine 9.8.7  debug',
-                '  unbaked  not baked']
+    return ['  bare',
+            '  old      engine 4.1.0',
+            '  plain    baked 2025-06-07T08:09:10Z  engine 1.2.3',
+            '  told     baked 2026-01-02T03:04:05Z  engine 9.8.7  debug',
+            '  unbaked  not baked']
+
+
+def listed():
+    status, out, err = run('-n', '-c', ':bases')
+    expect(':bases in a root with no base said %r %r' % (out, err),
+           said_by(':bases', out) == [NO_BASE_LINE] and err == '')
+
+    expected = make_bases()
     status, out, err = run('-n', '-c', ':bases')
     expect(':bases said %r %r, not %r' % (said_by(':bases', out), err, expected),
            said_by(':bases', out) == expected and err == '' and status == 0)
@@ -294,6 +355,74 @@ def stays_open():
            status == 1 and out == '' and err.startswith('the base broken doesn\'t open: '))
 
 
+# the window lists what :bases prints, with the base selected in its first row, and says under the lines
+# why a base doesn't open, until the selection moves
+def window_listed():
+    screens = drive(['--tui-only'], ['wait:' + TITLE, 'show', 'key:RET', 'key:DOWN', 'show', 'key:ESC'])
+    expect_window('in a root with no base', screens[0], [NO_BASE_LINE])
+    expect_window('after Return and Down in a root with no base', screens[1], [NO_BASE_LINE])
+
+    lines = make_bases()
+    status, out, err = run('-n', '-c', ':bases')
+    expect(':bases said %r, not %r' % (said_by(':bases', out), lines), said_by(':bases', out) == lines)
+    screens = drive(['--tui-only'],
+                    ['wait:' + TITLE, 'show', 'key:DOWN', 'key:DOWN', 'show'] + ['key:DOWN'] * 4 +
+                    ['show', 'key:RET', 'wait:is not baked yet', 'show'] + ['key:UP'] * 6 +
+                    ['show', 'key:RET', 'wait:doesn.t open: ', 'show', 'key:DOWN', 'show',
+                     'text:,', 'wait:toggle help', 'show', 'key:ESC'])
+    expect_window('at its opening', screens[0], lines)
+    expect_window('two down', screens[1], lines[2:])
+    expect_window('down past the last base', screens[2], lines[-1:])
+    expect_window('after Return on a base not baked yet', screens[3], lines[-1:],
+                  re.escape('the base unbaked is not baked yet: --bake=unbaked bakes it'))
+    expect_window('up past the first base', screens[4], lines)
+    library = os.path.join(root, 'bases', 'bare', 'A', 'lib', 'matchmaker', 'libmatchmaker.so')
+    expect_window('after Return on a base whose slot has no library', screens[5], lines,
+                  re.escape('the base bare doesn\'t open: ' + library) + ': .+')
+    expect_window('one down after it', screens[6], lines[1:])
+    help_shown = '\n'.join(screens[7])
+    expect('the help has no line for Return on a base:\n' + help_shown,
+           re.search('open the selected base   Return', help_shown) is not None)
+    expect('the help speaks of a search or a dictionary still:\n' + help_shown,
+           re.search('search|dictionary', help_shown) is None)
+    expect('a base that did not open was written as chosen: %r' % chosen(), chosen() is None)
+
+
+# Return opens the base selected and writes it as the base chosen last, which the next start opens
+def window_opens():
+    back = ['key:SHIFT_LEFT', 'key:SHIFT_LEFT', 'wait:' + TITLE, 'show', 'key:ESC']
+    screens = drive(['--tui-only'], ['wait:' + TITLE, 'show', 'key:RET', 'wait:' + COMPLETION] + back)
+    expect_window('at a first start', screens[0], [own_line(' ', len(base))])
+    expect_window('with the base opened there', screens[1], [own_line('*', len(base))])
+    expect('the base chosen last is %r' % chosen(), chosen() == base + '\n')
+    expect('state holds %r' % os.listdir(os.path.join(root, 'state')),
+           os.listdir(os.path.join(root, 'state')) == ['chosen'])
+
+    screens = drive(['--tui-only'], ['wait:' + COMPLETION] + back)
+    expect_window('at a start with the base chosen', screens[0], [own_line('*', len(base))])
+
+
+# the mark is where the open base is: a base that closes in the shell is marked no longer
+def window_follows_shell():
+    write('bases/broken/newest', 'A\n')
+    os.makedirs(os.path.join(root, 'bases', 'broken', 'A', 'lib', 'matchmaker'))
+    os.symlink('/dev/null', os.path.join(root, 'bases', 'broken', 'A', 'lib', 'matchmaker',
+                                         'libmatchmaker.so'))
+    width = max(len(base), len('broken'))
+
+    def lines(mark):
+        return [line for name, line in sorted([(base, own_line(mark, width)), ('broken', '  broken')])]
+
+    screens = drive(['-l', base, '--tui-only'],
+                    ['wait:' + COMPLETION, 'key:SHIFT_LEFT', 'key:SHIFT_LEFT', 'wait:' + TITLE, 'show',
+                     'text:$', 'wait:enter :help', 'text::base broken', 'key:RET',
+                     'wait:^the base broken doesn.t open: ', 'text::go words', 'key:RET',
+                     'text:,', 'wait:toggle help', 'text:,', 'show', 'key:ESC'])
+    expect_window('with the base open', screens[0], lines('*'))
+    expect_window('with the base closed in the shell', screens[1], lines(' '))
+    expect('the base chosen last is %r' % chosen(), chosen() is None)
+
+
 {
     'about': about_scenario,
     'refusals': refusals,
@@ -302,8 +431,8 @@ def stays_open():
     'opens': opens,
     'chosen': chosen_scenario,
     'stays_open': stays_open,
+    'window_listed': window_listed,
+    'window_opens': window_opens,
+    'window_follows_shell': window_follows_shell,
 }[scenario]()
-for problem in problems:
-    print(problem)
-print(len(problems), 'problems')
-sys.exit(1 if problems else 0)
+finish()

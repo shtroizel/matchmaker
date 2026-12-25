@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <functional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -51,14 +52,19 @@ namespace bases
     // the root's bases in the order of their names
     std::vector<Base> all();
 
-    // one line for each base of the root: a mark for the open one, the name, when it was baked, the
+    // one line for each of the bases given: a mark for the open one, the name, when it was baked, the
     // engine's version, and debug for a debug bake. A base not baked yet says so, and one whose slot has
-    // no about shows its name alone
-    std::vector<std::string> lines();
+    // no about shows its name alone. For no base, the one line that says the root has none yet
+    std::vector<std::string> lines(std::vector<Base> const & found);
 
     // Opens the base named, the slot its newest names, in place of the one open. Gives what is wrong, or
     // nothing. A name the root has no base for, and a base not baked yet, leave the open one open
     std::string open(std::string const & name);
+
+    // open() with the caller's own way to load, as one that draws while the library loads: load is handed
+    // the library of a base that has one, and gives the loader's error or nothing, as
+    // matchmaker::set_library() does
+    std::string open(std::string const & name, std::function<char const * (char const *)> const & load);
 
     // the name of the open base, empty when none is open or the open library lies in no base of the root
     std::string opened();

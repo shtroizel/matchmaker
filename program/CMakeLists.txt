@@ -121,6 +121,7 @@ if(ncurses)
         tui/AccessHelpWindow.cpp
         tui/AntonymWindow.cpp
         tui/AttributeWindow.cpp
+        tui/BasesWindow.cpp
         tui/CompletionHelpWindow.cpp
         tui/CompletionTab.cpp
         tui/CompletionTabAgent.cpp
@@ -130,8 +131,6 @@ if(ncurses)
         tui/InputWindow.cpp
         tui/LengthCompletionWindow.cpp
         tui/MatchmakerHelpWindow.cpp
-        tui/MatchmakerLocationWindow.cpp
-        tui/MatchmakerSelectionWindow.cpp
         tui/MatchmakerTab.cpp
         tui/MatchmakerTabAgent.cpp
         tui/OrdinalSummationWindow.cpp
