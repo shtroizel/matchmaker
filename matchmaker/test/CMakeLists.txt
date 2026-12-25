@@ -1761,7 +1761,7 @@ set_tests_properties(mini_toolchain PROPERTIES
 )
 
 # mini_program_toolchain: the pinned toolchain built the program mini_build installed into its root, and
-# mini_program_library starts that program on the library mini_build installed
+# mini_program_library starts that program on the base mini_build baked, by the base's name
 add_test(
     NAME mini_program_toolchain
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/toolchain_check.py ${MINI_TOOLCHAIN_DIR}
@@ -1769,8 +1769,7 @@ add_test(
 )
 add_test(
     NAME mini_program_library
-    COMMAND ${IN_NEWEST} ${MINI_BUILD}/root/bin/matchmaker
-            -l ${MINI_BASE}/NEWEST/lib/matchmaker/libmatchmaker.so -n -c :len
+    COMMAND ${MINI_BUILD}/root/bin/matchmaker -l all -n -c :len
 )
 set_tests_properties(mini_program_library PROPERTIES
     PASS_REGULAR_EXPRESSION "letter terms begin at index"

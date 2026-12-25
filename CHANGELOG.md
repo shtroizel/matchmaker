@@ -94,6 +94,23 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   `window` and `settings`. A test that needs `pyte` or `Xvfb` and finds none says what it needs and
   counts as not run. The tests that need the source tree stay ctest tests of the program's build
   folder, and what one of them starts of a build is what that build installed
+- `-l <base>` in the program opens a base of its root by the base's name, the name of its folder in
+  `<root>/bases`: the slot the base's file `newest` names. A start that can't open it says why in one
+  line and ends with 1: the root has no base of that name, with the names of the bases it has, the base
+  is not baked yet, or its library doesn't open (bases_opens, bases_refusals)
+- The base chosen last. `:base <base>` in the shell opens a base of the root and writes its name as the
+  one line of `<root>/state/chosen`, written beside its place and moved onto it; a start that names no
+  base opens that one, and a first start opens none. `-l` is for the one start and leaves the file as it
+  is. A start whose chosen base is gone or doesn't open says so in one line and goes on with no base
+  open. A name `:base` can't open leaves the open base open. `:bases` lists the root's bases, one line
+  each from the `about` of its newest slot: its name, when it was baked, the engine's version, and
+  `debug` for a debug bake, with `*` before the open one; a base with no slot yet is `not baked`, and
+  one whose slot has no `about` shows its name alone. A base opened in the shell while the terminal
+  windows or the window are set aside is the one they go on with (bases tests, curses_base_from_shell,
+  curses_base_closed_in_shell, window_base_from_shell)
+- `-Dtest_base=<a base's folder>` in the program's CMake, as `<root>/bases/q`: the base the root's tests
+  open. A test that opens it works in a root of its own, where that folder is linked into `bases`, and
+  opens it by its name (run_test.sh's `loads`)
 - A guard that tests start installed files alone. tests_start_installed, a test of a root, reads the
   root's own tests and fails when one names a file of the build folder that wrote them,
   or starts another way than through the root's `tools/run_test.sh` under its own name.
@@ -579,9 +596,9 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   `matchmaker/scripts/build_and_install.py`. The library and completable build and install what they
   did
 - completable and diggable open their matchmaker library at run time, always, and build with no
-  matchmaker installed. `-l <library>` opens one at start: completable then starts at its completion
+  matchmaker installed. `-l` opens one at start: completable then starts at its completion
   tab, and without it at its matchmaker tab, where a library is chosen. diggable takes `-l` beside
-  FLTK's own options. The tests that need a library load the one `-Dtest_library` names
+  FLTK's own options. The tests that need a library open the base `-Dtest_base` names
 - completable and diggable are built by one CMake project, `program/CMakeLists.txt`, at C++20 (diggable
   was C++17) and the repository's version, with the shell, the terminal windows and the window as
   three libraries. `-Dncurses=OFF` leaves out the terminal windows and `-Dfltk=OFF` the window, in
@@ -618,6 +635,12 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   everything once on its next `-r`, since its commands name the library's folder by another path
 
 ### Removed
+- `-l <library>` in the program, with the path of a library: `-l` takes the name of a base of the root,
+  and a path is refused with a line that says where a base lies. A library baked before opens once it
+  lies in a root as a base, `<root>/bases/<name>/A/lib/matchmaker/libmatchmaker.so` with the line `A` in
+  `<root>/bases/<name>/newest`
+- `-Dtest_library=<libmatchmaker.so>` in the program's CMake: `-Dtest_base` names the tests' base by its
+  folder. A build folder that kept the option says so once and drops it
 - completable, diggable: the build script of each, last `program/scripts/build_and_install.py`:
   build_and_install.py builds the program into the root. Gone with it are its `-b` and `-i`, its `-c`,
   which named the system's clang, and the `sudo` it installed with into a folder it couldn't write. Its

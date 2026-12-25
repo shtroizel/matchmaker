@@ -29,6 +29,7 @@ find_package(Threads REQUIRED)
 # the code the shell and the driver share
 add_library(
     common STATIC
+    common/bases.cpp
     common/CompletionStack.cpp
     common/matchmaker.cpp
     common/root.cpp
@@ -232,7 +233,10 @@ target_link_libraries(shared_check shell)
 # the driver by itself: the engine's source it carries, and how it writes that source into a folder
 add_executable(driver_check test/driver_check.cpp)
 target_link_libraries(driver_check driver)
-set(test_tools shared_check driver_check)
+# the reader of a slot's file about by itself
+add_executable(about_check test/about_check.cpp)
+target_link_libraries(about_check common)
+set(test_tools shared_check driver_check about_check)
 if(ncurses)
     add_library(partial_library SHARED test/partial_library.c)
     set_target_properties(
@@ -253,9 +257,17 @@ endif()
 
 # The root's tests are installed with the program, into <root>/tests: CTestTestfile.cmake, which ctest
 # reads there when <root>/bin/matchmaker --test starts it, and the tools the tests start, in a folder
-# that holds what this build installs and nothing from an earlier one. A library is installed into a
-# slot of its base, in a root, so the tests that load one are told which
-set(test_library "" CACHE FILEPATH "the libmatchmaker.so the tests load")
+# that holds what this build installs and nothing from an earlier one. The tests that open a base are
+# told which: -Dtest_base names a base's folder, as <root>/bases/q, and each such test opens it by its
+# name in a root of its own, where that folder is linked into bases
+set(test_base "" CACHE PATH "the folder of the base the tests open")
+if(test_library)
+    message(WARNING
+        "-Dtest_library is read no longer: -Dtest_base=<a base's folder>, as <root>/bases/q, names the "
+        "base the tests open"
+    )
+    unset(test_library CACHE)
+endif()
 find_package(Python3 COMPONENTS Interpreter)
 find_program(env_program env)
 
@@ -271,9 +283,10 @@ function(from_root variable path)
     endif()
 endfunction()
 from_root(build_folder_from_root "${CMAKE_CURRENT_BINARY_DIR}")
-set(test_library_from_root "")
-if(test_library)
-    from_root(test_library_from_root "${test_library}")
+set(test_base_from_root "")
+if(test_base)
+    get_filename_component(test_base "${test_base}" ABSOLUTE)
+    from_root(test_base_from_root "${test_base}")
 endif()
 configure_file(test/CTestTestfile.cmake.in root_tests/CTestTestfile.cmake @ONLY)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/root_tests/CTestTestfile.cmake DESTINATION tests)
@@ -283,8 +296,9 @@ if(ncurses)
     install(TARGETS partial_library DESTINATION tests/tools/partial_library)
 endif()
 install(
-    PROGRAMS test/curses_driver.py test/no_root_check.py test/on_display.sh test/run_test.sh
-        test/settings_check.py test/shell_commands.sh test/start_installed_check.py test/test_check.py
+    PROGRAMS test/bases_check.py test/curses_driver.py test/no_root_check.py test/on_display.sh
+        test/run_test.sh test/settings_check.py test/shell_commands.sh test/start_installed_check.py
+        test/test_check.py
     DESTINATION tests/tools
 )
 install(FILES test/shell_help DESTINATION tests/tools)

@@ -189,9 +189,6 @@ CompletionTabAgent::CompletionTabAgent(
 
             // clear out completion stack
             cs->clear_all();
-
-            if (MatchmakerState::Instance::grab().as_state() == LibraryState::Loaded::grab())
-                AbstractTab::set_active_tab(Tab::completion::grab());
         }
     );
 }

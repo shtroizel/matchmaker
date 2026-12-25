@@ -8,22 +8,26 @@ get_filename_component(root "${tests}" DIRECTORY)
 set(tools ${tests}/tools)
 
 # what the program's build found and was given: whether it built the terminal windows and the window, the
-# library the tests load, and the programs some tests start
+# folder of the base the tests open, and the programs some tests start
 set(ncurses @ncurses@)
 set(fltk @fltk@)
-set(test_library "@test_library_from_root@")
+set(test_base "@test_base_from_root@")
 set(python "@Python3_EXECUTABLE@")
 if(NOT python)
     set(python python3)
 endif()
 set(env "@env_program@")
 
-# root_test(reads|writes <name> <command>...): a test of the root. One that reads writes nothing into a
-# root and starts in this one. One that writes gets a root of its own, <name>/work, and starts there: a
-# test that starts an interface writes, since an interface saves its settings into its root. Each argument
-# of the command reaches it as it is written here
+# root_test(reads|writes|loads <name> <command>...): a test of the root. One that reads writes nothing into
+# a root and starts in this one. One that writes gets a root of its own, <name>/work, and starts there: a
+# test that starts an interface writes, since an interface saves its settings into its root. One that
+# loads opens the tests' base: its root is its own too, and holds that base, linked into its bases. Each
+# argument of the command reaches it as it is written here
 function(root_test kind name)
     set(code "add_test(${name} [==[${tools}/run_test.sh]==] ${kind} ${name}")
+    if(kind STREQUAL "loads")
+        string(APPEND code " [==[${test_base}]==]")
+    endif()
     math(EXPR last "${ARGC} - 1")
     foreach(i RANGE 2 ${last})
         string(APPEND code " [==[${ARGV${i}}]==]")
@@ -58,52 +62,59 @@ endforeach()
 
 
 
-# a library is installed into a slot of its base, in a root, so the tests are told which one to load
-set(library_args -l ${test_library})
-string(REPLACE ";" " " library_args_sh "${library_args}")
+# the tests' base is opened by its name, its folder's, and the tools that take a library are handed the
+# one in the slot the base's file newest names
+if(test_base)
+    get_filename_component(base_name "${test_base}" NAME)
+    set(base_args -l ${base_name})
+    string(REPLACE ";" " " base_args_sh "${base_args}")
+    set(test_library ${test_base}/no_slot)
+    if(EXISTS "${test_base}/newest")
+        file(STRINGS "${test_base}/newest" newest_slot LIMIT_COUNT 1)
+        set(test_library ${test_base}/${newest_slot}/lib/matchmaker/libmatchmaker.so)
+    endif()
 
-if(test_library)
     root_test(reads shared ${tools}/shared_check ${test_library})
     set_tests_properties(shared PROPERTIES
         TIMEOUT 300 LABELS common PASS_REGULAR_EXPRESSION "^0 problems\n$"
     )
 
-    root_test(reads shell_commands bin/matchmaker ${library_args} -n -c ":len" -c "!zzzzzz" -c "zzzzzz")
+    root_test(loads shell_commands bin/matchmaker ${base_args} -n -c ":len" -c "!zzzzzz" -c "zzzzzz")
     set_tests_properties(shell_commands PROPERTIES TIMEOUT 60 PASS_REGULAR_EXPRESSION "\\$ zzzzzz")
 
-    root_test(reads shell_no_timing bin/matchmaker ${library_args} -n -c "zzzzzz")
+    root_test(loads shell_no_timing bin/matchmaker ${base_args} -n -c "zzzzzz")
     set_tests_properties(shell_no_timing PROPERTIES TIMEOUT 60 FAIL_REGULAR_EXPRESSION "seconds")
 
-    root_test(reads shell_timing_ns bin/matchmaker ${library_args} -c "!zzzzzz" -c ":it 0 1" -c "zzzzzz")
+    root_test(loads shell_timing_ns bin/matchmaker ${base_args} -c "!zzzzzz" -c ":it 0 1" -c "zzzzzz")
     set_tests_properties(shell_timing_ns PROPERTIES
         TIMEOUT 60 PASS_REGULAR_EXPRESSION "nanoseconds" FAIL_REGULAR_EXPRESSION "microseconds"
     )
 
-    root_test(writes shell_stdin_eof sh -c "printf 'zzzzzz\\n' | bin/matchmaker ${library_args_sh} -n -s")
+    root_test(loads shell_stdin_eof sh -c "printf 'zzzzzz\\n' | bin/matchmaker ${base_args_sh} -n -s")
     set_tests_properties(shell_stdin_eof PROPERTIES TIMEOUT 60 PASS_REGULAR_EXPRESSION "\\$ zzzzzz")
 
-    root_test(writes shell_quit sh -c "printf ':q\\nzzzzzz\\n' | bin/matchmaker ${library_args_sh} -n -s")
+    root_test(loads shell_quit sh -c "printf ':q\\nzzzzzz\\n' | bin/matchmaker ${base_args_sh} -n -s")
     set_tests_properties(shell_quit PROPERTIES TIMEOUT 60 FAIL_REGULAR_EXPRESSION "\\$ zzzzzz")
 
     # with no display and no terminal, the shell reads its commands from stdin
-    root_test(writes no_display_no_terminal_reads_commands
-        ${env} -u DISPLAY sh -c "printf 'zzzzzz\\n' | bin/matchmaker ${library_args_sh} -n"
+    root_test(loads no_display_no_terminal_reads_commands
+        ${env} -u DISPLAY sh -c "printf 'zzzzzz\\n' | bin/matchmaker ${base_args_sh} -n"
     )
     set_tests_properties(no_display_no_terminal_reads_commands PROPERTIES
         TIMEOUT 60 PASS_REGULAR_EXPRESSION "\\$ zzzzzz"
     )
 
-    root_test(reads shell_each_command ${tools}/shell_commands.sh bin/matchmaker ${test_library})
+    root_test(loads shell_each_command ${tools}/shell_commands.sh bin/matchmaker ${base_name})
     set_tests_properties(shell_each_command PROPERTIES TIMEOUT 300)
 
     foreach(it :it :itl)
-        root_test(reads shell_${it}_overflow bin/matchmaker ${library_args} -n -c "${it} 1 2147483647")
+        root_test(loads shell_${it}_overflow bin/matchmaker ${base_args} -n -c "${it} 1 2147483647")
         set_tests_properties(
             shell_${it}_overflow PROPERTIES
             TIMEOUT 300 PASS_REGULAR_EXPRESSION "\\[ *1\\]" FAIL_REGULAR_EXPRESSION "runtime error"
         )
 
-        root_test(reads shell_${it}_negative bin/matchmaker ${library_args} -n -c "${it} -2 3")
+        root_test(loads shell_${it}_negative bin/matchmaker ${base_args} -n -c "${it} -2 3")
         set_tests_properties(
             shell_${it}_negative PROPERTIES
             TIMEOUT 60 PASS_REGULAR_EXPRESSION "\\[ *0\\]" FAIL_REGULAR_EXPRESSION "\\[ *-[0-9]"
@@ -117,6 +128,28 @@ if(test_library)
         PROPERTIES LABELS shell
     )
 endif()
+
+# bases_<scenario>: the bases of a root, in a root of the scenario's own (bases_check.py): what -l takes
+# and refuses, what :bases says of each base, a base chosen last that is gone, and what the reader of a
+# slot's file about gives. With the tests' base: -l opens a base by its name and leaves the base chosen
+# last as it is, :base opens one and writes it as chosen, a start that names none opens the one chosen, a
+# base that doesn't open is said in one line, and the reader gives what the base's own about holds
+set(bases_scenarios refusals listed chosen_gone)
+foreach(scenario ${bases_scenarios})
+    root_test(writes bases_${scenario} ${python} ${tools}/bases_check.py ${scenario})
+endforeach()
+if(test_base)
+    foreach(scenario about opens chosen stays_open)
+        root_test(loads bases_${scenario} ${python} ${tools}/bases_check.py ${scenario} ${base_name})
+        list(APPEND bases_scenarios ${scenario})
+    endforeach()
+else()
+    root_test(writes bases_about ${python} ${tools}/bases_check.py about)
+    list(APPEND bases_scenarios about)
+endif()
+foreach(scenario ${bases_scenarios})
+    set_tests_properties(bases_${scenario} PROPERTIES TIMEOUT 120 LABELS bases)
+endforeach()
 
 # an argument that is no option stops the program, which names it
 root_test(reads bad_option
@@ -141,7 +174,7 @@ set(usage_options
     "-c <command>    run a shell command and exit (repeat to run several)"
     "-s              start in the shell, reading commands from stdin"
     "-n              leave timing out of shell output"
-    "-l <library>    load a matchmaker library at startup"
+    "-l <base>       open a base of the root for this start"
 )
 if(ncurses)
     list(APPEND usage_options "--tui-only      the terminal windows and the shell, without the window")
@@ -163,7 +196,7 @@ if(ncurses)
 else()
     set(tui_only_stop "built with -Dncurses=OFF")
 endif()
-root_test(reads tui_only_stops_without_a_terminal
+root_test(writes tui_only_stops_without_a_terminal
     sh -c "out=$(bin/matchmaker --tui-only < /dev/null 2>&1); rc=$?; echo \"$out\";
         test $rc -ne 0 && echo \"$out\" | grep -q -- '${tui_only_stop}'"
 )
@@ -216,51 +249,51 @@ if(ncurses)
     set(terminal_tests curses_shell_only)
 endif()
 
-if(ncurses AND test_library)
+if(ncurses AND test_base)
     # with no display, a terminal gets the terminal windows
-    root_test(writes curses_without_a_display
-        ${curses_driver} ${env} -u DISPLAY bin/matchmaker ${library_args} --
+    root_test(loads curses_without_a_display
+        ${curses_driver} ${env} -u DISPLAY bin/matchmaker ${base_args} --
             "wait:Completion \\(" key:ESC
     )
 
     # :go with no name, or a name it doesn't know, lists what can open: on a terminal with no display,
     # words alone
-    root_test(writes curses_go_lists
-        ${curses_driver} ${env} -u DISPLAY bin/matchmaker ${library_args} -s --
+    root_test(loads curses_go_lists
+        ${curses_driver} ${env} -u DISPLAY bin/matchmaker ${base_args} -s --
             "wait:enter :help" text::go key:RET "wait:takes one of: words$"
             "text::go nowhere" key:RET "wait:takes one of: words$" text::q key:RET
     )
 
     # the shell's help has a line for each interface :go can open: on a terminal with no display, words
-    root_test(writes curses_help_lists_go
-        ${curses_driver} ${env} -u DISPLAY bin/matchmaker ${library_args} -s --
+    root_test(loads curses_help_lists_go
+        ${curses_driver} ${env} -u DISPLAY bin/matchmaker ${base_args} -s --
             "wait:enter :help" text::help key:RET
             "wait:^\\{ use  :go words {18}to go to the terminal windows {15}\\}$"
             "expect:*:^\\{ use  :p <b> <ch> <p> <w> {8}show a word's parent and index within parent\\}$"
             text::q key:RET
     )
 
-    root_test(writes curses_delete_from_other_window
-        ${curses_driver} bin/matchmaker ${library_args} --tui-only --
+    root_test(loads curses_delete_from_other_window
+        ${curses_driver} bin/matchmaker ${base_args} --tui-only --
             "wait:Completion \\(" text:q key:DOWN key:DOWN key:DOWN remember:4
             key:RET key:RIGHT key:DEL same:4 key:ESC
     )
 
-    root_test(writes curses_filter_busy_animation
-        ${curses_driver} bin/matchmaker ${library_args} --tui-only --
+    root_test(loads curses_filter_busy_animation
+        ${curses_driver} bin/matchmaker ${base_args} --tui-only --
             "wait:Completion \\(" text:q key:F5 key:F5 "wait:Completion \\(" key:ESC
     )
 
-    root_test(writes curses_borders_disabled
-        ${curses_driver} bin/matchmaker ${library_args} --tui-only borders_disabled --
+    root_test(loads curses_borders_disabled
+        ${curses_driver} bin/matchmaker ${base_args} --tui-only borders_disabled --
             "wait:Completion \\(" "expect:*:^ +> Completion \\(" key:ESC
     )
 
     # F2 goes to the shell and F5 toggles the filter; F1 does nothing, nor do F3, since the terminal
     # windows are open, and F4, since --tui-only leaves the window out even where a display answers.
     # Back from the shell, the search holds what it held
-    root_test(writes curses_f_keys
-        ${display_run} ${curses_driver} bin/matchmaker ${library_args} --tui-only --
+    root_test(loads curses_f_keys
+        ${display_run} ${curses_driver} bin/matchmaker ${base_args} --tui-only --
             "wait:Completion \\(" key:F3 key:F4 key:F1 key:F5 "wait:Filter" key:F5
             "text:\\$" "wait:completion +.[$] "
             key:F2 "wait:enter :help" text::len key:RET "wait:letter terms begin"
@@ -268,8 +301,8 @@ if(ncurses AND test_library)
     )
     set_tests_properties(curses_f_keys PROPERTIES RESOURCE_LOCK display)
 
-    root_test(writes curses_shell_round_trip
-        ${curses_driver} bin/matchmaker ${library_args} --tui-only -s --
+    root_test(loads curses_shell_round_trip
+        ${curses_driver} bin/matchmaker ${base_args} --tui-only -s --
             "wait:enter :help" "text::go words" key:RET "wait:Completion \\("
             text:$ "wait:enter :help" "text::go words" key:RET "wait:Completion \\("
             text:$ "wait:enter :help" text::q key:RET
@@ -277,8 +310,8 @@ if(ncurses AND test_library)
 
     # a key after '\' is input, even one the program takes; '\\' leaves no '\' waiting, and a key that
     # types nothing drops it
-    root_test(writes curses_escape
-        ${curses_driver} bin/matchmaker ${library_args} --tui-only --
+    root_test(loads curses_escape
+        ${curses_driver} bin/matchmaker ${base_args} --tui-only --
             "wait:Completion \\(" "text:\\$" "wait:completion +.[$] " key:BACKSPACE
             "text:\\," "wait:completion +., " key:BACKSPACE
             "text:\\\\$" "wait:enter :help" "text::go words" key:RET "wait:Completion \\("
@@ -297,10 +330,29 @@ if(ncurses AND test_library)
             key:SHIFT_LEFT key:SHIFT_LEFT "wait:search location" key:RET
             text:$ "wait:enter :help" "text::book 0" key:RET "wait:Reading book" text::q key:RET
     )
+    # a base opened in the shell is the one the terminal windows go on with
+    root_test(loads curses_base_from_shell
+        ${curses_driver} bin/matchmaker --tui-only --
+            "wait:search location" key:F2 "wait:matchmaker \\(0\\) \\{ enter :help"
+            "text::base ${base_name}" key:RET "wait:^the base ${base_name} is open$"
+            "text::go words" key:RET "wait:Completion \\(" key:ESC
+    )
+    # a base opened in the shell and then one that doesn't open: nothing is open, and the terminal windows
+    # come back at their matchmaker tab, where a library is chosen
+    root_test(loads curses_base_closed_in_shell
+        ${curses_driver} bin/matchmaker --tui-only --
+            "sh:mkdir -p bases/broken/A/lib/matchmaker && echo A > bases/broken/newest"
+            "sh:ln -s /dev/null bases/broken/A/lib/matchmaker/libmatchmaker.so"
+            "wait:search location" key:F2 "wait:matchmaker \\(0\\) \\{ enter :help"
+            "text::base ${base_name}" key:RET "wait:^the base ${base_name} is open$"
+            "text::base broken" key:RET "wait:^the base broken doesn.t open: "
+            "text::go words" key:RET text:../../tools/partial_library key:TAB wait:libmatchmaker.so
+            key:ESC
+    )
     list(APPEND terminal_tests
         curses_without_a_display curses_go_lists curses_help_lists_go curses_delete_from_other_window
         curses_filter_busy_animation curses_borders_disabled curses_f_keys curses_shell_round_trip
-        curses_escape curses_book_after_failed_load
+        curses_escape curses_book_after_failed_load curses_base_from_shell curses_base_closed_in_shell
     )
 endif()
 
@@ -334,11 +386,11 @@ if(fltk)
     set_tests_properties(window_without_a_terminal PROPERTIES TIMEOUT 120)
     set(window_tests starts_with_no_base display_kept_between_clients window_without_a_terminal)
 
-    if(ncurses AND test_library)
+    if(ncurses AND test_base)
         # the window, the terminal windows and the shell, each opened from another in one run, until
         # closing the window quits
-        root_test(writes switch_between_interfaces
-            ${on_display} run ${curses_driver} bin/matchmaker ${library_args} -s --
+        root_test(loads switch_between_interfaces
+            ${on_display} run ${curses_driver} bin/matchmaker ${base_args} -s --
                 "wait:enter :help" "text::go books" key:RET
                 "sh:'${tools}/x_keys' 'dig deeper' F3" "wait:Completion \\("
                 key:F4 "sh:'${tools}/x_keys' 'dig deeper' F2"
@@ -348,37 +400,48 @@ if(fltk)
                 "text::go books" key:RET "sh:'${tools}/x_keys' 'dig deeper' close"
         )
         set_tests_properties(switch_between_interfaces PROPERTIES TIMEOUT 300)
-        list(APPEND window_tests switch_between_interfaces)
+
+        # a base opened in the shell while the window is set aside: the window goes on with it
+        root_test(loads window_base_from_shell
+            ${on_display} run ${curses_driver} bin/matchmaker -s --
+                "wait:enter :help" "text::go books" key:RET "sh:'${tools}/x_keys' 'dig deeper' F2"
+                "text::base ${base_name}" key:RET "wait:^the base ${base_name} is open$"
+                "text::go books" key:RET "sh:'${tools}/x_keys' 'dig deeper' close"
+        )
+        set_tests_properties(window_base_from_shell PROPERTIES TIMEOUT 300)
+        list(APPEND window_tests switch_between_interfaces window_base_from_shell)
     endif()
 
-    if(test_library)
+    if(test_base)
         # -s starts the shell where the window would open
-        root_test(writes shell_first_with_a_display
-            ${on_display} run sh -c "printf 'zzzzzz\\n' | bin/matchmaker ${library_args_sh} -n -s"
+        root_test(loads shell_first_with_a_display
+            ${on_display} run sh -c "printf 'zzzzzz\\n' | bin/matchmaker ${base_args_sh} -n -s"
         )
         set_tests_properties(shell_first_with_a_display PROPERTIES
             TIMEOUT 60 PASS_REGULAR_EXPRESSION "\\$ zzzzzz"
         )
 
-        root_test(writes starts_with_library ${on_display} stays bin/matchmaker -l ${test_library})
-        set_tests_properties(starts_with_library PROPERTIES TIMEOUT 120)
+        root_test(loads starts_with_base ${on_display} stays bin/matchmaker ${base_args})
+        set_tests_properties(starts_with_base PROPERTIES TIMEOUT 120)
 
         root_test(reads window_follows_library ${on_display} run ${tools}/gui_check ${test_library})
         set_tests_properties(window_follows_library PROPERTIES
             TIMEOUT 300 PASS_REGULAR_EXPRESSION "(^|\n)0 problems\n$"
         )
-        list(APPEND window_tests shell_first_with_a_display starts_with_library window_follows_library)
+        list(APPEND window_tests shell_first_with_a_display starts_with_base window_follows_library)
     endif()
     set_tests_properties(${window_tests} PROPERTIES SKIP_RETURN_CODE 77 RESOURCE_LOCK display LABELS window)
-    if(ncurses AND test_library)
-        set_tests_properties(switch_between_interfaces PROPERTIES LABELS "terminal;window")
+    if(ncurses AND test_base)
+        set_tests_properties(switch_between_interfaces window_base_from_shell PROPERTIES
+            LABELS "terminal;window"
+        )
     endif()
 endif()
 
 
 # the interface open at exit is saved in the settings file of the program's root, the folder above its
 # bin, and opened at the next start with no option; each scenario has the root it starts in to itself
-if(test_library)
+if(test_base)
     set(settings_scenarios batch_saves_nothing unreadable_settings)
     if(ncurses OR fltk)
         list(APPEND settings_scenarios shell_restored)
@@ -404,9 +467,9 @@ if(test_library)
         set(settings_fltk 1)
     endif()
     foreach(scenario ${settings_scenarios})
-        root_test(writes settings_${scenario}
+        root_test(loads settings_${scenario}
             ${display_run} ${python} ${tools}/settings_check.py ${scenario} ${tools}/curses_driver.py
-                ${settings_x_keys} ${settings_ncurses} ${settings_fltk} ${library_args}
+                ${settings_x_keys} ${settings_ncurses} ${settings_fltk} ${base_args}
         )
         set_tests_properties(settings_${scenario} PROPERTIES
             TIMEOUT 900 SKIP_RETURN_CODE 77 RESOURCE_LOCK display LABELS settings

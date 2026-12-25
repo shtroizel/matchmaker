@@ -15,8 +15,9 @@ this repository holds the library, the program and what both are written with:
 * `matchable/` is the library all of it is written with, a submodule
   (https://github.com/shtroizel/matchable)
 
-one CMake project, `program/CMakeLists.txt`, builds the program, `matchmaker`. It opens a matchmaker
-library while it runs, and `-l <library>` names the one to open at start. The programs completable and
+one CMake project, `program/CMakeLists.txt`, builds the program, `matchmaker`. It opens a base, a
+matchmaker library of its root, while it runs: `-l <base>` names the one to open at this start, and a
+start that names none opens the base chosen last. The programs completable and
 diggable are its layers now: `matchmaker --tui-only` is what completable was, and `matchmaker` with a
 display is what diggable was
 
@@ -65,7 +66,7 @@ datasets and the books the library is built from. The basespec `q` is a small on
 book: its base builds quickly and the program starts quickly with it (`all` builds the full library)
 ```
 scripts/build_and_install.py --bake=q
-~/shtroizel/bin/matchmaker -l ~/shtroizel/bases/q/A/lib/matchmaker/libmatchmaker.so
+~/shtroizel/bin/matchmaker -l q
 ```
 the script builds the program and hands it the rest of the command line, and the program builds the
 base in its root: in `~/shtroizel/bases/q/build`, installed into a slot of `~/shtroizel/bases/q`, `A` or
@@ -84,9 +85,14 @@ what the install put into a root
 with no option it opens the interface that was open when it last ended, when that can run, or else the
 window when a display answers, else the terminal windows when a terminal is attached, else the shell,
 reading commands from stdin. `--tui-only` starts the terminal windows and `--shell-only` the shell
-alone; `-h` lists every option. Without `-l` the window shows no book, and the
-terminal windows start at their matchmaker tab: type a folder there and choose a library in it. Run the
-installed matchmaker for the window's pictures
+alone; `-h` lists every option
+
+`-l <base>` opens a base of the root for this start, by its name: `-l q` opens `<root>/bases/q`, the slot
+its file `newest` names. In the shell `:bases` lists the root's bases, each with when it was baked and
+the engine's version, and `:base <base>` opens one and keeps it as the base chosen last, the one line of
+`<root>/state/chosen`: a start with no `-l` opens that base. With no base open the window shows no book,
+and the terminal windows start at their matchmaker tab: type a folder there and choose a library in it.
+Run the installed matchmaker for the window's pictures
 
 ### the window's pictures
 the pictures of the Crumbs book lie in a repository of their own, through Git LFS:
@@ -133,10 +139,11 @@ test failed. ctest runs the tests, 3.21 or newer. The third line runs the tests 
 tree, in the program's build folder: builds with other switches, and the engine's source the driver
 carries, held against the tree's
 
-the root's tests that need a library load the one `-Dtest_library=<libmatchmaker.so>` names, such
-as `~/shtroizel/bases/q/A/lib/matchmaker/libmatchmaker.so`, and are left out without one. The script
-hands the `-D` to the program's CMake, and `<root>/build` keeps it. The terminal windows' tests
-need the Python `pyte` module, and the window's tests `Xvfb`; without it each counts as not run
+the root's tests that open a base open the one `-Dtest_base=<a base's folder>` names, such as
+`~/shtroizel/bases/q`, each in a root of its own where that folder is linked in, and are left out
+without one. The script hands the `-D` to the program's CMake, and `<root>/build` keeps it. The
+terminal windows' tests need the Python `pyte` module, and the window's tests `Xvfb`; without it each
+counts as not run
 
 
 ## releases

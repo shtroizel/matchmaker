@@ -6,6 +6,7 @@
 #include <ostream>
 #include <sstream>
 
+#include "bases.h"
 #include "matchable/matchable.h"
 
 
@@ -212,13 +213,6 @@ namespace
     {
         return std::filesystem::absolute(path).lexically_normal();
     }
-
-
-    // a basespec is named as its file in <root>/data/basespecs is, and as its base's folder in <root>/bases
-    bool names_a_basespec(std::string const & name)
-    {
-        return !name.empty() && name.front() != '.' && name.find('/') == std::string::npos;
-    }
 }
 
 
@@ -253,7 +247,8 @@ int driver::take_bake_option(int argc, char ** argv, int & i, BakeOptions & opti
                 problem = "--fill must name a folder that holds data: no folder at " + value;
         }},
         {BakeOption::_mns__mns_bake::grab(), [&]() {
-            if (names_a_basespec(value))
+            // a basespec is named as its base is, its file in <root>/data/basespecs as the base's folder
+            if (bases::names_a_base(value))
                 bake.base = value;
             else
                 problem = "--bake takes the name of a basespec, a file of <root>/data/basespecs: " + value +

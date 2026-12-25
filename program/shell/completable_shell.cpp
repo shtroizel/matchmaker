@@ -12,6 +12,7 @@
 #include <unistd.h>
 
 #include "Interface.h"
+#include "bases.h"
 #include "matchmaker.h"
 
 
@@ -59,6 +60,15 @@ struct Shell
     bool leave{false};
     Interface::Type next;
 };
+
+
+// the width an index is printed in, which follows the terms of the open base
+static void set_index_digits(Shell & shell)
+{
+    shell.index_digits = 0;
+    for (int i = 1; i < matchmaker::count(); i *= 10)
+        ++shell.index_digits;
+}
 
 
 static void run_complete(Shell & shell)
@@ -451,6 +461,35 @@ static void run_loc(Shell & shell)
 }
 
 
+static void run_bases(Shell &)
+{
+    std::vector<std::string> const lines = bases::lines();
+    if (lines.empty())
+        std::cout << "the root has no base yet: --bake=<base> bakes one\n";
+    for (std::string const & line : lines)
+        std::cout << line << "\n";
+    std::cout << std::flush;
+}
+
+
+// opens the base named by the rest of the line, and writes it as the base chosen last
+static void run_base(Shell & shell)
+{
+    if (shell.terms.size() < 2)
+        return;
+
+    std::string const name = shell.line.substr(shell.terms[0].size() + 1);
+    std::string problem = bases::open(name);
+    set_index_digits(shell);
+    if (problem.empty())
+        problem = bases::choose(name);
+    if (problem.empty())
+        std::cout << "the base " << name << " is open" << std::endl;
+    else
+        std::cout << problem << std::endl;
+}
+
+
 static void run_go(Shell & shell)
 {
     Interface::Type const to = shell.terms.size() == 2 ? interface_named(shell.terms[1]) : Interface::nil;
@@ -530,6 +569,8 @@ PROPERTYx2_MATCHABLE(
     _cln_book,
     _cln_loc,
     _cln_p,
+    _cln_bases,
+    _cln_base,
     _cln_go,
     _cln_q,
     _cln_help
@@ -546,6 +587,8 @@ MATCHABLE_VARIANT_PROPERTY_VALUE(Command, _cln_books, run, run_books)
 MATCHABLE_VARIANT_PROPERTY_VALUE(Command, _cln_book, run, run_book)
 MATCHABLE_VARIANT_PROPERTY_VALUE(Command, _cln_loc, run, run_loc)
 MATCHABLE_VARIANT_PROPERTY_VALUE(Command, _cln_p, run, run_p)
+MATCHABLE_VARIANT_PROPERTY_VALUE(Command, _cln_bases, run, run_bases)
+MATCHABLE_VARIANT_PROPERTY_VALUE(Command, _cln_base, run, run_base)
 MATCHABLE_VARIANT_PROPERTY_VALUE(Command, _cln_go, run, run_go)
 MATCHABLE_VARIANT_PROPERTY_VALUE(Command, _cln_q, run, run_q)
 MATCHABLE_VARIANT_PROPERTY_VALUE(Command, _cln_help, run, run_help)
@@ -567,6 +610,10 @@ MATCHABLE_VARIANT_PROPERTY_VALUES(
 )
 MATCHABLE_VARIANT_PROPERTY_VALUES(
     Command, _cln_p, usage, {"<b> <ch> <p> <w>", "show a word's parent and index within parent"}
+)
+MATCHABLE_VARIANT_PROPERTY_VALUES(Command, _cln_bases, usage, {"", "to list the bases of the root"})
+MATCHABLE_VARIANT_PROPERTY_VALUES(
+    Command, _cln_base, usage, {"<base>", "to open a base, at later starts too"}
 )
 MATCHABLE_VARIANT_PROPERTY_VALUES(Command, _cln_q, usage, {"", "to quit"})
 MATCHABLE_VARIANT_PROPERTY_VALUES(Command, _cln_help, usage, {"", "to toggle help"})
@@ -615,9 +662,7 @@ Interface::Type completable_shell(std::vector<std::string> const & commands, boo
     size_t next_command{0};
     Shell shell;
     shell.show_timing = show_timing;
-    shell.index_digits = 0;
-    for (int i = 1; i < matchmaker::count(); i *= 10)
-        ++shell.index_digits;
+    set_index_digits(shell);
     set_go_usage();
 
     while (!shell.leave)

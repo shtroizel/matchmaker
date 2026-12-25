@@ -1,0 +1,27 @@
+#include <iostream>
+
+#include "bases.h"
+
+
+
+// about_check <about>: prints what the reader of a slot's file about gives for the file: a line for each
+// attribute, then a line for each dataset with a line for each of its values after it
+int main(int argc, char ** argv)
+{
+    if (argc != 2)
+    {
+        std::cerr << "usage: about_check <about>" << std::endl;
+        return 2;
+    }
+
+    bases::About const about = bases::read_about(argv[1]);
+    for (auto const & attribute : about.attributes)
+        std::cout << "attribute " << attribute.first << " " << attribute.second << "\n";
+    for (bases::About::Dataset const & dataset : about.datasets)
+    {
+        std::cout << "dataset " << dataset.name << "\n";
+        for (auto const & value : dataset.values)
+            std::cout << "    " << value.first << " " << value.second << "\n";
+    }
+    return 0;
+}

@@ -8,6 +8,7 @@
 
 #include "Setting.h"
 #include "bake_options.h"
+#include "bases.h"
 #include "fill.h"
 #include "completable_shell.h"
 #include "matchable/matchable.h"
@@ -29,7 +30,8 @@
 struct Options
 {
     std::vector<std::string> commands;
-    std::string library;
+    std::string base;
+    std::string problem;
     bool shell{false};
     bool show_timing{true};
     bool borders{true};
@@ -63,8 +65,8 @@ MATCHABLE_VARIANT_PROPERTY_VALUE(
 )
 MATCHABLE_VARIANT_PROPERTY_VALUE(Option, _mns_s, usage, "start in the shell, reading commands from stdin")
 MATCHABLE_VARIANT_PROPERTY_VALUE(Option, _mns_n, usage, "leave timing out of shell output")
-MATCHABLE_VARIANT_PROPERTY_VALUE(Option, _mns_l, value_name, "library")
-MATCHABLE_VARIANT_PROPERTY_VALUE(Option, _mns_l, usage, "load a matchmaker library at startup")
+MATCHABLE_VARIANT_PROPERTY_VALUE(Option, _mns_l, value_name, "base")
+MATCHABLE_VARIANT_PROPERTY_VALUE(Option, _mns_l, usage, "open a base of the root for this start")
 #ifdef MM_NCURSES
 MATCHABLE_VARIANT_PROPERTY_VALUE(
     Option, _mns__mns_tui_mns_only, usage, "the terminal windows and the shell, without the window"
@@ -90,7 +92,12 @@ static int take_option(int argc, char ** argv, int & i)
         {Option::_mns_c::grab(), [&]() { options.commands.push_back(value); }},
         {Option::_mns_s::grab(), [&]() { options.shell = true; }},
         {Option::_mns_n::grab(), [&]() { options.show_timing = false; }},
-        {Option::_mns_l::grab(), [&]() { options.library = value; }},
+        {Option::_mns_l::grab(), [&]() {
+            options.base = value;
+            if (!bases::names_a_base(value))
+                options.problem = "-l takes the name of a base, a folder of <root>/bases: " + value +
+                                  " is no name";
+        }},
         {Option::_mns__mns_tui_mns_only::grab(), [&]() { options.tui_only = true; }},
         {Option::_mns__mns_shell_mns_only::grab(), [&]() { options.shell_only = true; }},
         {Option::_mns_h::grab(), [&]() { options.help = true; }},
@@ -172,9 +179,10 @@ int main(int argc, char ** argv)
         print_usage(std::cerr, false);
         return 1;
     }
-    if (!bake_options.problem.empty())
+    std::string const & problem = options.problem.empty() ? bake_options.problem : options.problem;
+    if (!problem.empty())
     {
-        std::cerr << bake_options.problem << std::endl;
+        std::cerr << problem << std::endl;
         return 1;
     }
     if (options.help)
@@ -205,19 +213,19 @@ int main(int argc, char ** argv)
     prepare_window();
 #endif
 
-    if (options.library.empty())
+    // -l names the base of this start, and a start that names none opens the one chosen last. One named
+    // that doesn't open ends the start; one chosen that doesn't leaves nothing open, a start as the first
+    std::string const base = options.base.empty() ? bases::chosen() : options.base;
+    std::string const not_open = base.empty() ? "" : bases::open(base);
+    if (!not_open.empty() && !options.base.empty())
     {
+        std::cerr << not_open << std::endl;
+        return 1;
+    }
+    if (!not_open.empty())
+        std::cerr << "the base chosen last is not open: " << not_open << std::endl;
+    if (base.empty() || !not_open.empty())
         matchmaker::publish_library_state();
-    }
-    else
-    {
-        char const * error = matchmaker::set_library(options.library.c_str());
-        if (nullptr != error)
-        {
-            std::cerr << "failed to load " << options.library << ": " << error << std::endl;
-            return 1;
-        }
-    }
 
     if (!options.commands.empty())
     {

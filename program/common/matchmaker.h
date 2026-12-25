@@ -19,6 +19,9 @@ namespace matchmaker
 
     void unset_library();
 
+    // the file the open library was loaded from, empty when none is open
+    char const * library();
+
     // matchmaker interface
     int count();
     char const * at(int index, int * length);

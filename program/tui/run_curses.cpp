@@ -33,6 +33,9 @@ namespace
         int root_x{0};
 
         bool escaped{false};
+
+        // a library was opened while another interface had the terminal, and is open still
+        bool opened_aside{false};
     };
 }
 
@@ -71,10 +74,28 @@ Interface::Type run_curses(bool borders)
             AbstractTab::set_active_tab(t.cta()->as_handle());
         else
             AbstractTab::set_active_tab(t.mta()->as_handle());
+
+        // a library opened shows the completion tab: at once, or once the terminal windows are back when
+        // another interface has the terminal, since a window drawn then would take it from that one
+        MatchmakerState::Instance::grab().add_state_observer(
+            "show completion",
+            []()
+            {
+                bool const loaded =
+                    MatchmakerState::Instance::grab().as_state() == LibraryState::Loaded::grab();
+                if (isendwin())
+                    terminal->opened_aside = loaded;
+                else if (loaded)
+                    AbstractTab::set_active_tab(terminal->cta()->as_handle());
+            }
+        );
     }
     else
     {
         reset_prog_mode();
+        if (terminal->opened_aside)
+            AbstractTab::set_active_tab(terminal->cta()->as_handle());
+        terminal->opened_aside = false;
     }
 
     Terminal & t = *terminal;

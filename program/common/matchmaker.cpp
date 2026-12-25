@@ -48,6 +48,7 @@
 namespace matchmaker
 {
     static void * handle{nullptr};
+    static std::string loaded_from;
 
     #define DECLARE_SHIM(name, ret, params) static ret (*shim_##name) params{nullptr};
     MM_FUNCTIONS(DECLARE_SHIM)
@@ -57,12 +58,13 @@ namespace matchmaker
 
     char * load_library(char const * so_filename)
     {
+        std::string const filename{so_filename};
         unset_library();
 
         // copied before anything else can call into libdl and replace dlerror()'s text
         static std::string error;
 
-        handle = dlmopen(LM_ID_NEWLM, so_filename, RTLD_NOW);
+        handle = dlmopen(LM_ID_NEWLM, filename.c_str(), RTLD_NOW);
         if (nullptr == handle)
         {
             error = dlerror();
@@ -88,6 +90,7 @@ namespace matchmaker
             return error.data();
         }
 
+        loaded_from = filename;
         return nullptr;
     }
 
@@ -116,10 +119,17 @@ namespace matchmaker
             dlclose(handle);
             handle = nullptr;
         }
+        loaded_from.clear();
 
         #define CLEAR_SHIM(name, ret, params) shim_##name = nullptr;
         MM_FUNCTIONS(CLEAR_SHIM)
         #undef CLEAR_SHIM
+    }
+
+
+    char const * library()
+    {
+        return loaded_from.c_str();
     }
 
 

@@ -65,11 +65,10 @@ def expect_none_naming(step, root, set_aside):
                         % (step, len(found), found[0]))
 
 
-def expect_start(step, root, slot):
-    library = os.path.join(root, 'bases', name, slot, 'lib', 'matchmaker', 'libmatchmaker.so')
-    status, said = said_by([os.path.join(root, 'bin', 'matchmaker'), '-l', library, '-n', '-c', ':len'])
+def expect_start(step, root):
+    status, said = said_by([os.path.join(root, 'bin', 'matchmaker'), '-l', name, '-n', '-c', ':len'])
     if status != 0 or 'letter terms begin at index' not in said:
-        failures.append('%s: the program does not start on the base in slot %s' % (step, slot))
+        failures.append('%s: the program does not start on the base %s' % (step, name))
 
 
 shutil.rmtree(folder, ignore_errors=True)
@@ -84,7 +83,7 @@ status, said = said_by([sys.executable, script, '--root=' + root, '--bake=' + na
                         '-j', jobs] + script_options + bake_options)
 if status != 0:
     sys.exit('the build in the first place ended with the exit status %d' % status)
-expect_start('in the first place', root, 'A')
+expect_start('in the first place', root)
 if failures:
     sys.exit(failures[0])
 
@@ -94,7 +93,7 @@ base = os.path.join(root, 'bases', name)
 program = [os.path.join(root, 'bin', 'matchmaker'), '--bake=' + name, '--jobs=' + jobs] + bake_options
 builds = {'build', os.path.join('bases', name, 'build')}
 expect_none_naming('moved', root, builds)
-expect_start('moved', root, 'A')
+expect_start('moved', root)
 status, said = said_by([os.path.join(root, 'bin', 'matchmaker'), '--test', '-j', jobs])
 if status != 0:
     failures.append('moved: the root\'s tests ended with the exit status %d' % status)
@@ -113,7 +112,7 @@ if status != 0:
 elif slots.newest(base) != 'B':
     failures.append('from nothing in the moved root: newest names %s' % slots.newest(base))
 else:
-    expect_start('from nothing in the moved root', root, 'B')
+    expect_start('from nothing in the moved root', root)
 failures += slots.changes('from nothing in the moved root', base, 'A', before)
 expect_none_naming('from nothing in the moved root', root, {'build'})
 
@@ -123,7 +122,7 @@ if status != 0:
     failures.append('the script in the moved root ended with the exit status %d' % status)
 if removing not in said.splitlines():
     failures.append('the script in the moved root does not say: ' + removing)
-expect_start('the script in the moved root', root, slots.newest(base) or 'A')
+expect_start('the script in the moved root', root)
 expect_none_naming('the script in the moved root', root, set())
 
 if os.path.lexists(first):

@@ -9,8 +9,8 @@ usage: start_installed_check.py root <tests>
        start_installed_check.py catches <mutant>
 
 root: the tests are a root's, <tests>/CTestTestfile.cmake. Each has to start through that root's
-tools/run_test.sh, as a test that reads or writes, under its own name, and no argument may name the build
-folder, which the environment gives as build_folder.
+tools/run_test.sh, as a test that reads, writes or loads, under its own name, and no argument may name
+the build folder, which the environment gives as build_folder.
 tree: the tests are the build folder's own, the ones that need the source tree. An argument may name the
 build folder as <build folder>/tree_tests alone, where those tests work.
 catches: writes a root's or a build folder's CTestTestfile.cmake in the folder it is started in, with tests
@@ -68,8 +68,8 @@ def check_root(tests):
             problems.append('{} starts {}: a test of a root starts through {}'.format(
                 name, command[0] if command else 'nothing', wrapper))
             continue
-        if len(command) < 3 or command[1] not in ('reads', 'writes'):
-            problems.append('{} is started as neither reads nor writes'.format(name))
+        if len(command) < 3 or command[1] not in ('reads', 'writes', 'loads'):
+            problems.append('{} is started as none of reads, writes and loads'.format(name))
         elif command[2] != name:
             problems.append('{} is started under the name {}: its log and its root would be that test\'s'
                             .format(name, command[2]))
@@ -97,6 +97,7 @@ MUTANTS = {
     'nothing': ('root', [
         'reads_it {w} reads reads_it bin/matchmaker -h',
         'writes_it {w} writes writes_it /bin/sh -c "bin/matchmaker -s < /dev/null"',
+        'loads_it {w} loads loads_it /elsewhere/bases/all bin/matchmaker -l all -n -c :len',
         'beside {w} reads beside {b}ings/matchmaker {b}.kept/matchmaker /elsewhere{b}/matchmaker',
     ], []),
     'compiled_program': ('root', [
@@ -120,7 +121,7 @@ MUTANTS = {
     ], ['mine is started under the name yours: its log and its root would be that test\'s']),
     'no_kind': ('root', [
         'kindless {w} runs kindless bin/matchmaker -h',
-    ], ['kindless is started as neither reads nor writes']),
+    ], ['kindless is started as none of reads, writes and loads']),
     'tree_nothing': ('tree', [
         'builds /bin/sh -c "cmake -B \'{b}/tree_tests/one\' && \'{b}/tree_tests/one/root/bin/matchmaker\'"',
         'installed_tool {w} list {b}/tree_tests',
