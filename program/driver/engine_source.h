@@ -9,7 +9,7 @@
 /*
     The engine's source as the program carries it: what a bake reads of matchable and of the library, its
     reader and its importers, taken into the program as bytes when the program is built
-    (engine_source.cmake). Data and tests are left out.
+    (engine_source.cmake). matchable's tests are among it. Data and the library's tests are left out.
 */
 
 namespace driver

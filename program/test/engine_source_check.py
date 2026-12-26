@@ -2,8 +2,9 @@
 # engine_source_check.py <driver_check> <repository> <work dir> <scenario>
 # Checks the engine's source the driver carries, and how the driver writes it into a folder:
 #   whole     the folder holds a file for each name the driver lists and nothing else, each with the
-#             bytes of the repository's file of that name; a file of each of the engine's parts and the
-#             two licenses are among them, and no data, no test and nothing of the program
+#             bytes of the repository's file of that name; a file of each of the engine's parts, of
+#             matchable's tests and the two licenses are among them, and no data, no test of the
+#             library and nothing of the program
 #   again     a second write touches no file and no folder
 #   changed   one written file gets other bytes of the same count: a write writes that file anew and
 #             touches no other
@@ -25,12 +26,14 @@ source = os.path.join(work, 'source')
 
 PARTS = ['LICENSE', 'matchable/LICENSE', 'matchable/CMakeLists.txt',
          'matchable/include/matchable/matchable.h', 'matchable/src/MatchableMaker.cpp',
+         'matchable/test/programs/test_ok.cpp', 'matchable/test/programs/multi_tu/main.cpp',
+         'matchable/test/include/test_ok.h', 'matchable/test_scripts/run_all.sh',
          'matchmaker/include/matchmaker/matchmaker.h',
          'matchmaker/src/matchmaker.cpp', 'matchmaker/templates/leaf.cpp',
          'matchmaker/scripts/generate_code.py', 'matchmaker/workspace_common/CMakeLists.txt',
          'matchmaker/data_reader/CMakeLists.txt', 'matchmaker/data_reader/src/data_reader.cpp',
          'matchmaker/data_reader/importers/src/dataset.cpp']
-LEFT_OUT = ['matchmaker/test/', 'matchmaker/data_reader/data/', 'matchable/test', 'program/', 'scripts/']
+LEFT_OUT = ['matchmaker/test/', 'matchmaker/data_reader/data/', 'program/', 'scripts/']
 
 
 def fail(what):

@@ -21,7 +21,8 @@ other entry is the library's. Each release is tagged vX.Y.Z.
   and built anew, and the script says which (root_moved, root_other_tree, root_compiler_switch)
 - The driver's library, `program/driver/`, which links none of the program's interfaces. It carries the
   engine's source inside the program: what a bake reads of matchable and of the library, its reader and
-  its importers, with the license of each, and without data, tests and the program's own source. A build
+  its importers, with matchable's tests and the license of each, and without data, the library's tests
+  and the program's own source. A build
   takes in a file that changed, and one that joined or left a carried folder. The driver writes that
   source into a folder: a file whose bytes the folder holds is left untouched, every other is written
   read-only, and what the program doesn't carry is removed, a link among it without being followed.

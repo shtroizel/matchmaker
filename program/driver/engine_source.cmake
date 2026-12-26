@@ -1,8 +1,9 @@
 # The engine's source, which the driver carries into the program: what a bake reads of matchable and of
 # the library, its reader and its importers, each file by its path from the repository's top, with the
-# license of each beside it. Data, tests and the program's own source are left out. A file that joins
-# one of these folders is carried from the next build on, and a changed file is taken in again by the
-# build that follows. Sets engine_source_carried, the source file the driver's library is built with
+# license of each beside it. matchable's tests are among it, which a bake builds and runs. Data, the
+# library's tests and the program's own source are left out. A file that joins one of these folders is
+# carried from the next build on, and a changed file is taken in again by the build that follows. Sets
+# engine_source_carried, the source file the driver's library is built with
 
 get_filename_component(engine_top ${CMAKE_CURRENT_SOURCE_DIR}/.. ABSOLUTE)
 
@@ -12,6 +13,7 @@ file(GLOB engine_files CONFIGURE_DEPENDS RELATIVE ${engine_top}
     ${engine_top}/matchable/CMakeLists.txt
     ${engine_top}/matchable/config.cmake.in
     ${engine_top}/matchable/scripts/build_and_install.py
+    ${engine_top}/matchable/test_scripts/*.sh
     ${engine_top}/matchmaker/data_reader/CMakeLists.txt
     ${engine_top}/matchmaker/data_reader/scripts/*.py
     ${engine_top}/matchmaker/scripts/*.py
@@ -25,6 +27,7 @@ set(engine_code_patterns "")
 foreach(folder
         matchable/include
         matchable/src
+        matchable/test
         matchmaker/include
         matchmaker/src
         matchmaker/templates
