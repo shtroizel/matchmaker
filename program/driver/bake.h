@@ -11,9 +11,9 @@
     directory, build,
     and the slots a bake installs into (slots.h). A bake writes the engine's source the program carries
     into the build directory and builds from there, so it reads no tree of source: the tests it is given,
-    matchable, the data reader and the importers, which it runs on the root's data, and then the workspace
-    they fill. It installs into the slot that doesn't hold the base as it was baked last, writes the slot's
-    file about (about.h) and names the slot in the base's file newest.
+    matchable with its tests, which it runs, the data reader and the importers, which it runs on the
+    root's data, and then the workspace they fill. It installs into the slot that doesn't hold the base as
+    it was baked last, writes the slot's file about (about.h) and names the slot in the base's file newest.
 */
 
 namespace driver

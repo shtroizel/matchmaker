@@ -270,7 +270,7 @@ namespace
         std::string const build = as_folder(base_dir / "build");
         std::string const source = build + "source/", matchmaker = source + "matchmaker/";
         // matchable is installed into the build directory, where the data reader and the libraries find
-        // it whichever slot a run installs into
+        // it whichever slot a run installs into, and where its tests stay
         std::string const matchable = build + "matchable_install";
         unsigned const processors = std::max(1u, std::thread::hardware_concurrency());
         std::string const jobs = bake.jobs.empty() ? std::to_string(processors) : bake.jobs;
@@ -389,17 +389,19 @@ namespace
 
             if (new_build)
             {
-                // matchable first, which is installed with matchmaker
+                // matchable first, which is installed with matchmaker. Its script builds its tests
+                // with it, installs them beside it and runs them there, and fails when one of them does
                 std::cout << "\n\nbuild and install matchable:\n\n" << std::endl;
-                if (!run({"python3", source + "matchable/scripts/build_and_install.py", "-j" + jobs, "-l",
+                if (!run({"python3", source + "matchable/scripts/build_and_install.py", "-j" + jobs, "-t",
                           "-b", build + "matchable_build", "-i", matchable}))
                 {
-                    std::cout << "matchable failed to build" << std::endl;
+                    std::cout << "matchable's build or its tests failed" << std::endl;
                     return 1;
                 }
             }
 
             // the data reader's build unpacks the data into its install
+            std::cout << "\n\nbuild and install the data reader:\n\n" << std::endl;
             std::string const reader = build + "data_reader_install";
             Command build_reader{
                 "python3", matchmaker + "data_reader/scripts/build_and_install.py", "-j" + jobs,
@@ -512,10 +514,18 @@ namespace
         std::string const slot = driver::next_slot(base_dir);
         std::string const into = (base_dir / slot).string();
         std::cout << "\n\ninstalling into slot " << slot << ": " << into << "\n" << std::endl;
-        // the slot holds the base of two bakes before, with the units made from it
+        // the slot holds the base of two bakes before, with the units made from it. Of matchable it takes
+        // the headers and the libraries as the build directory holds them installed, and none of its tests
         fs::remove_all(into);
-        if (!run({"cmake", "--install", build + "matchable_build", "--prefix", into}) ||
-                !run({"cmake", "--install", ".", "--prefix", into}, build))
+        std::error_code not_copied;
+        fs::create_directories(into, not_copied);
+        for (char const * part : {"/include", "/lib"})
+            if (!not_copied)
+                fs::copy(matchable + part, into + part, fs::copy_options::recursive, not_copied);
+        if (not_copied)
+            std::cout << "matchable was not copied from " << matchable << ": " << not_copied.message()
+                      << std::endl;
+        if (not_copied || !run({"cmake", "--install", ".", "--prefix", into}, build))
         {
             std::cout << "install failed" << std::endl;
             return 1;

@@ -74,6 +74,9 @@ base in its root: in `~/shtroizel/bases/q/build`, installed into a slot of `~/sh
 so a base that a program has open is never written. The script reads the options its own usage lists,
 and `~/shtroizel/bin/matchmaker -h` lists the ones of a library's build
 
+a bake from nothing starts with matchable: it builds matchable with its tests in the base's build
+directory and runs them there, and a test that fails stops the bake
+
 a library is built from the data of its root, `~/shtroizel/data`. The script has the program fill it from
 `matchmaker/data_reader/data` before each library's build (see `matchmaker/README.md`)
 

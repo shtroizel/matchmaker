@@ -218,9 +218,10 @@ scripts/build_toolchain.py --tarball=<LLVM source release>  # from a release alr
 ln -s ~/shtroizel/toolchain <another root>/toolchain        # share it with another root
 ```
 a toolchain that is there is taken as it is, and so is a link to one. The toolchain builds the program,
-matchable, the data reader and the libraries. libc++ is linked into each library, so a base needs no
-C++ runtime beside it and loads into programs built with any compiler. The tests build with the system
-compiler. `scripts/build_and_install.py -S` builds with the system compiler in place of the toolchain
+matchable with its tests, the data reader and the libraries. libc++ is linked into each library, so a
+base needs no C++ runtime beside it and loads into programs built with any compiler. The tests a bake
+is given with `--tests=<dir>` build with the system compiler. `scripts/build_and_install.py -S` builds
+with the system compiler in place of the toolchain
 
 ### example: loading units of words at run time
 ```

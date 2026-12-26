@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # mini_build_compiles_check.py <log> <build dir>
 # Checks the log that build_and_install.py --time-compiles wrote during mini_build: every line well formed,
-# compiles timed from matchable, the data reader and the workspace, and each source of the libraries, a
-# leaf's or another of the workspace or one of matchmaker's src, compiled once. The engine's source is
-# the one the program wrote into <build dir>/source.
+# compiles timed from matchable, its tests, the data reader and the workspace, and each source of the
+# libraries, a leaf's or another of the workspace or one of matchmaker's src, compiled once. The engine's
+# source is the one the program wrote into <build dir>/source.
 
 import re
 import sys
@@ -25,6 +25,7 @@ for line in lines:
 src = build + '/source/matchmaker/src/'
 expected = {
     'matchable': '/source/matchable/src/MatchableMaker.cpp',
+    "matchable's tests": '/source/matchable/test/programs/',
     'the data reader': '/source/matchmaker/data_reader/src/',
     'the importers': '/source/matchmaker/data_reader/importers/src/',
     'workspace': build + '/workspace/',

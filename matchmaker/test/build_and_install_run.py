@@ -20,9 +20,10 @@ def run(script, options, cwd=None, stop_at='the program', env=None, pinned=False
 
 
 # Runs the program a root holds with the options of a bake given, -j 1 and -S, the way run() runs the
-# script: a program that goes on to build a library is stopped where it starts to build matchable
-def run_program(program, options, cwd=None, env=None):
-    return stopped([program, '-j', '1', '-S'] + options, cwd, 'matchable', env)
+# script: a program that goes on to build a library is stopped where it starts to build matchable, or
+# what stop_at names of what it builds after matchable, at the jobs given
+def run_program(program, options, cwd=None, env=None, stop_at='matchable', jobs='1'):
+    return stopped([program, '-j', jobs, '-S'] + options, cwd, stop_at, env)
 
 
 # A copy of the program in a root of its own, <work>/root, for a test that fills the root's data or

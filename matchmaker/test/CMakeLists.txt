@@ -30,8 +30,9 @@ cmake_minimum_required(VERSION 3.16.3)
 #                compiler), again with one more dictionary word, and the data reader again with -r -f,
 #                on the same data, on moved book text, on the data without that word, with another
 #                array budget and with the text form of the arrays (with the toolchain and with -S),
-#                the program each of these builds into its root, and a root's program after the
-#                compiler or the source tree changes
+#                the program each of these builds into its root, a root's program after the
+#                compiler or the source tree changes, and matchable's tests in a bake, all passing
+#                and one failing
 #                (about 12 minutes; build_and_install.py runs every label but this one before it
 #                builds matchable). The pinned toolchain builds the others, and these tests build
 #                with this compiler. The toolchain is the one in -DMM_TOOLCHAIN=<LLVM install> (or
@@ -1281,6 +1282,27 @@ foreach(scenario passing failing)
     )
 endforeach()
 
+# matchable_tests_<scenario>: a bake from nothing builds matchable with its tests from the source the
+# program carries, installs them beside it in the base's build directory and runs them there. With all
+# passing it goes on to the data reader; with one failing, in a program built from a copy of this tree
+# that holds a failing test, it names the test, stops and bakes nothing (matchable_tests_check.py). Each
+# builds matchable, so they are labeled mini_build, which the tests a bake is given leave out
+foreach(scenario passing failing)
+    set(tree_copy "")
+    if (scenario STREQUAL failing)
+        set(tree_copy ${CMAKE_COMMAND} ${CMAKE_GENERATOR} ${REPOSITORY})
+    endif()
+    add_test(
+        NAME matchable_tests_${scenario}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/matchable_tests_check.py ${BAKING_PROGRAM}
+                ${CMAKE_CURRENT_BINARY_DIR}/matchable_tests_${scenario} ${BASESPECS}/q ${READER_DATA}
+                ${MINI_BUILD_JOBS} ${scenario} ${tree_copy}
+    )
+    set_tests_properties(matchable_tests_${scenario} PROPERTIES
+        LABELS mini_build FIXTURES_REQUIRED options_root TIMEOUT 1800
+    )
+endforeach()
+
 # no_basespec_refuses_<option>_<scenario>: the program with --bake=<base> and -r, or -f, stops at a build
 # directory that keeps no basespec, one that holds a workspace alone or one that isn't there, and says that
 # --bake=<base> alone builds from nothing
@@ -1537,7 +1559,8 @@ set_tests_properties(order_word_matches_folded PROPERTIES LABELS order)
 # about 4 minutes, of the basespec all into its root, where it has to install into the slot the base's file
 # newest didn't name (slot_check.py); mini_library checks the library it installs and compares a dump of it
 # with expected/mini_library; mini_build_compiles checks the --time-compiles log it writes; mini_folders
-# that the build kept to its root, and what the root, its bases, the base's folder and the newest slot hold;
+# that the build kept to its root, and what the root, its bases, the base's folder and the newest slot hold,
+# and that matchable's install in the build directory holds its tests, which no slot does;
 # mini_about what the slot's file about holds; mini_basespec that it keeps its basespec, all, in its build
 # directory and beside its library; mini_no_tree that the build read the engine's source the program wrote
 # into its build directory, and no source of the repository
@@ -1623,7 +1646,8 @@ add_test(
             ${MINI_BUILD}/root/tests CTestTestfile.cmake tools --
             ${MINI_BUILD}/root/bases all -- ${MINI_BASE} build newest A B? --
             ${MINI_BASE}/NEWEST about include lib -- ${MINI_BASE}/NEWEST/include matchable matchmaker --
-            ${MINI_BASE}/NEWEST/lib matchable matchmaker
+            ${MINI_BASE}/NEWEST/lib matchable matchmaker --
+            ${MINI_BASE}/build/matchable_install include lib share
 )
 add_test(
     NAME mini_about

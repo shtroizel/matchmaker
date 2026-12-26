@@ -439,7 +439,13 @@ other entry is the library's. Each release is tagged vX.Y.Z.
 - The data reader's build finds the archives of the data's folder, where its CMake file listed five by
   name. mini_q builds from the fixture data packed as `data_reader/data` is (mini_q_data)
 - A bake builds matchable into its build directory, in `matchable_install`, where the data reader and
-  the libraries find it whichever slot the run installs into, and installs it into the slot with them
+  the libraries find it whichever slot the run installs into, and the slot takes matchable's headers and
+  libraries from there. A bake from nothing builds matchable's tests with it, from the source the program
+  carries, installs them beside it (`matchable_install/share/matchable/test`) and runs them there, each
+  a second time quietly, before it builds the data reader, which it now says. A test that fails is named
+  and stops the bake, which then bakes nothing. So each base's matchable is tested by the compiler and
+  the C++ library that build the base. A slot holds none of the tests (matchable_tests tests,
+  mini_folders)
 - The basespecs of the tree lie in `data_reader/data/basespecs`, where a fill finds them with the data
   (`data_reader/bases` before)
 - Every build installs under the same names, `lib/matchmaker` and `include/matchmaker`, whatever its
